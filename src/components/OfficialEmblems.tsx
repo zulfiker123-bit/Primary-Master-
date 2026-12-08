@@ -20,7 +20,7 @@ export const GovtMonogramImg: React.FC<EmblemImgProps> = ({
     src={src || GOVT_MONOGRAM_SRC}
     alt={alt}
     referrerPolicy="no-referrer"
-    className={`rounded-full bg-white p-0.5 object-contain border border-slate-200/80 shadow-2xs ${className}`}
+    className={`official-logo rounded-full bg-white p-0.5 object-contain border border-slate-200/80 shadow-2xs ${className}`}
   />
 );
 
@@ -33,7 +33,7 @@ export const DpeLogoImg: React.FC<EmblemImgProps> = ({
     src={src || DPE_LOGO_SRC}
     alt={alt}
     referrerPolicy="no-referrer"
-    className={`rounded-xl bg-white p-0.5 object-contain border border-emerald-200/80 shadow-2xs ${className}`}
+    className={`official-logo rounded-xl bg-white p-0.5 object-contain border border-emerald-200/80 shadow-2xs ${className}`}
   />
 );
 
@@ -114,7 +114,7 @@ export const OfficialWatermark: React.FC<{ opacityClass?: string }> = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden ${opacityClass}`}
+    className={`official-watermark pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden ${opacityClass}`}
   >
     <img
       src={GOVT_MONOGRAM_SRC}

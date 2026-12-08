@@ -28,8 +28,11 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
     user,
     accountMeta,
     authReady,
+    isAdmin,
+    adminEmail,
     syncState,
     lastSyncedAt,
+    pendingSyncCount,
     loginWithIdPassword,
     loginWithGoogle,
     logout,
@@ -69,11 +72,13 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
 
   const syncLabel =
     syncState === 'syncing'
-      ? 'ক্লাউডে সেভ হচ্ছে...'
+      ? 'ক্লাউডে আপডেট হচ্ছে...'
       : syncState === 'synced'
         ? 'সকল ডিভাইসে সিঙ্কড'
         : syncState === 'offline'
-          ? 'অফলাইন (অনলাইনে সিঙ্ক হবে)'
+          ? pendingSyncCount > 0
+            ? `অফলাইন (${toBanglaDigit(pendingSyncCount)}টি পরিবর্তন নেট পেলে আপডেট হবে)`
+            : 'অফলাইন (অনলাইনে সিঙ্ক হবে)'
           : syncState === 'error'
             ? 'সিঙ্ক সতর্কতা'
             : 'ক্লাউড সিঙ্ক সক্রিয়';
@@ -103,6 +108,12 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
               <p className="text-sm font-bold text-slate-900 truncate">
                 {accountMeta?.displayName || user.displayName || 'শিক্ষক অ্যাকাউন্ট'}
               </p>
+              {isAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                  <ShieldCheck className="h-3 w-3 text-amber-700" aria-hidden="true" />
+                  <span>অ্যাডমিন ভেরিফায়েড</span>
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 <span>{syncLabel}</span>
@@ -113,6 +124,11 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
               <span className="font-mono font-semibold text-slate-800">
                 {accountMeta?.loginId || user.email || user.uid.slice(0, 10)}
               </span>
+              {!isAdmin && (
+                <span className="text-slate-500 ml-2">
+                  · গ্লোবাল অ্যাডমিন: Google-এ {adminEmail}
+                </span>
+              )}
               {lastSyncedAt && (
                 <span className="text-slate-400 ml-2">
                   · সর্বশেষ সিঙ্ক:{' '}
@@ -280,7 +296,11 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
           <button
             type="button"
             disabled={submitting}
-            onClick={() => void loginWithGoogle().catch((e) => setErrorMsg(e.message))}
+            onClick={() =>
+              void loginWithGoogle().catch((e) =>
+                setErrorMsg(e instanceof Error ? e.message : 'Google লগিন ব্যর্থ হয়েছে।')
+              )
+            }
             title="Google দিয়ে লগিন"
             className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0"
           >

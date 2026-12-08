@@ -168,11 +168,13 @@ interface DesktopModalProps {
   onClose: () => void;
 }
 
+const DESKTOP_SHARE_URL = 'https://ais-pre-spns32kfyqexhk5yxrw4vb-391577587547.asia-east1.run.app';
+
 export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
   if (!isOpen) return null;
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const shareUrl = DESKTOP_SHARE_URL;
 
   const handleCopy = async () => {
     try {
@@ -180,7 +182,18 @@ export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback ignored
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = shareUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Fallback ignored
+      }
     }
   };
 

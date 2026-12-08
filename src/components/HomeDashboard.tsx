@@ -1,17 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BookMarked,
   BookOpen,
-  Lightbulb,
   FileText,
   FilePenLine,
   ClipboardList,
   ClipboardCheck,
-  BookMarked,
   Award,
   Users,
-  MessagesSquare,
-  Youtube,
-  Compass,
   ArrowUpRight,
   Search,
   Database,
@@ -22,10 +18,18 @@ import {
   Bell,
   Target,
   X,
+  BookOpenText,
+  Gamepad2,
+  Shield,
+  Volume2,
+  Layers,
+  CalendarDays,
+  Building2,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { ANNUAL_LESSON_PLANS } from '../data/annualLessonPlans';
-import { INITIAL_QUESTIONS } from '../data/curriculum';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { countMergedLessonPlans } from '../utils/lessonPlanDelta';
+import { countMergedQuestions } from '../utils/questionBankDelta';
 import { FeatureSettings, ManagedModuleKey, NoticeItem, RouteKey, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
 import { DateReminderSummary, LessonReminderEntry } from '../utils/lessonReminders';
@@ -46,7 +50,7 @@ interface HomeDashboardProps {
   onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
-type ServiceCategory = 'সব' | 'পাঠ ও পরীক্ষা' | 'দাপ্তরিক ও নথি' | 'শিক্ষার্থী ও বই' | 'সহায়ক ও পোর্টাল';
+type ServiceCategory = 'সব' | 'পাঠ ও পরীক্ষা' | 'দাপ্তরিক ও নথি' | 'শিক্ষার্থী ও সহপাঠ';
 
 interface WorkspaceModuleDef {
   route: RouteKey;
@@ -62,29 +66,38 @@ const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
   {
     route: 'lesson_plan',
     indexNo: '০১',
-    title: 'বার্ষিক পাঠ পরিকল্পনা',
-    subtitle: 'প্রাক-প্রাথমিক থেকে ৫ম শ্রেণির সম্পাদনাযোগ্য পাঠ পরিকল্পনা ও ডায়েরি',
+    title: 'দৈনিক পাঠ পরিকল্পনা',
+    subtitle: 'দৈনিক ও বার্ষিক পাঠ পরিকল্পনা, NCTB পাঠ্যপুস্তক ও শিক্ষক সহায়িকা (TG)',
     category: 'পাঠ ও পরীক্ষা',
     icon: BookOpen,
     toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
   },
   {
-    route: 'questions',
+    route: 'textbooks',
     indexNo: '০২',
-    title: 'অধ্যায়ভিত্তিক প্রশ্ন ও সমাধান',
-    subtitle: 'প্রাক–৫ম শ্রেণির সকল বিষয়ের অধ্যায়ভিত্তিক প্রশ্ন ভান্ডার',
+    title: 'পাঠ্যবই (NCTB মূল বই)',
+    subtitle: 'সকল শ্রেণির সূচিপত্র অনুযায়ী পৃষ্ঠাভিত্তিক বই ও NCTB PDF থেকে টেক্সট যুক্তকরণ',
     category: 'পাঠ ও পরীক্ষা',
-    icon: Lightbulb,
-    toneClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
+    icon: BookMarked,
+    toneClass: 'bg-amber-50 text-amber-900 border-amber-200/80',
   },
   {
     route: 'suggestions',
     indexNo: '০৩',
-    title: 'প্রশ্নপত্র ও সাজেশন স্টুডিও',
-    subtitle: 'NCTB প্রশ্নকাঠামো অনুযায়ী ১-ক্লিক A4 প্রশ্নপত্র ও উত্তরমালা',
+    title: 'প্রশ্নপত্র ও সাজেশন',
+    subtitle: 'অধ্যায়ভিত্তিক প্রশ্নোত্তর ভান্ডার, NCTB প্রশ্নকাঠামো, সাজেশন ও ১-ক্লিক A4 প্রশ্নপত্র',
     category: 'পাঠ ও পরীক্ষা',
     icon: FileText,
     toneClass: 'bg-teal-50 text-teal-800 border-teal-200/80',
+  },
+  {
+    route: 'question_structure',
+    indexNo: '০৩খ',
+    title: 'প্রশ্ন কাঠামো (২০২৬)',
+    subtitle: '১ম–৫ম শ্রেণির সকল বিষয়ের সরকারি NCTB প্রশ্ন কাঠামো ও ৫ সেট করে নমুনা প্রশ্ন',
+    category: 'পাঠ ও পরীক্ষা',
+    icon: Layers,
+    toneClass: 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
   },
   {
     route: 'evaluation',
@@ -94,6 +107,33 @@ const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
     category: 'পাঠ ও পরীক্ষা',
     icon: ClipboardCheck,
     toneClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
+  },
+  {
+    route: 'continuous_attendance',
+    indexNo: '০৪খ',
+    title: 'ধারাবাহিক মূল্যায়ন হাজিরা',
+    subtitle: 'শ্রেণিভিত্তিক দৈনিক হাজিরা, PI যাচাই, বাড়ির কাজ ও ৮৫% উপস্থিতি খাতা',
+    category: 'শিক্ষার্থী ও সহপাঠ',
+    icon: UserCheck,
+    toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+  },
+  {
+    route: 'school_routine',
+    indexNo: '০৪গ',
+    title: 'ক্লাস রুটিন ও শিক্ষাপঞ্জি',
+    subtitle: 'সাপ্তাহিক শ্রেণি রুটিন, পরীক্ষার সময়সূচি ও ২০২৬ সরকারি ছুটির তালিকা',
+    category: 'দাপ্তরিক ও নথি',
+    icon: CalendarDays,
+    toneClass: 'bg-amber-50 text-amber-900 border-amber-200/80',
+  },
+  {
+    route: 'school_portal',
+    indexNo: '০৪ঘ',
+    title: 'বিদ্যালয় পোর্টাল (ভর্তি ও কর্নার)',
+    subtitle: 'প্রতিষ্ঠান পরিচিতি, অনলাইন ভর্তি, ফলাফল কর্নার, শিক্ষক-এসএমসি ও গ্যালারি',
+    category: 'দাপ্তরিক ও নথি',
+    icon: Building2,
+    toneClass: 'bg-sky-50 text-sky-900 border-sky-200/80',
   },
   {
     route: 'monthly_fln',
@@ -116,8 +156,8 @@ const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
   {
     route: 'applications',
     indexNo: '০৭',
-    title: 'দাপ্তরিক আবেদন সমূহ',
-    subtitle: 'নৈমিত্তিক ছুটি, হোম ভিজিট ও দাপ্তরিক ফরম্যাট প্রিন্ট',
+    title: 'দাপ্তরিক রিপোর্ট',
+    subtitle: 'শিশু জরিপ, হোম ভিজিট, FLN রিপোর্ট ও ছুটির আবেদনপত্র প্রিন্ট',
     category: 'দাপ্তরিক ও নথি',
     icon: FilePenLine,
     toneClass: 'bg-sky-50 text-sky-800 border-sky-200/80',
@@ -132,49 +172,40 @@ const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
     toneClass: 'bg-slate-100 text-slate-800 border-slate-200/90',
   },
   {
-    route: 'books',
-    indexNo: '০৯',
-    title: 'NCTB মূল বই ও শিক্ষক সহায়িকা',
-    subtitle: 'প্রাক–৫ম শ্রেণির পাঠ্যবই ও সহায়িকার পার্টভিত্তিক সংকলন',
-    category: 'শিক্ষার্থী ও বই',
-    icon: BookMarked,
-    toneClass: 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
-  },
-  {
     route: 'students',
-    indexNo: '১০',
+    indexNo: '০৯',
     title: 'শিক্ষার্থীর তথ্য ও হাজিরা খাতা',
     subtitle: 'শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, প্রোফাইল কার্ড ও প্রিন্ট',
-    category: 'শিক্ষার্থী ও বই',
+    category: 'শিক্ষার্থী ও সহপাঠ',
     icon: Users,
     toneClass: 'bg-cyan-50 text-cyan-800 border-cyan-200/80',
   },
   {
-    route: 'forum',
+    route: 'daily_stories',
+    indexNo: '১০',
+    title: 'দৈনিক নৈতিক ও ঐতিহাসিক গল্প',
+    subtitle: 'পাঠ পরিকল্পনার মতো প্রতিদিন ১টি ইতিহাসভিত্তিক ছোট গল্প (২১০+ গল্প)',
+    category: 'পাঠ ও পরীক্ষা',
+    icon: BookOpenText,
+    toneClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
+  },
+  {
+    route: 'cocurricular',
     indexNo: '১১',
-    title: 'শিক্ষক ফোরাম ও অভিজ্ঞতা',
-    subtitle: 'সহকর্মী শিক্ষকদের সাথে পাঠদান অভিজ্ঞতা ও পরামর্শ বিনিময়',
-    category: 'সহায়ক ও পোর্টাল',
-    icon: MessagesSquare,
+    title: 'সহপাঠ্যক্রমিক কার্যক্রম',
+    subtitle: 'খেলা, কুইজ প্রশ্ন, ধাঁধা, বুদ্ধি ও বাস্তব সমস্যা সমাধান',
+    category: 'শিক্ষার্থী ও সহপাঠ',
+    icon: Gamepad2,
     toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
   },
   {
-    route: 'videos',
+    route: 'english_learning',
     indexNo: '১২',
-    title: 'শিক্ষামূলক ভিডিও পাঠশালা',
-    subtitle: 'শ্রেণিকক্ষ পাঠদান কৌশল, ছড়া ও শিক্ষক প্রশিক্ষণ ভিডিও',
-    category: 'সহায়ক ও পোর্টাল',
-    icon: Youtube,
-    toneClass: 'bg-red-50 text-red-800 border-red-200/80',
-  },
-  {
-    route: 'portals',
-    indexNo: '১৩',
-    title: 'অফিশিয়াল পোর্টাল ও নির্দেশিকা',
-    subtitle: 'IPEMIS, PESP উপবৃত্তি, DPE ও বার্ষিক ছুটির ক্যালেন্ডার',
-    category: 'সহায়ক ও পোর্টাল',
-    icon: Compass,
-    toneClass: 'bg-stone-100 text-stone-800 border-stone-200',
+    title: 'ইংরেজি শব্দ শিখি',
+    subtitle: '৫০০ ক্যাটাগরিভিত্তিক শব্দ ও ১০০ মৌলিক ইংরেজি বাক্য (অডিও উচ্চারণ)',
+    category: 'পাঠ ও পরীক্ষা',
+    icon: Volume2,
+    toneClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
   },
 ];
 
@@ -182,8 +213,7 @@ const CATEGORIES: ServiceCategory[] = [
   'সব',
   'পাঠ ও পরীক্ষা',
   'দাপ্তরিক ও নথি',
-  'শিক্ষার্থী ও বই',
-  'সহায়ক ও পোর্টাল',
+  'শিক্ষার্থী ও সহপাঠ',
 ];
 
 function safeCount(storageKey: string, fallbackCount: number): number {
@@ -209,7 +239,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenDesktop,
   onOpenAuth,
 }) => {
-  const { user, accountMeta } = useAuth();
+  const { user, accountMeta, syncState, pendingSyncCount } = useAuth();
+  const isOnline = useOnlineStatus();
   const todayBangla = getFormattedBanglaDate();
   const [selectedCategory, setSelectedCategory] = useState<ServiceCategory>('সব');
   const [searchQuery, setSearchQuery] = useState('');
@@ -264,8 +295,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const counts = useMemo(
     () => ({
-      lessonPlans: safeCount('custom_lesson_plans_v1', ANNUAL_LESSON_PLANS.length),
-      questions: safeCount('custom_questions_v1', INITIAL_QUESTIONS.length),
+      lessonPlans: countMergedLessonPlans(),
+      questions: countMergedQuestions(),
       students: safeCount('students_list_v1', 2),
       notices: activeNotices.length,
     }),
@@ -306,9 +337,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                {user
-                  ? `ক্লাউড সিঙ্কড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`
-                  : 'অফলাইন বিদ্যালয় ব্যবস্থাপনা'}
+                {!user
+                  ? isOnline
+                    ? 'অফলাইন বিদ্যালয় ব্যবস্থাপনা'
+                    : 'অফলাইন মোড (ফোনে সংরক্ষিত)'
+                  : !isOnline || syncState === 'offline'
+                    ? pendingSyncCount > 0
+                      ? `অফলাইন (${toBanglaDigit(pendingSyncCount)}টি পরিবর্তন নেট পেলে আপডেট হবে)`
+                      : `অফলাইন মোড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`
+                    : syncState === 'syncing'
+                      ? 'ক্লাউডে আপডেট হচ্ছে...'
+                      : `ক্লাউড সিঙ্কড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`}
               </span>
             </div>
 
@@ -417,18 +456,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onMouseEnter={() => onPrefetch('lesson_plan')}
               className="p-3.5 text-left hover:bg-stone-50 transition-colors"
             >
-              <p className="text-xs text-slate-500">পাঠ পরিকল্পনা</p>
+              <p className="text-xs text-slate-500">দৈনিক পাঠ পরিকল্পনা</p>
               <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
                 {toBanglaDigit(counts.lessonPlans)}
               </p>
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('questions')}
-              onMouseEnter={() => onPrefetch('questions')}
+              onClick={() => onNavigate('suggestions')}
+              onMouseEnter={() => onPrefetch('suggestions')}
               className="p-3.5 text-left hover:bg-stone-50 transition-colors"
             >
-              <p className="text-xs text-slate-500">প্রশ্ন ভান্ডার</p>
+              <p className="text-xs text-slate-500">প্রশ্নপত্র ও সাজেশন</p>
               <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
                 {toBanglaDigit(counts.questions)}
               </p>
@@ -686,10 +725,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {[
-              { route: 'lesson_plan' as RouteKey, label: 'নতুন পাঠ পরিকল্পনা' },
-              { route: 'suggestions' as RouteKey, label: 'NCTB প্রশ্নপত্র তৈরি' },
-              { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন নম্বর এন্ট্রি' },
-              { route: 'books' as RouteKey, label: 'মূল বই ও পাঠটীকা' },
+              { route: 'continuous_attendance' as RouteKey, label: 'দৈনিক মূল্যায়ন হাজিরা' },
+              { route: 'school_routine' as RouteKey, label: 'ক্লাস রুটিন ও শিক্ষাপঞ্জি' },
+              { route: 'lesson_plan' as RouteKey, label: 'দৈনিক পাঠ পরিকল্পনা' },
+              { route: 'daily_stories' as RouteKey, label: 'আজকের নৈতিক গল্প (২১০+)' },
             ].map((item) => (
               <button
                 key={item.route}
@@ -712,10 +751,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {[
+              { route: 'school_portal' as RouteKey, label: 'বিদ্যালয় পোর্টাল ও ভর্তি' },
               { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN যাচাই (১২ মাস)' },
-              { route: 'applications' as RouteKey, label: 'ছুটি ও ভিজিট আবেদন' },
-              { route: 'certificates' as RouteKey, label: 'প্রত্যয়ন ও ছাড়পত্র' },
-              { route: 'students' as RouteKey, label: 'শিক্ষার্থী প্রোফাইল' },
+              { route: 'applications' as RouteKey, label: 'দাপ্তরিক রিপোর্ট ও আবেদন' },
+              { route: 'students' as RouteKey, label: 'শিক্ষার্থী প্রোফাইল ও আইডি' },
             ].map((item) => (
               <button
                 key={item.route}

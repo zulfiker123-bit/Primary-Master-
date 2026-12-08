@@ -1,4 +1,4 @@
-import { ANNUAL_LESSON_PLANS } from '../data/annualLessonPlans';
+import { CURATED_ANNUAL_CHAPTER_PLANS } from '../data/annualLessonPlans';
 import { DateWisePlanRow, TermKey } from '../data/dateWiseAnnualPlans2026';
 import { NCTB_LIBRARY, NctbBookEntry, NctbPart } from '../data/nctbLibrary';
 import { toBanglaDigit } from './bangla';
@@ -383,7 +383,7 @@ export function resolveLessonTeacherGuide(input: LessonTeacherGuideInput): Resol
   const matchedPart: NctbPart | undefined =
     nctbEntry?.parts.find((p) => p.partNumber === partNumber) || nctbEntry?.parts[0];
 
-  const matchedAnnualPlan = ANNUAL_LESSON_PLANS.find(
+  const matchedAnnualPlan = CURATED_ANNUAL_CHAPTER_PLANS.find(
     (p) =>
       p.classLevel === input.classLevel &&
       p.subject === input.subject &&

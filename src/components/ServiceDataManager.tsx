@@ -1,12 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookOpenCheck,
   Lightbulb,
   BookMarked,
-  Youtube,
-  Compass,
   Users,
-  MessagesSquare,
   FileSignature,
   ClipboardList,
   ClipboardCheck,
@@ -20,26 +17,23 @@ import {
 } from 'lucide-react';
 import {
   CLASS_LEVELS,
-  INITIAL_FORUM_POSTS,
   INITIAL_LESSON_PLANS,
   INITIAL_QUESTIONS,
-  INITIAL_VIDEOS,
-  OFFICIAL_PORTALS,
   SUBJECTS_BY_CLASS,
 } from '../data/curriculum';
+import { useLessonPlanBank } from '../hooks/useLessonPlanBank';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useQuestionBank } from '../hooks/useQuestionBank';
 import {
   BookNoteItem,
-  ForumPost,
   LessonPlanItem,
-  PortalLinkItem,
   QuestionItem,
   RouteKey,
   Student,
+  STUDENT_RELIGIONS,
   TeacherProfile,
-  VideoItem,
 } from '../types';
-import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
+import { toBanglaDigit } from '../utils/bangla';
 
 interface ServiceDataManagerProps {
   profile: TeacherProfile;
@@ -51,18 +45,8 @@ type ServiceSection =
   | 'lesson_plan'
   | 'questions'
   | 'books'
-  | 'videos'
-  | 'portals'
   | 'students'
-  | 'forum'
   | 'forms';
-
-function extractYoutubeId(url: string): string {
-  const trimmed = url.trim();
-  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-  const match = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{6,})/);
-  return match ? match[1] : 'dQw4w9WgXcQ';
-}
 
 export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
   profile,
@@ -72,31 +56,13 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
   const [section, setSection] = useState<ServiceSection>('lesson_plan');
 
   // Shared live localStorage datasets for Core Services
-  const [plans, setPlans] = useLocalStorage<LessonPlanItem[]>(
-    'custom_lesson_plans_v1',
-    INITIAL_LESSON_PLANS
-  );
-  const [questions, setQuestions] = useLocalStorage<QuestionItem[]>(
-    'custom_questions_v1',
-    INITIAL_QUESTIONS
-  );
+  const [plans, setPlans] = useLessonPlanBank();
+  const [questions, setQuestions] = useQuestionBank();
   const [bookNotes, setBookNotes] = useLocalStorage<BookNoteItem[]>(
     'custom_book_notes_v1',
     []
   );
-  const [videos, setVideos] = useLocalStorage<VideoItem[]>(
-    'edu_videos_v1',
-    INITIAL_VIDEOS
-  );
-  const [portals, setPortals] = useLocalStorage<PortalLinkItem[]>(
-    'custom_portals_v1',
-    OFFICIAL_PORTALS
-  );
   const [students, setStudents] = useLocalStorage<Student[]>('students_list_v1', []);
-  const [forumPosts, setForumPosts] = useLocalStorage<ForumPost[]>(
-    'teacher_forum_v1',
-    INITIAL_FORUM_POSTS
-  );
 
   // 1. Lesson Plan Form State
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
@@ -113,6 +79,22 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
     evaluation: '',
     homework: '',
   });
+  const [planSearchFilter, setPlanSearchFilter] = useState('');
+  const [planClassFilter, setPlanClassFilter] = useState('সকল শ্রেণি');
+  const [visiblePlanCount, setVisiblePlanCount] = useState(30);
+
+  const filteredAdminPlans = useMemo(() => {
+    const pLower = planSearchFilter.trim().toLowerCase();
+    return plans.filter((item) => {
+      const mClass = planClassFilter === 'সকল শ্রেণি' || item.classLevel === planClassFilter;
+      const mText =
+        !pLower ||
+        item.lessonTitle.toLowerCase().includes(pLower) ||
+        item.subject.toLowerCase().includes(pLower) ||
+        item.chapter.toLowerCase().includes(pLower);
+      return mClass && mText;
+    });
+  }, [plans, planClassFilter, planSearchFilter]);
 
   // 2. Question Bank Form State
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
@@ -125,6 +107,22 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
     options: '',
     answer: '',
   });
+  const [qSearchFilter, setQSearchFilter] = useState('');
+  const [qClassFilter, setQClassFilter] = useState('সকল শ্রেণি');
+  const [visibleQCount, setVisibleQCount] = useState(30);
+
+  const filteredAdminQuestions = useMemo(() => {
+    const qLower = qSearchFilter.trim().toLowerCase();
+    return questions.filter((item) => {
+      const mClass = qClassFilter === 'সকল শ্রেণি' || item.classLevel === qClassFilter;
+      const mText =
+        !qLower ||
+        item.question.toLowerCase().includes(qLower) ||
+        item.subject.toLowerCase().includes(qLower) ||
+        item.chapter.toLowerCase().includes(qLower);
+      return mClass && mText;
+    });
+  }, [questions, qClassFilter, qSearchFilter]);
 
   // 3. Book Notes Form State
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -136,39 +134,18 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
     content: '',
   });
 
-  // 4. Video Form State
-  const [videoForm, setVideoForm] = useState({
-    title: '',
-    category: 'শ্রেণিভিত্তিক পাঠ ও ছড়া' as VideoItem['category'],
-    classLevel: 'প্রথম শ্রেণি',
-    duration: '০৮:৩০',
-    youtubeUrl: '',
-    description: '',
-  });
-
-  // 5. Portal Form State
-  const [editingPortalIndex, setEditingPortalIndex] = useState<number | null>(null);
-  const [portalForm, setPortalForm] = useState<PortalLinkItem>({
-    name: '',
-    badge: 'সরকারি পোর্টাল',
-    description: '',
-    url: '',
-  });
-
-  // 6. Quick Student Form State
+  // Quick Student Form State
   const [studentForm, setStudentForm] = useState({
     classLevel: 'পঞ্চম শ্রেণি',
     section: 'ক শাখা',
     roll: '',
     name: '',
     gender: 'ছাত্র' as 'ছাত্র' | 'ছাত্রী',
+    religion: 'ইসলাম',
     fatherName: '',
     motherName: '',
     guardianPhone: '',
   });
-
-  // 7. Forum Post Form State
-  const [forumContent, setForumContent] = useState('');
 
   // --- Handlers ---
   const resetPlanForm = () => {
@@ -329,54 +306,6 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
     });
   };
 
-  const handleAddVideo = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!videoForm.title.trim()) return;
-    const item: VideoItem = {
-      id: `vid-${Date.now()}`,
-      title: videoForm.title.trim(),
-      category: videoForm.category,
-      classLevel: videoForm.classLevel,
-      duration: videoForm.duration.trim() || '১০:০০',
-      youtubeId: extractYoutubeId(videoForm.youtubeUrl),
-      description: videoForm.description.trim() || 'ড্যাশবোর্ড থেকে যুক্ত শিক্ষামূলক ভিডিও।',
-    };
-    setVideos((prev) => [item, ...prev]);
-    setVideoForm({
-      title: '',
-      category: 'শ্রেণিভিত্তিক পাঠ ও ছড়া',
-      classLevel: 'প্রথম শ্রেণি',
-      duration: '০৮:৩০',
-      youtubeUrl: '',
-      description: '',
-    });
-    onNotify('success', 'নতুন ভিডিও গ্যালারিতে যুক্ত হয়েছে।');
-  };
-
-  const handleSavePortal = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!portalForm.name.trim() || !portalForm.url.trim()) return;
-    const cleanUrl = /^https?:\/\//i.test(portalForm.url.trim())
-      ? portalForm.url.trim()
-      : `https://${portalForm.url.trim()}`;
-    const payload: PortalLinkItem = {
-      name: portalForm.name.trim(),
-      badge: portalForm.badge.trim() || 'অফিসিয়াল পোর্টাল',
-      description: portalForm.description.trim() || 'প্রাথমিক শিক্ষা সংশ্লিষ্ট গুরুত্বপূর্ণ পোর্টাল।',
-      url: cleanUrl,
-    };
-
-    if (editingPortalIndex !== null) {
-      setPortals((prev) => prev.map((p, i) => (i === editingPortalIndex ? payload : p)));
-      onNotify('success', 'পোর্টালের তথ্য হালনাগাদ হয়েছে।');
-    } else {
-      setPortals((prev) => [payload, ...prev]);
-      onNotify('success', 'নতুন পোর্টাল লিংক যুক্ত হয়েছে।');
-    }
-    setEditingPortalIndex(null);
-    setPortalForm({ name: '', badge: 'সরকারি পোর্টাল', description: '', url: '' });
-  };
-
   const handleQuickAddStudent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentForm.name.trim()) return;
@@ -387,6 +316,7 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
       roll: studentForm.roll.trim() || String(students.length + 1).padStart(2, '0'),
       name: studentForm.name.trim(),
       gender: studentForm.gender,
+      religion: studentForm.religion || '',
       fatherName: studentForm.fatherName.trim() || '-',
       motherName: studentForm.motherName.trim() || '-',
       dob: '-',
@@ -405,37 +335,17 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
     onNotify('success', `${item.name}-কে ${item.classLevel} তালিকায় যুক্ত করা হয়েছে।`);
   };
 
-  const handlePublishForumPost = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!forumContent.trim()) return;
-    const post: ForumPost = {
-      id: `fp-${Date.now()}`,
-      author: profile.name || 'প্রধান শিক্ষক / অ্যাডমিন',
-      school: profile.school || 'সরকারি প্রাথমিক বিদ্যালয়',
-      date: getFormattedBanglaDate(),
-      content: forumContent.trim(),
-      likes: 0,
-      replies: [],
-    };
-    setForumPosts((prev) => [post, ...prev]);
-    setForumContent('');
-    onNotify('success', 'শিক্ষক ফোরামে নতুন পোস্ট প্রকাশিত হয়েছে।');
-  };
-
   const SERVICE_TABS: {
     id: ServiceSection;
     label: string;
     count?: number;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'lesson_plan', label: 'পাঠ পরিকল্পনা', count: plans.length, icon: BookOpenCheck },
-    { id: 'questions', label: 'প্রশ্ন ও সাজেশন', count: questions.length, icon: Lightbulb },
-    { id: 'books', label: 'বই ও পাঠটীকা', count: bookNotes.length, icon: BookMarked },
-    { id: 'videos', label: 'শিক্ষামূলক ভিডিও', count: videos.length, icon: Youtube },
-    { id: 'portals', label: 'পোর্টাল ও লিংক', count: portals.length, icon: Compass },
+    { id: 'lesson_plan', label: 'দৈনিক পাঠ পরিকল্পনা', count: plans.length, icon: BookOpenCheck },
+    { id: 'questions', label: 'প্রশ্নপত্র ও সাজেশন', count: questions.length, icon: Lightbulb },
+    { id: 'books', label: 'পাঠটীকা (মূল বই ও TG)', count: bookNotes.length, icon: BookMarked },
     { id: 'students', label: 'শিক্ষার্থীর তথ্য', count: students.length, icon: Users },
-    { id: 'forum', label: 'শিক্ষক ফোরাম', count: forumPosts.length, icon: MessagesSquare },
-    { id: 'forms', label: 'আবেদন, মাসিক FLN ও সনদ', icon: ClipboardList },
+    { id: 'forms', label: 'দাপ্তরিক রিপোর্ট, FLN ও সনদ', icon: ClipboardList },
   ];
 
   return (
@@ -657,7 +567,38 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
               </div>
             </div>
 
-            {plans.map((p) => (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+              <input
+                type="text"
+                value={planSearchFilter}
+                onChange={(e) => {
+                  setPlanSearchFilter(e.target.value);
+                  setVisiblePlanCount(30);
+                }}
+                placeholder="পাঠ শিরোনাম, বিষয় বা অধ্যায় খুঁজুন..."
+                className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
+              />
+              <select
+                value={planClassFilter}
+                onChange={(e) => {
+                  setPlanClassFilter(e.target.value);
+                  setVisiblePlanCount(30);
+                }}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+              >
+                <option value="সকল শ্রেণি">সকল শ্রেণি</option>
+                {CLASS_LEVELS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-slate-500 px-1">
+                পাওয়া গেছে: {toBanglaDigit(filteredAdminPlans.length)}টি
+              </span>
+            </div>
+
+            {filteredAdminPlans.slice(0, visiblePlanCount).map((p) => (
               <div
                 key={p.id}
                 className="rounded-2xl border border-slate-200 bg-white p-4 flex items-start justify-between gap-3"
@@ -694,6 +635,15 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
                 </div>
               </div>
             ))}
+            {filteredAdminPlans.length > visiblePlanCount && (
+              <button
+                type="button"
+                onClick={() => setVisiblePlanCount((c) => c + 30)}
+                className="w-full rounded-xl border border-blue-200 bg-blue-50/70 py-2.5 text-xs font-bold text-blue-800 hover:bg-blue-100 transition-colors"
+              >
+                আরও ৩০টি দেখুন (দেখানো হচ্ছে {toBanglaDigit(visiblePlanCount)} / {toBanglaDigit(filteredAdminPlans.length)})
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -854,24 +804,47 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate('questions')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                >
-                  <span>প্রশ্ন উত্তর</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
                   onClick={() => onNavigate('suggestions')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                 >
-                  <span>প্রশ্নপত্র মেকার</span>
+                  <span>প্রশ্নপত্র ও সাজেশন খুলুন</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
 
-            {questions.map((q) => (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+              <input
+                type="text"
+                value={qSearchFilter}
+                onChange={(e) => {
+                  setQSearchFilter(e.target.value);
+                  setVisibleQCount(30);
+                }}
+                placeholder="প্রশ্ন, বিষয় বা অধ্যায় খুঁজুন..."
+                className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
+              />
+              <select
+                value={qClassFilter}
+                onChange={(e) => {
+                  setQClassFilter(e.target.value);
+                  setVisibleQCount(30);
+                }}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+              >
+                <option value="সকল শ্রেণি">সকল শ্রেণি</option>
+                {CLASS_LEVELS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-slate-500 px-1">
+                পাওয়া গেছে: {toBanglaDigit(filteredAdminQuestions.length)}টি
+              </span>
+            </div>
+
+            {filteredAdminQuestions.slice(0, visibleQCount).map((q) => (
               <div
                 key={q.id}
                 className="rounded-2xl border border-slate-200 bg-white p-4 flex items-start justify-between gap-3"
@@ -906,6 +879,18 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
                 </div>
               </div>
             ))}
+
+            {visibleQCount < filteredAdminQuestions.length && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setVisibleQCount((c) => c + 30)}
+                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  আরও ৩০টি দেখুন (বাকি {toBanglaDigit(filteredAdminQuestions.length - visibleQCount)}টি)
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1014,10 +999,10 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => onNavigate('books')}
+                onClick={() => onNavigate('lesson_plan')}
                 className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
               >
-                <span>বই ও পাঠটীকা খুলুন</span>
+                <span>দৈনিক পাঠ পরিকল্পনা ও মূল বই খুলুন</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -1074,300 +1059,7 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
         </div>
       )}
 
-      {/* 4. VIDEOS MANAGER */}
-      {section === 'videos' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <form
-            onSubmit={handleAddVideo}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
-          >
-            <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-              নতুন শিক্ষামূলক ভিডিও যুক্ত করুন
-            </h3>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">ভিডিও শিরোনাম</label>
-              <input
-                type="text"
-                required
-                value={videoForm.title}
-                onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })}
-                placeholder="যেমন: স্বরবর্ণ ও ব্যঞ্জনবর্ণ শুদ্ধ উচ্চারণ"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">বিভাগ</label>
-                <select
-                  value={videoForm.category}
-                  onChange={(e) =>
-                    setVideoForm({
-                      ...videoForm,
-                      category: e.target.value as VideoItem['category'],
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm"
-                >
-                  <option value="শ্রেণিভিত্তিক পাঠ ও ছড়া">শ্রেণিভিত্তিক পাঠ ও ছড়া</option>
-                  <option value="শিক্ষক প্রশিক্ষণ ও আইসিটি">শিক্ষক প্রশিক্ষণ ও আইসিটি</option>
-                  <option value="কাব স্কাউট ও সমাবেশ">কাব স্কাউট ও সমাবেশ</option>
-                  <option value="শিক্ষামূলক বিনোদন">শিক্ষামূলক বিনোদন</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">শ্রেণি</label>
-                <select
-                  value={videoForm.classLevel}
-                  onChange={(e) => setVideoForm({ ...videoForm, classLevel: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm"
-                >
-                  {CLASS_LEVELS.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                  <option value="শিক্ষক">শিক্ষক</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  YouTube লিংক বা আইডি
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={videoForm.youtubeUrl}
-                  onChange={(e) => setVideoForm({ ...videoForm, youtubeUrl: e.target.value })}
-                  placeholder="https://youtu.be/..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">সময়কাল</label>
-                <input
-                  type="text"
-                  value={videoForm.duration}
-                  onChange={(e) => setVideoForm({ ...videoForm, duration: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">বিবরণ</label>
-              <textarea
-                rows={2}
-                value={videoForm.description}
-                onChange={(e) => setVideoForm({ ...videoForm, description: e.target.value })}
-                placeholder="সংক্ষিপ্ত বিবরণ..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <Plus className="h-4 w-4" />
-              <span>ভিডিও গ্যালারিতে যোগ করুন</span>
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 space-y-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                ভিডিও তালিকা ({toBanglaDigit(videos.length)})
-              </h3>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVideos(INITIAL_VIDEOS);
-                    onNotify('success', 'ডিফল্ট ভিডিও তালিকা রিস্টোর করা হয়েছে।');
-                  }}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>ডিফল্ট রিস্টোর</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('videos')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                >
-                  <span>ভিডিও গ্যালারি</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {videos.map((v) => (
-              <div
-                key={v.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 flex items-start justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-red-700">
-                    {v.category} · {v.classLevel} · {v.duration}
-                  </p>
-                  <h4 className="text-sm font-bold text-slate-900 mt-0.5">{v.title}</h4>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">{v.description}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVideos((prev) => prev.filter((item) => item.id !== v.id));
-                    onNotify('success', 'ভিডিওটি তালিকা থেকে মুছে ফেলা হয়েছে।');
-                  }}
-                  aria-label="মুছে ফেলুন"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 shrink-0"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 5. PORTALS MANAGER */}
-      {section === 'portals' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <form
-            onSubmit={handleSavePortal}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
-          >
-            <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-              {editingPortalIndex !== null ? 'পোর্টাল সম্পাদনা করুন' : 'নতুন পোর্টাল লিংক যোগ করুন'}
-            </h3>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">পোর্টালের নাম</label>
-              <input
-                type="text"
-                required
-                value={portalForm.name}
-                onChange={(e) => setPortalForm({ ...portalForm, name: e.target.value })}
-                placeholder="যেমন: প্রাথমিক শিক্ষা অধিদপ্তর (DPE)"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">বিভাগ / ব্যাজ</label>
-              <input
-                type="text"
-                value={portalForm.badge}
-                onChange={(e) => setPortalForm({ ...portalForm, badge: e.target.value })}
-                placeholder="অফিসিয়াল / উপবৃত্তি / প্রশিক্ষণ"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">ওয়েবসাইট লিংক (URL)</label>
-              <input
-                type="text"
-                required
-                value={portalForm.url}
-                onChange={(e) => setPortalForm({ ...portalForm, url: e.target.value })}
-                placeholder="https://www.dpe.gov.bd"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">সংক্ষিপ্ত বিবরণ</label>
-              <textarea
-                rows={2}
-                value={portalForm.description}
-                onChange={(e) => setPortalForm({ ...portalForm, description: e.target.value })}
-                placeholder="এই পোর্টাল থেকে কী কাজ করা যায়..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{editingPortalIndex !== null ? 'পোর্টাল আপডেট করুন' : 'পোর্টাল যুক্ত করুন'}</span>
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 space-y-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                যুক্তকৃত পোর্টালসমূহ ({toBanglaDigit(portals.length)})
-              </h3>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPortals(OFFICIAL_PORTALS);
-                    onNotify('success', 'ডিফল্ট সরকারি পোর্টাল তালিকা রিস্টোর হয়েছে।');
-                  }}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>ডিফল্ট রিস্টোর</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('portals')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                >
-                  <span>পোর্টাল পেজ</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {portals.map((portal, index) => (
-              <div
-                key={`${portal.name}-${index}`}
-                className="rounded-2xl border border-slate-200 bg-white p-4 flex items-start justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-blue-700">{portal.badge}</p>
-                  <h4 className="text-sm font-bold text-slate-900 mt-0.5">{portal.name}</h4>
-                  <p className="text-xs text-slate-500 font-mono truncate mt-0.5">{portal.url}</p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingPortalIndex(index);
-                      setPortalForm(portal);
-                    }}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-blue-700"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPortals((prev) => prev.filter((_, i) => i !== index));
-                      onNotify('success', 'পোর্টাল লিংকটি মুছে ফেলা হয়েছে।');
-                    }}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 6. STUDENTS QUICK ADMISSION & LIST */}
+      {/* STUDENTS QUICK ADMISSION & LIST */}
       {section === 'students' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <form
@@ -1455,7 +1147,7 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">লিঙ্গ</label>
                 <select
@@ -1463,10 +1155,24 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
                   onChange={(e) =>
                     setStudentForm({ ...studentForm, gender: e.target.value as 'ছাত্র' | 'ছাত্রী' })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs sm:text-sm"
                 >
                   <option value="ছাত্র">ছাত্র</option>
                   <option value="ছাত্রী">ছাত্রী</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">ধর্ম</label>
+                <select
+                  value={studentForm.religion}
+                  onChange={(e) => setStudentForm({ ...studentForm, religion: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs sm:text-sm"
+                >
+                  {STUDENT_RELIGIONS.map((rel) => (
+                    <option key={rel} value={rel}>
+                      {rel}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -1478,7 +1184,7 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
                     setStudentForm({ ...studentForm, guardianPhone: e.target.value })
                   }
                   placeholder="017xxxxxxxx"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs sm:text-sm"
                 />
               </div>
             </div>
@@ -1520,6 +1226,7 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-teal-700">
                       {s.classLevel} · রোল {toBanglaDigit(s.roll)} · {s.gender}
+                      {s.religion ? ` · ${s.religion}` : ''}
                     </p>
                     <h4 className="text-sm font-bold text-slate-900 truncate">{s.name}</h4>
                   </div>
@@ -1541,86 +1248,16 @@ export const ServiceDataManager: React.FC<ServiceDataManagerProps> = ({
         </div>
       )}
 
-      {/* 7. FORUM MODERATION */}
-      {section === 'forum' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <form
-            onSubmit={handlePublishForumPost}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
-          >
-            <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-              ফোরামে নতুন ঘোষণা বা পোস্ট লিখুন
-            </h3>
-            <textarea
-              rows={4}
-              required
-              value={forumContent}
-              onChange={(e) => setForumContent(e.target.value)}
-              placeholder="শিক্ষকদের উদ্দেশ্যে কোনো মতামত, পরামর্শ বা অভিজ্ঞতা লিখুন..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm"
-            />
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <Plus className="h-4 w-4" />
-              <span>ফোরামে প্রকাশ করুন</span>
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 space-y-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 flex items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                ফোরাম পোস্ট পরিচালনা ({toBanglaDigit(forumPosts.length)})
-              </h3>
-              <button
-                type="button"
-                onClick={() => onNavigate('forum')}
-                className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-              >
-                <span>শিক্ষক ফোরাম দেখুন</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {forumPosts.map((post) => (
-              <div
-                key={post.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 flex items-start justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-sky-700">
-                    {post.author} · {post.date}
-                  </p>
-                  <p className="text-sm text-slate-700 mt-1">{post.content}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForumPosts((prev) => prev.filter((item) => item.id !== post.id));
-                    onNotify('success', 'ফোরাম পোস্টটি মুছে ফেলা হয়েছে।');
-                  }}
-                  aria-label="পোস্ট মুছুন"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 shrink-0"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 8. FORMS, MONTHLY FLN, EVALUATION & CERTIFICATES QUICK LAUNCH */}
+      {/* FORMS, MONTHLY FLN, EVALUATION & CERTIFICATES QUICK LAUNCH */}
       {section === 'forms' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[
             {
               route: 'applications' as RouteKey,
-              title: 'আবেদন সমূহ',
-              desc: 'নৈমিত্তিক ছুটি, হোম ভিজিট, বদলি ও প্রত্যয়ন আবেদন তাৎক্ষণিক পূরণ ও A4 প্রিন্ট করুন।',
+              title: 'দাপ্তরিক রিপোর্ট',
+              desc: 'শিশু জরিপ, হোম ভিজিট, FLN রিপোর্ট এবং নৈমিত্তিক ছুটির আবেদন তাৎক্ষণিক তৈরি, A4 প্রিন্ট ও Word ডাউনলোড করুন।',
               icon: FileSignature,
-              btnLabel: 'আবেদন তৈরি করুন',
+              btnLabel: 'দাপ্তরিক রিপোর্ট খুলুন',
             },
             {
               route: 'monthly_fln' as RouteKey,

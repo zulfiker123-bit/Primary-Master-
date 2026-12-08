@@ -1,18 +1,23 @@
 export type RouteKey =
   | 'home'
   | 'lesson_plan'
+  | 'textbooks'
   | 'questions'
+  | 'question_structure'
   | 'suggestions'
   | 'applications'
   | 'monthly_fln'
   | 'terminal_competencies'
   | 'evaluation'
-  | 'books'
+  | 'continuous_attendance'
+  | 'school_routine'
+  | 'school_portal'
   | 'certificates'
   | 'students'
-  | 'forum'
-  | 'videos'
-  | 'portals'
+  | 'daily_stories'
+  | 'cocurricular'
+  | 'club_management'
+  | 'english_learning'
   | 'notices'
   | 'admin_dashboard'
   | 'portfolio'
@@ -26,18 +31,23 @@ export type RouteKey =
 
 export type ManagedModuleKey =
   | 'lesson_plan'
+  | 'textbooks'
   | 'questions'
+  | 'question_structure'
   | 'suggestions'
   | 'applications'
   | 'monthly_fln'
   | 'terminal_competencies'
   | 'evaluation'
-  | 'books'
+  | 'continuous_attendance'
+  | 'school_routine'
+  | 'school_portal'
   | 'certificates'
   | 'students'
-  | 'forum'
-  | 'videos'
-  | 'portals';
+  | 'daily_stories'
+  | 'cocurricular'
+  | 'club_management'
+  | 'english_learning';
 
 export interface FeatureSettings {
   showNoticeTicker: boolean;
@@ -90,6 +100,16 @@ export interface QuestionItem {
   answer: string;
 }
 
+export type StudentReligion = 'ইসলাম' | 'হিন্দু' | 'বৌদ্ধ' | 'খ্রিষ্টান' | 'অন্যান্য';
+
+export const STUDENT_RELIGIONS: StudentReligion[] = [
+  'ইসলাম',
+  'হিন্দু',
+  'বৌদ্ধ',
+  'খ্রিষ্টান',
+  'অন্যান্য',
+];
+
 export interface Student {
   id: string;
   classLevel: string;
@@ -97,6 +117,7 @@ export interface Student {
   roll: string;
   name: string;
   gender: 'ছাত্র' | 'ছাত্রী';
+  religion?: string;
   fatherName: string;
   motherName: string;
   dob: string;
@@ -231,3 +252,247 @@ export interface BookNoteItem {
   title: string;
   content: string;
 }
+
+export type StoryCategory =
+  | 'বাংলাদেশের ইতিহাস ও মুক্তিযুদ্ধ'
+  | 'ভাষা আন্দোলন ও বাংলার ঐতিহ্য'
+  | 'মহানবী ও মহাপুরুষদের আদর্শ'
+  | 'বিজ্ঞানী ও মনীষীদের জীবন'
+  | 'সততা, দেশপ্রেম ও মানবতা'
+  | 'বিশ্ব ইতিহাস ও প্রেরণা';
+
+export interface MoralStoryItem {
+  id: string;
+  dayNumber: number;
+  category: StoryCategory;
+  eraOrContext: string;
+  title: string;
+  story: string;
+  moral: string;
+  historicalFact: string;
+  discussionQuestions: string[];
+  targetClass: 'সকল শ্রেণি' | '১ম–২য় শ্রেণি' | '৩য়–৫ম শ্রেণি';
+  readMinutes: number;
+  isCustom?: boolean;
+}
+
+export interface CoCurricularQuizItem {
+  id: string;
+  category: 'বাংলাদেশ ও মুক্তিযুদ্ধ' | 'বিজ্ঞান ও প্রকৃতি' | 'বাংলা ও সাহিত্য' | 'সাধারণ জ্ঞান' | 'গণিত ও পরিমাপ';
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface CoCurricularRiddleItem {
+  id: string;
+  category: 'প্রকৃতি ও পরিবেশ' | 'দৈনন্দিন বস্তু' | 'ভাষা ও মজার ধাঁধা' | 'সংখ্যা ও কৌশল';
+  riddle: string;
+  hint: string;
+  answer: string;
+}
+
+export interface CoCurricularLogicItem {
+  id: string;
+  category: 'সংখ্যার ধারা' | 'যুক্তি ও বিশ্লেষণ' | 'বুদ্ধির কৌশল' | 'দিক ও সময়';
+  title: string;
+  puzzle: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  solution: string;
+}
+
+export interface CoCurricularProblemItem {
+  id: string;
+  category: 'গাণিতিক সমস্যা' | 'নৈতিক সিদ্ধান্ত' | 'দলীয় ও নেতৃত্ব' | 'নিরাপত্তা ও পরিবেশ';
+  targetClass: '১ম–২য় শ্রেণি' | '৩য়–৫ম শ্রেণি' | 'সকল শ্রেণি';
+  title: string;
+  scenario: string;
+  guidingQuestions: string[];
+  solutionSteps: string[];
+  learningOutcome: string;
+}
+
+export interface CoCurricularGameGuide {
+  id: string;
+  kind: 'মাঠের খেলা' | 'শ্রেণিকক্ষের খেলা' | 'সৃজনশীল ও দলীয় কাজ';
+  title: string;
+  players: string;
+  materials: string;
+  rules: string[];
+  educationalValue: string;
+}
+
+export type ClubKey =
+  | 'cub_scouts'
+  | 'eco_club'
+  | 'health_club'
+  | 'cultural_club'
+  | 'sports_club'
+  | 'science_club';
+
+export interface ClubMember {
+  id: string;
+  clubKey: ClubKey;
+  studentId: string;
+  studentName: string;
+  classLevel: string;
+  roll: string;
+  role: 'সভাপতি / কাব লিডার' | 'সাধারণ সম্পাদক' | 'সহকারী লিডার' | 'সক্রিয় সদস্য';
+  joinedDate: string;
+}
+
+export interface ClubActivityLog {
+  id: string;
+  clubKey: ClubKey;
+  date: string;
+  title: string;
+  description: string;
+  participantsCount: number;
+  outcome: string;
+}
+
+export interface SchoolClubSpec {
+  clubKey: ClubKey;
+  title: string;
+  badge: string;
+  targetAge: string;
+  teacherInCharge: string;
+  objectives: string[];
+  activities: string[];
+  monthlyPlan: string;
+}
+
+export type DailyAttendanceStatus = 'P' | 'A' | 'L';
+export type DailyPiLevel = 'A' | 'B' | 'C' | 'D';
+
+export interface DailyAttendanceStudentEntry {
+  status: DailyAttendanceStatus;
+  pi?: DailyPiLevel;
+  homeworkDone?: boolean;
+  subject?: string;
+  note?: string;
+}
+
+export interface DailyAttendanceDayRecord {
+  date: string;
+  classLevel: string;
+  isHoliday?: boolean;
+  holidayTitle?: string;
+  entries: Record<string, DailyAttendanceStudentEntry>;
+}
+
+export interface ContinuousAttendanceStore {
+  days: Record<string, DailyAttendanceDayRecord>;
+  workingDaysOverrides?: Record<string, number>;
+}
+
+export interface ClassRoutineSlot {
+  id: string;
+  classLevel: string;
+  day: string;
+  period: number;
+  time: string;
+  subject: string;
+  teacherName: string;
+}
+
+export interface ExamRoutineEntry {
+  id: string;
+  term: '১ম প্রান্তিক' | '২য় প্রান্তিক' | '৩য় প্রান্তিক';
+  classLevel: string;
+  date: string;
+  dayName: string;
+  time: string;
+  subject: string;
+  room: string;
+}
+
+export interface AcademicHolidayItem {
+  id: string;
+  sl: string;
+  title: string;
+  dateText: string;
+  days: string;
+  type: 'সরকারি ছুটি' | 'জাতীয় দিবস' | 'অবকাশ' | 'বিদ্যালয় অনুষ্ঠান';
+}
+
+export interface SchoolRoutineStore {
+  assemblyTime: string;
+  tiffinTime: string;
+  classSlots: ClassRoutineSlot[];
+  examEntries: ExamRoutineEntry[];
+  holidays: AcademicHolidayItem[];
+}
+
+export interface OnlineAdmissionApplication {
+  id: string;
+  submittedAt: string;
+  sessionYear: string;
+  classLevel: string;
+  studentName: string;
+  gender: 'ছাত্র' | 'ছাত্রী';
+  religion: string;
+  dob: string;
+  birthRegNo: string;
+  fatherName: string;
+  motherName: string;
+  guardianPhone: string;
+  village: string;
+  previousSchool?: string;
+  status: 'অপেক্ষমাণ' | 'অনুমোদিত' | 'বাতিল';
+}
+
+export interface StaffDirectoryMember {
+  id: string;
+  name: string;
+  designation: string;
+  qualification: string;
+  phone: string;
+  email?: string;
+  joiningDate?: string;
+  subjects?: string;
+  isHeadTeacher?: boolean;
+  photoDataUrl?: string;
+}
+
+export interface SmcMember {
+  id: string;
+  name: string;
+  role: string;
+  category: string;
+  phone: string;
+}
+
+export interface GalleryPhotoItem {
+  id: string;
+  title: string;
+  category: string;
+  dateText: string;
+  caption: string;
+  imageDataUrl: string;
+}
+
+export interface SchoolPortalInfoMeta {
+  eiin: string;
+  emisCode: string;
+  establishedYear: string;
+  motto: string;
+  history: string;
+  headTeacherMessage: string;
+  presidentName: string;
+  presidentMessage: string;
+  bannerHighlight: string;
+}
+
+export interface SchoolPortalStore {
+  schoolInfo: SchoolPortalInfoMeta;
+  admissions: OnlineAdmissionApplication[];
+  staff: StaffDirectoryMember[];
+  smcMembers: SmcMember[];
+  gallery: GalleryPhotoItem[];
+}
+
+
+

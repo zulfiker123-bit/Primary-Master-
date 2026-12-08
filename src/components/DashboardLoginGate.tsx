@@ -307,6 +307,9 @@ export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHo
           <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
           <span>Google অ্যাকাউন্ট দিয়ে ১-ক্লিক লগিন</span>
         </button>
+        <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+          অ্যাপের মূল অ্যাডমিন (<span className="font-mono text-slate-700">zulfikerhossain278@gmail.com</span>) Google দিয়ে লগিন করলে অ্যাপ স্বয়ংক্রিয়ভাবে অ্যাডমিন হিসেবে চিনে নেবে।
+        </p>
 
         <div className="border-t border-stone-200 pt-3.5">
           {mode === 'login' ? (

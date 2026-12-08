@@ -1,4 +1,7 @@
+import { INITIAL_LESSON_PLANS, INITIAL_QUESTIONS } from '../data/curriculum';
 import { downloadJsonFile } from './bangla';
+import { countMergedLessonPlans } from './lessonPlanDelta';
+import { countMergedQuestions } from './questionBankDelta';
 
 const DB_NAME = 'PrimaryTeacherOfflineDB';
 const DB_VERSION = 1;
@@ -19,7 +22,9 @@ export const APP_STORAGE_KEYS = [
   'monthly_fln_records_v1',
   'teacher_forum_v1',
   'custom_lesson_plans_v1',
+  'custom_lesson_plans_deleted_v1',
   'custom_questions_v1',
+  'custom_questions_deleted_v1',
   'custom_book_notes_v1',
   'edu_videos_v1',
   'custom_portals_v1',
@@ -29,6 +34,15 @@ export const APP_STORAGE_KEYS = [
   'lesson_reminder_prefs_v1',
   'last_seen_lesson_reminder_date_v1',
   'print_preferences_v1',
+  'custom_daily_stories_v1',
+  'read_daily_stories_v1',
+  'cocurricular_progress_v1',
+  'school_club_members_v1',
+  'school_club_activity_logs_v1',
+  'english_learning_learned_v1',
+  'continuous_attendance_records_v1',
+  'school_routine_data_v1',
+  'school_portal_data_v1',
   LAST_BACKUP_STORAGE_KEY,
 ] as const;
 
@@ -345,8 +359,8 @@ export function getLocalDatabaseSummary(): LocalDatabaseSummary {
     students: safeArrayCount('students_list_v1'),
     evaluations: safeArrayCount('evaluation_records_v1'),
     notices: safeArrayCount('app_notices_v1'),
-    lessonPlans: safeArrayCount('custom_lesson_plans_v1'),
-    questions: safeArrayCount('custom_questions_v1'),
+    lessonPlans: countMergedLessonPlans(),
+    questions: countMergedQuestions(),
     bookNotes: safeArrayCount('custom_book_notes_v1'),
     forumPosts: safeArrayCount('teacher_forum_v1'),
     videos: safeArrayCount('edu_videos_v1'),
@@ -393,6 +407,9 @@ export function collectFullOfflineBundle(): Record<string, unknown> {
     bookNotes: safeReadJson('custom_book_notes_v1'),
     videos: safeReadJson('edu_videos_v1'),
     portals: safeReadJson('custom_portals_v1'),
+    continuousAttendance: safeReadJson('continuous_attendance_records_v1'),
+    schoolRoutine: safeReadJson('school_routine_data_v1'),
+    schoolPortal: safeReadJson('school_portal_data_v1'),
     rawLocalStorage,
   };
 }
@@ -447,8 +464,12 @@ export function inspectBackupFile(rawText: string): BackupFilePreview {
     studentsCount: Array.isArray(parsed.students) ? parsed.students.length : 0,
     evaluationsCount: Array.isArray(parsed.evaluations) ? parsed.evaluations.length : 0,
     noticesCount: Array.isArray(parsed.notices) ? parsed.notices.length : 0,
-    lessonPlansCount: Array.isArray(parsed.lessonPlans) ? parsed.lessonPlans.length : 0,
-    questionsCount: Array.isArray(parsed.questions) ? parsed.questions.length : 0,
+    lessonPlansCount: Array.isArray(parsed.lessonPlans)
+      ? Math.max(parsed.lessonPlans.length, INITIAL_LESSON_PLANS.length)
+      : INITIAL_LESSON_PLANS.length,
+    questionsCount: Array.isArray(parsed.questions)
+      ? Math.max(parsed.questions.length, INITIAL_QUESTIONS.length)
+      : INITIAL_QUESTIONS.length,
   };
 }
 
@@ -511,6 +532,15 @@ export async function restoreFullDatabaseBundle(parsed: Record<string, unknown>)
   }
   if (Array.isArray(parsed.portals)) {
     writeKey('custom_portals_v1', parsed.portals);
+  }
+  if (parsed.continuousAttendance && typeof parsed.continuousAttendance === 'object') {
+    writeKey('continuous_attendance_records_v1', parsed.continuousAttendance);
+  }
+  if (parsed.schoolRoutine && typeof parsed.schoolRoutine === 'object') {
+    writeKey('school_routine_data_v1', parsed.schoolRoutine);
+  }
+  if (parsed.schoolPortal && typeof parsed.schoolPortal === 'object') {
+    writeKey('school_portal_data_v1', parsed.schoolPortal);
   }
 
   for (const key of restoredKeys) {

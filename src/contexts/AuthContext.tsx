@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   AuthError,
+  browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -11,20 +12,25 @@ import {
   updateProfile,
   User,
 } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { DEFAULT_PROFILE } from '../data/curriculum';
-import { auth } from '../firebase';
+import { auth, db, syncFirestoreNetworkState } from '../firebase';
 import {
   activateAuthenticatedWorkspace,
   CloudSyncState,
   detachCloudSyncListener,
   flushPendingCloudSync,
+  handleNetworkOnlineRecovery,
   scheduleCloudDatasetPush,
   subscribeCloudSyncState,
   switchToGuestWorkspace,
   updateUserAccountMetadata,
   UserAccountMeta,
 } from '../services/cloudSync';
+import { recordInstallOrHeartbeat } from '../services/installAnalytics';
 import { TeacherProfile } from '../types';
+
+export const BOOTSTRAP_ADMIN_EMAIL = 'zulfikerhossain278@gmail.com';
 
 export interface RegisterPayload {
   loginId: string;
@@ -39,8 +45,12 @@ interface AuthContextValue {
   user: User | null;
   accountMeta: UserAccountMeta | null;
   authReady: boolean;
+  isAdmin: boolean;
+  isBootstrapAdmin: boolean;
+  adminEmail: string;
   syncState: CloudSyncState;
   lastSyncedAt: number | null;
+  pendingSyncCount: number;
   emailPasswordDisabledInConsole: boolean;
   clearEmailPasswordWarning: () => void;
   loginWithIdPassword: (loginId: string, password: string) => Promise<void>;
@@ -118,9 +128,20 @@ function mapFirebaseAuthError(err: unknown): { message: string; operationNotAllo
     case 'auth/too-many-requests':
       return { message: 'অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' };
     case 'auth/network-request-failed':
-      return { message: 'ইন্টারনেট সংযোগ পাওয়া যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।' };
+      return {
+        message:
+          'ইন্টারনেট সংযোগ বা Google প্রমাণীকরণ সার্ভারে সংযোগ ব্যর্থ হয়েছে। সংযোগ যাচাই করে আবার চেষ্টা করুন (অথবা আইডি ও পাসওয়ার্ড দিয়ে লগিন করুন)।',
+      };
     case 'auth/popup-closed-by-user':
       return { message: 'Google লগিন পপ-আপ বন্ধ করা হয়েছে।' };
+    case 'auth/popup-blocked':
+      return { message: 'ব্রাউজারে পপ-আপ ব্লক করা আছে। পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।' };
+    case 'auth/cancelled-popup-request':
+      return { message: 'আগের লগিন অনুরোধ বাতিল হয়েছে। আবার চেষ্টা করুন।' };
+    case 'auth/unauthorized-domain':
+      return {
+        message: 'এই ওয়েব ঠিকানাটি Firebase Authorized Domains তালিকায় অনুমোদিত নয়।',
+      };
     default:
       return { message: authErr?.message || 'লগিন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।' };
   }
@@ -129,9 +150,11 @@ function mapFirebaseAuthError(err: unknown): { message: string; operationNotAllo
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [accountMeta, setAccountMeta] = useState<UserAccountMeta | null>(null);
+  const [hasAdminRegistryDoc, setHasAdminRegistryDoc] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [syncState, setSyncState] = useState<CloudSyncState>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [emailPasswordDisabledInConsole, setEmailPasswordDisabledInConsole] = useState(false);
   const pendingRegistrationRef = React.useRef<{
     loginId: string;
@@ -140,13 +163,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   } | null>(null);
 
   useEffect(() => {
-    return subscribeCloudSyncState((state, syncedAt) => {
+    return subscribeCloudSyncState((state, syncedAt, pendingCount) => {
       setSyncState(state);
       setLastSyncedAt(syncedAt);
+      setPendingSyncCount(pendingCount);
     });
   }, []);
 
-  // Listen to localStorage writes from any page and push to Firestore automatically
+  // Listen to localStorage writes, online reconnect, and visibility changes to sync automatically
   useEffect(() => {
     const onDirty = (e: Event) => {
       const custom = e as CustomEvent<{ key: string; value: unknown }>;
@@ -154,15 +178,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         scheduleCloudDatasetPush(custom.detail.key, custom.detail.value);
       }
     };
+    const onOnline = () => {
+      void syncFirestoreNetworkState(true).then(() =>
+        handleNetworkOnlineRecovery(auth.currentUser)
+      );
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         void flushPendingCloudSync();
+      } else if (document.visibilityState === 'visible' && navigator.onLine) {
+        void handleNetworkOnlineRecovery(auth.currentUser);
       }
     };
+    const onPageHide = () => {
+      void flushPendingCloudSync();
+    };
     window.addEventListener('cloud-sync-dirty', onDirty);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('cloud-sync-dirty', onDirty);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
@@ -170,6 +208,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      setHasAdminRegistryDoc(false);
       if (nextUser) {
         try {
           const pending = pendingRegistrationRef.current;
@@ -181,6 +220,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             loginId: pending?.loginId,
           });
           setAccountMeta(meta);
+          void recordInstallOrHeartbeat({ force: true });
+
+          if (typeof navigator === 'undefined' || navigator.onLine) {
+            try {
+              const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
+              setHasAdminRegistryDoc(adminSnap.exists());
+            } catch {
+              setHasAdminRegistryDoc(false);
+            }
+          }
         } catch (err) {
           console.error('Failed to activate user workspace:', err);
         }
@@ -197,6 +246,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const loginWithIdPassword = useCallback(async (loginId: string, password: string) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('ইন্টারনেট সংযোগ পাওয়া যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।');
+    }
     const { email } = normalizeLoginIdToEmail(loginId);
     try {
       setEmailPasswordDisabledInConsole(false);
@@ -211,6 +263,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const registerWithIdPassword = useCallback(async (payload: RegisterPayload) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('ইন্টারনেট সংযোগ পাওয়া যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।');
+    }
     const { email, displayLoginId } = normalizeLoginIdToEmail(payload.loginId);
     if (displayLoginId.length < 2) {
       throw new Error('আইডি কমপক্ষে ২ অক্ষরের হতে হবে।');
@@ -247,9 +302,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const loginWithGoogle = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('ইন্টারনেট সংযোগ পাওয়া যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।');
+    }
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } catch (err) {
       const mapped = mapFirebaseAuthError(err);
       throw new Error(mapped.message);
@@ -263,6 +321,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const resetPassword = useCallback(async (loginId: string): Promise<string> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('ইন্টারনেট সংযোগ পাওয়া যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।');
+    }
     const { email, isRealEmail } = normalizeLoginIdToEmail(loginId);
     if (!isRealEmail) {
       throw new Error(
@@ -296,14 +357,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user, accountMeta?.loginId]
   );
 
+  const isBootstrapAdmin = Boolean(
+    user?.email &&
+      user.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL &&
+      user.emailVerified === true
+  );
+  const isAdmin = Boolean(user && (isBootstrapAdmin || hasAdminRegistryDoc));
+
   return (
     <AuthContext.Provider
       value={{
         user,
         accountMeta,
         authReady,
+        isAdmin,
+        isBootstrapAdmin,
+        adminEmail: BOOTSTRAP_ADMIN_EMAIL,
         syncState,
         lastSyncedAt,
+        pendingSyncCount,
         emailPasswordDisabledInConsole,
         clearEmailPasswordWarning: () => setEmailPasswordDisabledInConsole(false),
         loginWithIdPassword,

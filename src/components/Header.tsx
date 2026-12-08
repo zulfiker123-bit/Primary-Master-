@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, BookOpen, Home, ClipboardList, FileSignature, Compass, UserCheck } from 'lucide-react';
+import { Bell, BookOpen, Home, ClipboardList, ClipboardCheck, Users, UserCheck } from 'lucide-react';
 import { RouteKey } from '../types';
 import { toBanglaDigit } from '../utils/bangla';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -16,9 +16,12 @@ interface HeaderProps {
 const NAV_LINKS: { route: RouteKey; label: string }[] = [
   { route: 'home', label: 'ড্যাশবোর্ড' },
   { route: 'lesson_plan', label: 'পাঠ পরিকল্পনা' },
-  { route: 'suggestions', label: 'প্রশ্ন ও সাজেশন' },
-  { route: 'monthly_fln', label: 'মাসিক FLN' },
-  { route: 'portals', label: 'পোর্টাল' },
+  { route: 'continuous_attendance', label: 'হাজিরা ও মূল্যায়ন' },
+  { route: 'school_routine', label: 'রুটিন' },
+  { route: 'question_structure', label: 'প্রশ্ন কাঠামো' },
+  { route: 'evaluation', label: 'রেজাল্ট' },
+  { route: 'students', label: 'শিক্ষার্থী' },
+  { route: 'school_portal', label: 'পোর্টাল' },
 ];
 
 export const Header: React.FC<HeaderProps> = ({
@@ -31,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header className="no-print sticky top-0 z-40 h-14 md:h-16 bg-[#0F2922] text-white border-b border-emerald-950/60">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 sm:gap-4 md:gap-8 px-3 sm:px-6">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 sm:gap-3 lg:gap-4 px-3 sm:px-5 xl:px-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
@@ -46,13 +49,15 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="truncate text-sm sm:text-base md:text-lg font-display">প্রাইমারি মাস্টার</span>
           </button>
 
-          {/* Zone 2: 5 concise single-line nav links (desktop) */}
+          {/* Zone 2: Concise single-line nav links (desktop) */}
           <nav
-            className="hidden lg:flex items-center gap-6 text-sm font-medium text-emerald-100/85"
+            className="hidden lg:flex items-center gap-2 xl:gap-4 text-xs xl:text-sm font-medium text-emerald-100/85"
             aria-label="প্রধান নেভিগেশন"
           >
             {NAV_LINKS.map((item) => {
-              const active = currentRoute === item.route;
+              const active =
+                currentRoute === item.route ||
+                (item.route === 'suggestions' && currentRoute === 'questions');
               return (
                 <button
                   key={item.route}
@@ -108,11 +113,11 @@ export const Header: React.FC<HeaderProps> = ({
         className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 h-12 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-5 items-center px-1"
       >
         {[
-          { route: 'home' as RouteKey, label: 'ড্যাশবোর্ড', icon: Home },
-          { route: 'lesson_plan' as RouteKey, label: 'পাঠ', icon: BookOpen },
-          { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN', icon: ClipboardList },
-          { route: 'applications' as RouteKey, label: 'আবেদন', icon: FileSignature },
-          { route: 'portals' as RouteKey, label: 'পোর্টাল', icon: Compass },
+          { route: 'home' as RouteKey, label: 'ড্যাশবোর্ড', fullLabel: 'ড্যাশবোর্ড', icon: Home },
+          { route: 'lesson_plan' as RouteKey, label: 'পাঠ', fullLabel: 'দৈনিক পাঠ পরিকল্পনা', icon: BookOpen },
+          { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন', fullLabel: 'ধারাবাহিক মূল্যায়ন', icon: ClipboardCheck },
+          { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN', fullLabel: 'মাসিক FLN', icon: ClipboardList },
+          { route: 'students' as RouteKey, label: 'শিক্ষার্থী', fullLabel: 'শিক্ষার্থী প্রোফাইল', icon: Users },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = currentRoute === tab.route;
@@ -122,6 +127,8 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => onNavigate(tab.route)}
               onTouchStart={() => onPrefetch(tab.route)}
+              aria-label={tab.fullLabel}
+              title={tab.fullLabel}
               className={`flex flex-col items-center justify-center h-full text-[10px] font-medium transition-colors whitespace-nowrap ${
                 active ? 'text-emerald-800 font-bold' : 'text-slate-500 hover:text-slate-900'
               }`}

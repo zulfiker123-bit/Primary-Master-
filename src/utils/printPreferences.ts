@@ -90,10 +90,13 @@ export function applyGlobalPrintPreferenceStyles(prefs: PrintPreferences): void 
       @page {
         margin: ${margin}mm !important;
       }
-      .print-only-sheet,
+      .print-only-sheet:not(.preserve-card-scale) {
+        padding: ${margin === 0 ? '6mm 8mm' : '2mm 4mm'} !important;
+        box-sizing: border-box !important;
+      }
       .a4-paper-sheet,
       .a4-landscape-sheet {
-        padding: ${margin > 0 ? '0' : '0'} !important;
+        padding: 0 !important;
       }
     }
   `;

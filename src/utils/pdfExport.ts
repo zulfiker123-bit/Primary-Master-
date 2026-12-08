@@ -58,12 +58,35 @@ function normalizeColorToRgb(colorStr: string, fallback = '#1e293b'): string {
   return fallback;
 }
 
+function resolveCssVarsInString(
+  input: string,
+  rootStyles: CSSStyleDeclaration | null
+): string {
+  if (!rootStyles || !input.includes('var(')) return input;
+  let result = input;
+  // Iteratively expand nested var(--name, fallback) up to 4 passes
+  for (let pass = 0; pass < 4 && result.includes('var('); pass += 1) {
+    result = result.replace(
+      /var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^()]+))?\)/g,
+      (_match, varName: string, fallbackVal?: string) => {
+        const resolved = rootStyles.getPropertyValue(varName).trim();
+        if (resolved) return resolved;
+        return fallbackVal ? fallbackVal.trim() : 'transparent';
+      }
+    );
+  }
+  return result;
+}
+
 /**
  * Finds and replaces every balanced function call matching `oklch(...)`, `oklab(...)`,
  * `color-mix(...)`, `light-dark(...)`, or `color(...)` — even with nested `var(...)`
  * parentheses inside — with its Canvas-resolved sRGB/RGBA value.
  */
-function sanitizeCssTextColors(cssText: string): string {
+function sanitizeCssTextColors(
+  cssText: string,
+  rootStyles: CSSStyleDeclaration | null = null
+): string {
   if (!cssText || !isUnsupportedColorStr(cssText)) return cssText;
 
   const fnNames = ['color-mix(', 'light-dark(', 'oklch(', 'oklab(', 'color('];
@@ -100,8 +123,10 @@ function sanitizeCssTextColors(cssText: string): string {
       end += 1;
     }
 
-    const fullCall = cssText.slice(i, end);
-    const fallback = matchedFn === 'color-mix(' ? 'rgba(15, 23, 42, 0.14)' : '#1e293b';
+    const rawCall = cssText.slice(i, end);
+    const fullCall = resolveCssVarsInString(rawCall, rootStyles);
+    const fallback =
+      matchedFn === 'color-mix(' ? 'rgba(0, 0, 0, 0.04)' : 'transparent';
     out += normalizeColorToRgb(fullCall, fallback);
     i = end;
   }
@@ -138,42 +163,65 @@ function sanitizeClonedStylesForHtml2Canvas(
   marginMm: number,
   fitSinglePage = false
 ) {
-  // 1. Convert any same-origin <link rel="stylesheet"> into inline sanitized <style>
-  //    and sanitize all <style> elements FIRST so CSS variables & rules lose oklch/oklab.
-  clonedDoc.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => {
-    try {
-      const sheet = (linkEl as HTMLLinkElement).sheet;
-      if (!sheet) return;
-      const rules = sheet.cssRules;
-      let rawCss = '';
-      for (let r = 0; r < rules.length; r += 1) {
-        rawCss += rules[r].cssText + '\n';
-      }
-      if (isUnsupportedColorStr(rawCss)) {
-        const replacement = clonedDoc.createElement('style');
-        replacement.textContent = sanitizeCssTextColors(rawCss);
-        linkEl.parentNode?.insertBefore(replacement, linkEl);
-        linkEl.remove();
-      }
-    } catch {
-      // Cross-origin stylesheet (e.g. Google Fonts) — safe to keep as-is
-    }
-  });
+  const win = clonedDoc.defaultView;
+  const rootComputed = win ? win.getComputedStyle(clonedDoc.documentElement) : null;
+  const isPreserveCardScale = clonedRoot.classList.contains('preserve-card-scale');
 
-  clonedDoc.querySelectorAll('style').forEach((styleEl) => {
-    const css = styleEl.textContent || '';
-    if (isUnsupportedColorStr(css)) {
-      styleEl.textContent = sanitizeCssTextColors(css);
-    }
-  });
-
-  // 1b. Apply global user print font preference inside cloned document
+  // 1. Apply global user print font preference inside cloned document
   const prefs = getPrintPreferences();
   const customFontCss = buildCustomPrintFontCss(prefs);
   if (customFontCss) {
     const prefStyle = clonedDoc.createElement('style');
     prefStyle.textContent = customFontCss;
     clonedDoc.head.appendChild(prefStyle);
+  }
+
+  // 1b. Enforce neat Black & White styling while keeping all logos and watermarks colorful
+  if (!isPreserveCardScale) {
+    const monoStyle = clonedDoc.createElement('style');
+    monoStyle.textContent = `
+      .print-only-sheet:not(.preserve-card-scale),
+      .a4-paper-sheet:not(.preserve-card-scale),
+      .a4-landscape-sheet:not(.preserve-card-scale) {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+      }
+      .print-only-sheet:not(.preserve-card-scale) *:not(img),
+      .a4-paper-sheet:not(.preserve-card-scale) *:not(img),
+      .a4-landscape-sheet:not(.preserve-card-scale) *:not(img) {
+        color: #000000 !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        border-color: #111827 !important;
+      }
+      .print-only-sheet:not(.preserve-card-scale) thead th,
+      .print-only-sheet:not(.preserve-card-scale) thead td,
+      .print-only-sheet:not(.preserve-card-scale) tfoot th,
+      .print-only-sheet:not(.preserve-card-scale) tfoot td,
+      .a4-paper-sheet:not(.preserve-card-scale) thead th,
+      .a4-paper-sheet:not(.preserve-card-scale) tfoot td {
+        background-color: rgba(0, 0, 0, 0.045) !important;
+      }
+      .print-only-sheet:not(.preserve-card-scale) svg path[fill]:not([fill="none"]),
+      .print-only-sheet:not(.preserve-card-scale) svg circle[fill]:not([fill="none"]),
+      .print-only-sheet:not(.preserve-card-scale) svg rect[fill]:not([fill="none"]) {
+        fill: #000000 !important;
+      }
+      .print-only-sheet:not(.preserve-card-scale) svg *[stroke]:not([stroke="none"]) {
+        stroke: #000000 !important;
+      }
+      .official-watermark {
+        opacity: 0.08 !important;
+      }
+      .official-logo,
+      .official-watermark img,
+      img {
+        filter: none !important;
+      }
+    `;
+    clonedDoc.head.appendChild(monoStyle);
   }
 
   // 2. Hide UI-only controls inside the captured sheet
@@ -191,6 +239,7 @@ function sanitizeClonedStylesForHtml2Canvas(
 
   clonedDoc.body.style.fontFamily = "'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif";
   clonedRoot.style.fontFamily = "'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif";
+  clonedRoot.style.boxSizing = 'border-box';
   clonedRoot.style.width = `${targetContentWidthPx}px`;
   clonedRoot.style.maxWidth = `${targetContentWidthPx}px`;
   if (fitSinglePage) {
@@ -198,12 +247,17 @@ function sanitizeClonedStylesForHtml2Canvas(
     clonedRoot.style.minHeight = `${targetContentHeightPx}px`;
     clonedRoot.style.maxHeight = `${targetContentHeightPx}px`;
     clonedRoot.style.overflow = 'hidden';
+    clonedRoot.style.padding = '0';
   } else {
     clonedRoot.style.minHeight = 'auto';
     clonedRoot.style.overflow = 'visible';
+    clonedRoot.style.padding = isPreserveCardScale
+      ? '12px'
+      : marginMm > 0
+      ? '8px 12px'
+      : '18px 22px';
   }
   clonedRoot.style.margin = '0';
-  clonedRoot.style.padding = '0';
   clonedRoot.style.backgroundColor = '#ffffff';
   clonedRoot.style.boxShadow = 'none';
   clonedRoot.style.borderRadius = '0';
@@ -225,8 +279,7 @@ function sanitizeClonedStylesForHtml2Canvas(
       wrapper.style.maxHeight = 'none';
     });
 
-  // 4. Resolve computed colors on html, body, clonedRoot, and ALL descendants (including SVGs)
-  const win = clonedDoc.defaultView;
+  // 4. Resolve computed colors FIRST (before rewriting stylesheets) so var(...) values resolve accurately
   if (win) {
     const targets: HTMLElement[] = [
       clonedDoc.documentElement,
@@ -238,28 +291,56 @@ function sanitizeClonedStylesForHtml2Canvas(
     for (const el of targets) {
       const inlineStyleAttr = el.getAttribute('style');
       if (inlineStyleAttr && isUnsupportedColorStr(inlineStyleAttr)) {
-        el.setAttribute('style', sanitizeCssTextColors(inlineStyleAttr));
+        el.setAttribute('style', sanitizeCssTextColors(inlineStyleAttr, rootComputed));
       }
 
       const cs = win.getComputedStyle(el);
 
+      if (!isPreserveCardScale && el !== clonedDoc.documentElement && el !== clonedDoc.body && el !== clonedRoot) {
+        if (el.tagName !== 'IMG') {
+          const isTableBannerCell =
+            (el.tagName === 'TH' || el.tagName === 'TD') &&
+            Boolean(el.closest('thead, tfoot'));
+          el.style.setProperty('color', '#000000', 'important');
+          el.style.setProperty(
+            'background-color',
+            isTableBannerCell ? 'rgba(0, 0, 0, 0.045)' : 'transparent',
+            'important'
+          );
+          el.style.setProperty('background-image', 'none', 'important');
+          el.style.setProperty('box-shadow', 'none', 'important');
+          el.style.setProperty('text-shadow', 'none', 'important');
+          el.style.setProperty('border-color', '#111827', 'important');
+          if (el instanceof SVGElement) {
+            if (cs.fill && cs.fill !== 'none') {
+              el.style.setProperty('fill', '#000000', 'important');
+            }
+            if (cs.stroke && cs.stroke !== 'none') {
+              el.style.setProperty('stroke', '#000000', 'important');
+            }
+          }
+        }
+        continue;
+      }
+
       for (const { js, css } of SINGLE_COLOR_PROPS) {
         const val = cs[js] as string | undefined;
         if (val && isUnsupportedColorStr(val)) {
-          el.style.setProperty(css, normalizeColorToRgb(val), 'important');
+          const fallback = css === 'color' ? '#000000' : 'transparent';
+          el.style.setProperty(css, normalizeColorToRgb(val, fallback), 'important');
         }
       }
 
       if (cs.webkitTextStrokeColor && isUnsupportedColorStr(cs.webkitTextStrokeColor)) {
         el.style.setProperty(
           '-webkit-text-stroke-color',
-          normalizeColorToRgb(cs.webkitTextStrokeColor),
+          normalizeColorToRgb(cs.webkitTextStrokeColor, '#000000'),
           'important'
         );
       }
 
       if (cs.backgroundImage && isUnsupportedColorStr(cs.backgroundImage)) {
-        const cleaned = sanitizeCssTextColors(cs.backgroundImage);
+        const cleaned = sanitizeCssTextColors(cs.backgroundImage, rootComputed);
         el.style.setProperty(
           'background-image',
           isUnsupportedColorStr(cleaned) ? 'none' : cleaned,
@@ -268,7 +349,7 @@ function sanitizeClonedStylesForHtml2Canvas(
       }
 
       if (cs.boxShadow && isUnsupportedColorStr(cs.boxShadow)) {
-        const cleaned = sanitizeCssTextColors(cs.boxShadow);
+        const cleaned = sanitizeCssTextColors(cs.boxShadow, rootComputed);
         el.style.setProperty(
           'box-shadow',
           isUnsupportedColorStr(cleaned) ? 'none' : cleaned,
@@ -277,7 +358,7 @@ function sanitizeClonedStylesForHtml2Canvas(
       }
 
       if (cs.textShadow && isUnsupportedColorStr(cs.textShadow)) {
-        const cleaned = sanitizeCssTextColors(cs.textShadow);
+        const cleaned = sanitizeCssTextColors(cs.textShadow, rootComputed);
         el.style.setProperty(
           'text-shadow',
           isUnsupportedColorStr(cleaned) ? 'none' : cleaned,
@@ -290,6 +371,34 @@ function sanitizeClonedStylesForHtml2Canvas(
       }
     }
   }
+
+  // 5. Now sanitize remaining oklch/oklab/color-mix inside <link> / <style> tags so html2canvas CSS parser never errors
+  clonedDoc.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => {
+    try {
+      const sheet = (linkEl as HTMLLinkElement).sheet;
+      if (!sheet) return;
+      const rules = sheet.cssRules;
+      let rawCss = '';
+      for (let r = 0; r < rules.length; r += 1) {
+        rawCss += rules[r].cssText + '\n';
+      }
+      if (isUnsupportedColorStr(rawCss)) {
+        const replacement = clonedDoc.createElement('style');
+        replacement.textContent = sanitizeCssTextColors(rawCss, rootComputed);
+        linkEl.parentNode?.insertBefore(replacement, linkEl);
+        linkEl.remove();
+      }
+    } catch {
+      // Cross-origin stylesheet — safe to keep as-is
+    }
+  });
+
+  clonedDoc.querySelectorAll('style').forEach((styleEl) => {
+    const css = styleEl.textContent || '';
+    if (isUnsupportedColorStr(css)) {
+      styleEl.textContent = sanitizeCssTextColors(css, rootComputed);
+    }
+  });
 }
 
 export async function exportElementToA4Pdf(

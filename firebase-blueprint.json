@@ -134,6 +134,56 @@
         }
       },
       "required": ["uid"]
+    },
+    "AppInstallRecord": {
+      "title": "AppInstallRecord",
+      "description": "Per-device anonymous install and activity telemetry for counting PWA installations and active devices.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "description": "Unique persistent anonymous device identifier.",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platform": {
+          "type": "string",
+          "description": "Client device operating system / platform.",
+          "enum": ["android", "ios", "desktop", "other"]
+        },
+        "installMode": {
+          "type": "string",
+          "description": "Whether currently running inside installed PWA standalone mode or browser tab.",
+          "enum": ["pwa", "browser"]
+        },
+        "isPwaInstalled": {
+          "type": "boolean",
+          "description": "True if this device has installed the app as a PWA or standalone app."
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Client application version string.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "uid": {
+          "type": "string",
+          "description": "Optional authenticated user UID linked to this device.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when device was first recorded."
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the device's most recent activity."
+        }
+      },
+      "required": ["deviceId", "platform", "installMode", "isPwaInstalled", "appVersion", "createdAt", "lastActiveAt"]
     }
   },
   "firestore": {
@@ -152,6 +202,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminMember" },
       "description": "Admin authorization registry."
+    },
+    "/appInstalls/{deviceId}": {
+      "schema": { "$ref": "#/entities/AppInstallRecord" },
+      "description": "Device-level PWA installation and active usage counter records (admin readable only)."
     }
   }
 }

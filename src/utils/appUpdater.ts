@@ -186,29 +186,48 @@ export function initAppAutoUpdater(): void {
     void checkForAppUpdateNow(false);
   });
 
-  // Listen to Firestore release signal (/appMeta/release) for instant cross-device push updates
-  try {
-    onSnapshot(
-      doc(db, 'appMeta', 'release'),
-      (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data() as { buildId?: string; version?: string; forceReload?: boolean };
-        if (
-          import.meta.env.PROD &&
-          data?.buildId &&
-          data.buildId !== APP_BUILD_ID &&
-          data.forceReload
-        ) {
-          void clearRuntimeCachesAndReload(
-            `নতুন আপডেট (${data.version || APP_VERSION}) প্রকাশিত হয়েছে — আপডেট হচ্ছে...`
-          );
+  // Listen to Firestore release signal (/appMeta/release) only when online
+  let releaseUnsubscribe: (() => void) | null = null;
+  const attachReleaseListener = () => {
+    if (releaseUnsubscribe || !navigator.onLine) return;
+    try {
+      releaseUnsubscribe = onSnapshot(
+        doc(db, 'appMeta', 'release'),
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data() as {
+            buildId?: string;
+            version?: string;
+            forceReload?: boolean;
+          };
+          if (
+            import.meta.env.PROD &&
+            data?.buildId &&
+            data.buildId !== APP_BUILD_ID &&
+            data.forceReload
+          ) {
+            void clearRuntimeCachesAndReload(
+              `নতুন আপডেট (${data.version || APP_VERSION}) প্রকাশিত হয়েছে — আপডেট হচ্ছে...`
+            );
+          }
+        },
+        () => {
+          // Non-fatal if offline or document not created yet
         }
-      },
-      () => {
-        // Non-fatal if offline or document not created yet
-      }
-    );
-  } catch {
-    // ignore
-  }
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const detachReleaseListener = () => {
+    if (releaseUnsubscribe) {
+      releaseUnsubscribe();
+      releaseUnsubscribe = null;
+    }
+  };
+
+  attachReleaseListener();
+  window.addEventListener('online', attachReleaseListener);
+  window.addEventListener('offline', detachReleaseListener);
 }

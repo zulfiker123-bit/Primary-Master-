@@ -39,6 +39,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const {
     user,
     accountMeta,
+    isAdmin,
     syncState,
     lastSyncedAt,
     loginWithIdPassword,
@@ -192,9 +193,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-1.5">
-            <p className="text-sm font-bold text-slate-900">
-              {accountMeta?.displayName || user.displayName || 'শিক্ষক অ্যাকাউন্ট'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-slate-900">
+                {accountMeta?.displayName || user.displayName || 'শিক্ষক অ্যাকাউন্ট'}
+              </p>
+              {isAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  <span>অ্যাডমিন</span>
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-600">
               লগিন আইডি:{' '}
               <span className="font-mono font-semibold text-slate-900">
@@ -517,6 +526,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
           <span>Google অ্যাকাউন্ট দিয়ে ১-ক্লিক লগিন</span>
         </button>
+        <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+          অ্যাডমিন (<span className="font-mono text-slate-700">zulfikerhossain278@gmail.com</span>) Google লগিনে স্বয়ংক্রিয়ভাবে যাচাই হন।
+        </p>
 
         {/* Bottom Registration / Login Switch Footer */}
         <div className="border-t border-stone-200 pt-3.5">

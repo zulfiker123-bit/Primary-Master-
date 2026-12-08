@@ -1,58 +1,103 @@
-import React, { useState, useRef } from 'react';
-import { Printer, FileDown, Loader2, Plus, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Printer, FileDown, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { DPE_LOGO_SRC, OfficialA4Letterhead } from '../components/OfficialEmblems';
+import {
+  ChildSurveyFormControls,
+  ChildSurveyReportPreview,
+  ChildSurveyState,
+  DEFAULT_CHILD_SURVEY_STATE,
+} from '../components/ChildSurveyReportView';
+import {
+  DEFAULT_FLN_REPORT_CONFIG,
+  FlnOfficialReportConfig,
+  FlnOfficialReportPreview,
+  FlnReportFormControls,
+} from '../components/FlnOfficialReportView';
 import { CLASS_LEVELS } from '../data/curriculum';
-import { RouteKey, TeacherProfile } from '../types';
+import { buildInitialFlnRecords, FlnStudentRecord } from '../data/flnFramework';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import { RouteKey, Student, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
+import {
+  computeFlnSchoolSummary,
+  mergeRegisteredStudentsIntoFlnRecords,
+} from '../utils/flnStudentSync';
 import { exportElementToA4Pdf } from '../utils/pdfExport';
 import { triggerSmartPrint } from '../utils/printHelper';
 import { usePrintPreferences } from '../utils/printPreferences';
+import { smartExportWord } from '../utils/wordExport';
 
 interface ApplicationsPageProps {
   profile: TeacherProfile;
   onNavigate: (route: RouteKey) => void;
 }
 
-type AppTemplate = 'assistant_cl' | 'head_cl' | 'home_visit' | 'joining_report';
+type ReportTab = 'child_survey' | 'home_visit' | 'fln_report' | 'leave';
+type LeaveSubTemplate = 'assistant_cl' | 'head_cl' | 'joining_report';
 
 export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPageProps) {
-  const [activeTab, setActiveTab] = useState<AppTemplate>('assistant_cl');
+  const [activeTab, setActiveTab] = useState<ReportTab>('child_survey');
+  const [leaveSubTab, setLeaveSubTab] = useState<LeaveSubTemplate>('assistant_cl');
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
   const letterRef = useRef<HTMLDivElement>(null);
 
+  // Common institutional / teacher details
   const [teacherName, setTeacherName] = useState(profile.name);
   const [designation, setDesignation] = useState(profile.designation);
   const [school, setSchool] = useState(profile.school);
   const [upazila, setUpazila] = useState(profile.upazila);
   const [district, setDistrict] = useState(profile.district);
 
-  const [reason, setReason] = useState('পারিবারিক ও শারীরিক অসুস্থতাজনিত কারণে');
-  const [startDate, setStartDate] = useState('২০২৬-১১-১৬');
-  const [endDate, setEndDate] = useState('২০২৬-১১-১৭');
-  const [totalDays, setTotalDays] = useState(2);
-  const [substituteName, setSubstituteName] = useState('মোছা: রাবেয়া খাতুন');
-  const [substituteDesig, setSubstituteDesig] = useState('সহকারী শিক্ষক');
-  const [leaveEnjoyed, setLeaveEnjoyed] = useState(4);
-  const [leaveRemaining, setLeaveRemaining] = useState(14);
+  // 1. Child Survey State (persisted offline)
+  const [childSurvey, setChildSurvey] = useLocalStorage<ChildSurveyState>(
+    'child_survey_report_v1',
+    DEFAULT_CHILD_SURVEY_STATE
+  );
+  const [registeredStudents] = useLocalStorage<Student[]>('students_list_v1', []);
 
+  // 2. FLN Report Live Data & Config
+  const [flnRecords] = useLocalStorage<FlnStudentRecord[]>(
+    'monthly_fln_records_v1',
+    buildInitialFlnRecords()
+  );
+  const [flnDismissedIds] = useLocalStorage<string[]>('monthly_fln_dismissed_ids_v1', []);
+  const [flnConfig, setFlnConfig] = useState<FlnOfficialReportConfig>(DEFAULT_FLN_REPORT_CONFIG);
+
+  const syncedFlnRecords = useMemo(
+    () =>
+      mergeRegisteredStudentsIntoFlnRecords(
+        flnRecords,
+        registeredStudents,
+        flnDismissedIds
+      ).nextRecords,
+    [flnRecords, registeredStudents, flnDismissedIds]
+  );
+
+  const flnSchoolSummary = useMemo(
+    () => computeFlnSchoolSummary(syncedFlnRecords, flnConfig.monthIndex),
+    [syncedFlnRecords, flnConfig.monthIndex]
+  );
+
+  // 3. Home Visit State
   const [visitDate, setVisitDate] = useState(getFormattedBanglaDate());
   const [stayTime, setStayTime] = useState('সকাল ১১:০০ হতে ১১:৩০ ঘটিকা');
   const [blankHomeVisitMode, setBlankHomeVisitMode] = useState(false);
-  const [visitStudents, setVisitStudents] = useState<Array<{ name: string; classLevel: string; roll: string }>>([
-    { name: 'তানভীর আহমেদ', classLevel: 'চতুর্থ শ্রেণি', roll: '০৫' },
-  ]);
+  const [visitStudents, setVisitStudents] = useState<
+    Array<{ name: string; classLevel: string; roll: string }>
+  >([{ name: 'তানভীর আহমেদ', classLevel: 'চতুর্থ শ্রেণি', roll: '০৫' }]);
   const [outOfSchoolChildren, setOutOfSchoolChildren] = useState<
     Array<{ name: string; fatherName: string; motherName: string }>
   >([{ name: '', fatherName: '', motherName: '' }]);
-  const [homeAddress, setHomeAddress] = useState(
-    profile.villagePost || 'কোলা, মাড়িয়ালা'
-  );
+  const [homeAddress, setHomeAddress] = useState(profile.villagePost || 'কোলা, মাড়িয়ালা');
   const [distanceKm, setDistanceKm] = useState('১.৫');
   const [discussionTopic, setDiscussionTopic] = useState(
     'নিয়মিত বিদ্যালয়ে উপস্থিতি ও শ্রেণিকক্ষের পাঠ অনুশীলন'
   );
-  const [outOfSchoolReason, setOutOfSchoolReason] = useState('প্রযোজ্য নয় (বাড়িতে বিদ্যালয় বহির্ভূত শিশু নেই)');
+  const [outOfSchoolReason, setOutOfSchoolReason] = useState(
+    'প্রযোজ্য নয় (বাড়িতে বিদ্যালয় বহির্ভূত শিশু নেই)'
+  );
   const [absenceReason, setAbsenceReason] = useState('সাময়িক শারীরিক অসুস্থতা ও মৌসুমি জ্বর');
   const [studyDiscussion, setStudyDiscussion] = useState(
     'প্রতিদিন বাড়িতে কমপক্ষে ১ ঘণ্টা বাংলা ও গণিত অনুশীলন নিশ্চিত করতে এবং নিয়মিত বিদ্যালয়ে পাঠাতে অভিভাবককে পরামর্শ দেওয়া হয়েছে।'
@@ -62,12 +107,63 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
   );
   const [guardianAttestationName, setGuardianAttestationName] = useState('মো: কামাল হোসেন');
 
-  const templates: { id: AppTemplate; label: string }[] = [
+  // 4. Leave Applications State
+  const [reason, setReason] = useState('পারিবারিক ও শারীরিক অসুস্থতাজনিত কারণে');
+  const [startDate, setStartDate] = useState('২০২৬-১১-১৬');
+  const [endDate, setEndDate] = useState('২০২৬-১১-১৭');
+  const [totalDays, setTotalDays] = useState(2);
+  const [substituteName, setSubstituteName] = useState('মোছা: রাবেয়া খাতুন');
+  const [substituteDesig, setSubstituteDesig] = useState('সহকারী শিক্ষক');
+  const [leaveEnjoyed, setLeaveEnjoyed] = useState(4);
+  const [leaveRemaining, setLeaveRemaining] = useState(14);
+
+  const reportTabs: { id: ReportTab; label: string }[] = [
+    { id: 'child_survey', label: 'শিশু জরিপ' },
+    { id: 'home_visit', label: 'হোম ভিজিট' },
+    { id: 'fln_report', label: 'FLN রিপোর্ট' },
+    { id: 'leave', label: 'ছুটির আবেদন পত্র' },
+  ];
+
+  const leaveTemplates: { id: LeaveSubTemplate; label: string }[] = [
     { id: 'assistant_cl', label: 'সহকারী শিক্ষকের ছুটি' },
     { id: 'head_cl', label: 'প্রধান শিক্ষকের ছুটি' },
-    { id: 'home_visit', label: 'হোম ভিজিট ফরম' },
-    { id: 'joining_report', label: 'যোগদান / ছুটি ভোগ প্রতিবেদন' },
+    { id: 'joining_report', label: 'যোগদান / ছুটি ভোগ' },
   ];
+
+  const handleSyncChildSurveyFromStudents = () => {
+    if (registeredStudents.length === 0) return;
+    const classToRowId: Record<string, string> = {
+      'প্রাক-প্রাথমিক': 'age-5',
+      'প্রথম শ্রেণি': 'age-6',
+      'দ্বিতীয় শ্রেণি': 'age-7',
+      'তৃতীয় শ্রেণি': 'age-8',
+      'চতুর্থ শ্রেণি': 'age-9',
+      'পঞ্চম শ্রেণি': 'age-10',
+    };
+    const buckets: Record<string, { boys: number; girls: number; total: number }> = {};
+    registeredStudents.forEach((st) => {
+      const targetId = classToRowId[st.classLevel];
+      if (!targetId) return;
+      if (!buckets[targetId]) buckets[targetId] = { boys: 0, girls: 0, total: 0 };
+      if (st.gender === 'ছাত্রী') buckets[targetId].girls += 1;
+      else buckets[targetId].boys += 1;
+      buckets[targetId].total += 1;
+    });
+
+    setChildSurvey((prev) => ({
+      ...prev,
+      ageRows: prev.ageRows.map((row) => {
+        const b = buckets[row.id];
+        if (!b) return row;
+        return {
+          ...row,
+          boys: b.boys,
+          girls: b.girls,
+          enrolledGps: b.total,
+        };
+      }),
+    }));
+  };
 
   const [printPrefs] = usePrintPreferences();
 
@@ -80,13 +176,13 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
         absenceReason.length +
         studyDiscussion.length +
         visitOutcome.length
-      : teacherName.length +
-        school.length +
-        reason.length +
-        substituteName.length;
+      : teacherName.length + school.length + reason.length + substituteName.length;
+
   const dynamicLetterFontPx =
     printPrefs.fontSizeMode === 'custom'
       ? printPrefs.fontSizePx
+      : activeTab === 'child_survey' || activeTab === 'fln_report'
+      ? 12.5
       : activeTab === 'home_visit'
       ? letterTextChars <= 260
         ? 14
@@ -101,42 +197,62 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
       ? 13
       : 12;
 
+  const exportFileName =
+    activeTab === 'leave' ? `official-report-${leaveSubTab}` : `official-report-${activeTab}`;
+
   const handleExportPdf = async () => {
     if (!letterRef.current || exportingPdf) return;
     setExportingPdf(true);
     try {
-      await exportElementToA4Pdf(letterRef.current, `application-${activeTab}`);
+      await exportElementToA4Pdf(letterRef.current, exportFileName);
     } finally {
       setExportingPdf(false);
     }
   };
 
+  const handleExportWord = async () => {
+    if (!letterRef.current || exportingWord) return;
+    setExportingWord(true);
+    try {
+      await smartExportWord({
+        element: letterRef.current,
+        filename: exportFileName,
+        preserveColors: false,
+      });
+    } finally {
+      setExportingWord(false);
+    }
+  };
+
   return (
     <PageShell
-      title="রেডিমেড অ্যাপ্লিকেশন (আবেদন সমূহ)"
-      subtitle="প্রোফাইল থেকে স্বয়ংক্রিয়ভাবে পূরণকৃত নৈমিত্তিক ছুটি, হোম ভিজিট ও যোগদান ফরম (A4 মার্জিনবিহীন · অটো-ফন্ট)"
+      title="দাপ্তরিক রিপোর্ট ও আবেদনপত্র"
+      subtitle="শিশু জরিপ প্রতিবেদন, হোম ভিজিট ফরম, মাসিক FLN সারসংক্ষেপ রিপোর্ট ও ছুটির আবেদনপত্র — A4 প্রিন্ট, PDF এবং Word (.docx)"
       onNavigate={onNavigate}
       onPrint={() =>
         triggerSmartPrint({
           element: letterRef.current,
-          filename: `application-${activeTab}`,
+          filename: exportFileName,
         })
       }
-      printLabel="আবেদন প্রিন্ট (A4)"
+      printLabel="রিপোর্ট প্রিন্ট (A4)"
       onExportPdf={handleExportPdf}
       exportingPdf={exportingPdf}
       pdfLabel="PDF সংরক্ষণ"
+      onExportWord={handleExportWord}
+      exportingWord={exportingWord}
+      wordLabel="Word (.docx)"
     >
-      {/* Template Tabs */}
+      {/* 4 Primary Report Tabs */}
       <div className="no-print mb-5 flex flex-wrap gap-2">
-        {templates.map((t) => (
+        {reportTabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setActiveTab(t.id)}
             className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
               activeTab === t.id
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? 'bg-[#0F2922] text-white shadow-xs'
                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -146,11 +262,19 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Form Inputs */}
+        {/* Left Form Controls */}
         <div className="no-print lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 space-y-3.5">
           <h2 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
-            আবেদনের তথ্য পূরণ করুন
+            {activeTab === 'child_survey'
+              ? 'শিশু জরিপ তথ্য পূরণ করুন'
+              : activeTab === 'home_visit'
+              ? 'হোম ভিজিট তথ্য পূরণ করুন'
+              : activeTab === 'fln_report'
+              ? 'FLN প্রতিবেদন সেটিংস'
+              : 'ছুটির আবেদনের তথ্য পূরণ করুন'}
           </h2>
+
+          {/* Shared Institutional / Teacher Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">শিক্ষকের নাম</label>
@@ -201,7 +325,25 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
             </div>
           </div>
 
-          {activeTab === 'home_visit' ? (
+          {activeTab === 'child_survey' && (
+            <ChildSurveyFormControls
+              state={childSurvey}
+              onChange={setChildSurvey}
+              registeredStudentCount={registeredStudents.length}
+              onSyncRegisteredCount={handleSyncChildSurveyFromStudents}
+            />
+          )}
+
+          {activeTab === 'fln_report' && (
+            <FlnReportFormControls
+              config={flnConfig}
+              onChange={setFlnConfig}
+              summary={flnSchoolSummary}
+              onNavigate={onNavigate}
+            />
+          )}
+
+          {activeTab === 'home_visit' && (
             <div className="space-y-3 border-t border-slate-100 pt-3">
               <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2">
                 <span className="text-xs font-semibold text-emerald-950">ফরম প্রিন্টের ধরন:</span>
@@ -235,7 +377,9 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
                 <>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">০২. ভিজিটের তারিখ</label>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        ০২. ভিজিটের তারিখ
+                      </label>
                       <input
                         type="text"
                         value={visitDate}
@@ -244,7 +388,9 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">অবস্থানের সময়</label>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        অবস্থানের সময়
+                      </label>
                       <input
                         type="text"
                         value={stayTime}
@@ -504,8 +650,31 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
                 </>
               )}
             </div>
-          ) : (
-            <>
+          )}
+
+          {activeTab === 'leave' && (
+            <div className="space-y-3 border-t border-slate-100 pt-3">
+              {/* Sub-type switch for Leave Templates */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">আবেদনের ধরন:</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {leaveTemplates.map((lt) => (
+                    <button
+                      key={lt.id}
+                      type="button"
+                      onClick={() => setLeaveSubTab(lt.id)}
+                      className={`rounded-xl px-2 py-2 text-[11px] font-semibold transition-colors ${
+                        leaveSubTab === lt.id
+                          ? 'bg-emerald-800 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {lt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">ছুটির কারণ</label>
                 <input
@@ -592,20 +761,22 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
                   />
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
 
-        {/* Live Official Letter / Home Visit Form Preview */}
+        {/* Live Official A4 Report / Application Preview */}
         <div
           ref={letterRef}
           style={{ fontSize: `${dynamicLetterFontPx}px` }}
           className="lg:col-span-7 relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs text-slate-900 leading-relaxed"
         >
-          {activeTab === 'home_visit' && (
+          {(activeTab === 'home_visit' ||
+            activeTab === 'child_survey' ||
+            activeTab === 'fln_report') && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.07]"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.06]"
             >
               <img
                 src={DPE_LOGO_SRC}
@@ -616,254 +787,313 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
           )}
 
           <div className="relative z-10">
-            <OfficialA4Letterhead
-              schoolName={school}
-              addressLine={`উপজেলাঃ ${upazila}, জেলাঃ ${district}।`}
-              documentTitle={
-                activeTab === 'home_visit'
-                  ? 'ছাত্র/ছাত্রীর বাড়ি গমন (হোম ভিজিট) সংক্রান্ত'
-                  : undefined
-              }
-              subtitle={
-                activeTab === 'home_visit' ? 'প্রাথমিক ও গণশিক্ষা বিভাগ' : undefined
-              }
-              compact
-              className="mb-4"
-            />
+            {activeTab === 'child_survey' && (
+              <ChildSurveyReportPreview
+                state={childSurvey}
+                school={school}
+                upazila={upazila}
+                district={district}
+                teacherName={teacherName}
+                designation={designation}
+              />
+            )}
 
-            {activeTab === 'home_visit' ? (
-              <div className="space-y-2.5 text-slate-900 leading-snug">
-                <p>
-                  <strong>০১. বাড়ি গমন (ভিজিট) কারী শিক্ষক/শিক্ষিকার নাম:</strong>{' '}
-                  {blankHomeVisitMode
-                    ? '....................................................................................'
-                    : `${teacherName} (${designation})`}
-                </p>
+            {activeTab === 'fln_report' && (
+              <FlnOfficialReportPreview
+                config={flnConfig}
+                summary={flnSchoolSummary}
+                school={school}
+                upazila={upazila}
+                district={district}
+                teacherName={teacherName}
+                designation={designation}
+              />
+            )}
 
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span>
-                    <strong>০২. ভিজিটের তারিখ:</strong>{' '}
-                    {blankHomeVisitMode ? '...........................................' : visitDate}
-                  </span>
-                  <span>
-                    <strong>বাড়িতে অবস্থানের সময়:</strong>{' '}
-                    {blankHomeVisitMode ? '........................................' : stayTime}
-                  </span>
-                </div>
-
-                {/* 03. Enrolled students table */}
-                <div className="space-y-1 pt-0.5">
-                  <p className="font-semibold">
-                    ০৩. যে বাড়িতে ভিজিট করা হয়েছে সে বাড়ির ছাত্র/ছাত্রীর তথ্য:
-                  </p>
-                  <table className="w-full border-collapse border border-slate-800 text-center">
-                    <thead>
-                      <tr className="bg-slate-50/80 font-bold">
-                        <th className="border border-slate-800 py-1.5 px-2 w-1/2">নাম</th>
-                        <th className="border border-slate-800 py-1.5 px-2 w-1/4">শ্রেণি</th>
-                        <th className="border border-slate-800 py-1.5 px-2 w-1/4">রোল নং</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(blankHomeVisitMode
-                        ? [{ name: '', classLevel: '', roll: '' }, { name: '', classLevel: '', roll: '' }]
-                        : visitStudents
-                      ).map((row, idx) => (
-                        <tr key={idx}>
-                          <td className="border border-slate-800 py-1.5 px-2 h-7 text-left">
-                            {row.name || '\u00A0'}
-                          </td>
-                          <td className="border border-slate-800 py-1.5 px-2">
-                            {row.classLevel || '\u00A0'}
-                          </td>
-                          <td className="border border-slate-800 py-1.5 px-2 tabular-nums">
-                            {row.roll ? toBanglaDigit(row.roll) : '\u00A0'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* 04. Out-of-school children table */}
-                <div className="space-y-1 pt-0.5">
-                  <p className="font-semibold">
-                    ০৪. যে বাড়ি ভিজিট করা হয়েছে সে বাড়ির বিদ্যালয় বহির্ভূত ছেলে/মেয়ের তথ্য:
-                  </p>
-                  <table className="w-full border-collapse border border-slate-800 text-center">
-                    <thead>
-                      <tr className="bg-slate-50/80 font-bold">
-                        <th className="border border-slate-800 py-1.5 px-2 w-1/3">নাম</th>
-                        <th className="border border-slate-800 py-1.5 px-2 w-1/3">পিতার নাম</th>
-                        <th className="border border-slate-800 py-1.5 px-2 w-1/3">মাতার নাম</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(blankHomeVisitMode
-                        ? [{ name: '', fatherName: '', motherName: '' }]
-                        : outOfSchoolChildren
-                      ).map((row, idx) => (
-                        <tr key={idx}>
-                          <td className="border border-slate-800 py-1.5 px-2 h-7 text-left">
-                            {row.name || '\u00A0'}
-                          </td>
-                          <td className="border border-slate-800 py-1.5 px-2 text-left">
-                            {row.fatherName || '\u00A0'}
-                          </td>
-                          <td className="border border-slate-800 py-1.5 px-2 text-left">
-                            {row.motherName || '\u00A0'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* 05. Address & Distance */}
-                <div className="flex flex-wrap justify-between gap-2 pt-0.5">
-                  <span>
-                    <strong>০৫. বাড়ির ঠিকানা:</strong>{' '}
-                    {blankHomeVisitMode ? '.............................................................' : homeAddress}
-                  </span>
-                  <span>
-                    <strong>বিদ্যালয় থেকে বাড়ির দূরত্ব:</strong>{' '}
-                    {blankHomeVisitMode ? '...............' : toBanglaDigit(distanceKm)} কি.মি.।
-                  </span>
-                </div>
-
-                {/* 06. Discussion Topics & Reasons */}
-                <div className="space-y-1.5 pt-0.5">
+            {activeTab === 'home_visit' && (
+              <>
+                <OfficialA4Letterhead
+                  schoolName={school}
+                  addressLine={`উপজেলাঃ ${upazila}, জেলাঃ ${district}।`}
+                  documentTitle="ছাত্র/ছাত্রীর বাড়ি গমন (হোম ভিজিট) সংক্রান্ত"
+                  subtitle="প্রাথমিক ও গণশিক্ষা বিভাগ"
+                  compact
+                  className="mb-4"
+                />
+                <div className="space-y-2.5 text-slate-900 leading-snug">
                   <p>
-                    <strong>০৬. পিতা/মাতা/অভিভাবকের সহিত আলোচনার বিষয়:</strong>{' '}
+                    <strong>০১. বাড়ি গমন (ভিজিট) কারী শিক্ষক/শিক্ষিকার নাম:</strong>{' '}
                     {blankHomeVisitMode
-                      ? '........................................................................'
-                      : discussionTopic}
+                      ? '....................................................................................'
+                      : `${teacherName} (${designation})`}
                   </p>
-                  <p className="pl-4">
-                    <strong>৬. ক) বিদ্যালয় গমণ উপযোগী (বিদ্যালয় বহির্ভূত) ছেলে মেয়েদেরকে বিদ্যালয়ের ভর্তি না করার কারণ:</strong>{' '}
+
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span>
+                      <strong>০২. ভিজিটের তারিখ:</strong>{' '}
+                      {blankHomeVisitMode ? '...........................................' : visitDate}
+                    </span>
+                    <span>
+                      <strong>বাড়িতে অবস্থানের সময়:</strong>{' '}
+                      {blankHomeVisitMode ? '........................................' : stayTime}
+                    </span>
+                  </div>
+
+                  {/* 03. Enrolled students table */}
+                  <div className="space-y-1 pt-0.5">
+                    <p className="font-semibold">
+                      ০৩. যে বাড়িতে ভিজিট করা হয়েছে সে বাড়ির ছাত্র/ছাত্রীর তথ্য:
+                    </p>
+                    <table className="w-full border-collapse border border-slate-800 text-center">
+                      <thead>
+                        <tr className="bg-slate-50/80 font-bold">
+                          <th className="border border-slate-800 py-1.5 px-2 w-1/2">নাম</th>
+                          <th className="border border-slate-800 py-1.5 px-2 w-1/4">শ্রেণি</th>
+                          <th className="border border-slate-800 py-1.5 px-2 w-1/4">রোল নং</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(blankHomeVisitMode
+                          ? [
+                              { name: '', classLevel: '', roll: '' },
+                              { name: '', classLevel: '', roll: '' },
+                            ]
+                          : visitStudents
+                        ).map((row, idx) => (
+                          <tr key={idx}>
+                            <td className="border border-slate-800 py-1.5 px-2 h-7 text-left">
+                              {row.name || '\u00A0'}
+                            </td>
+                            <td className="border border-slate-800 py-1.5 px-2">
+                              {row.classLevel || '\u00A0'}
+                            </td>
+                            <td className="border border-slate-800 py-1.5 px-2 tabular-nums">
+                              {row.roll ? toBanglaDigit(row.roll) : '\u00A0'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* 04. Out-of-school children table */}
+                  <div className="space-y-1 pt-0.5">
+                    <p className="font-semibold">
+                      ০৪. যে বাড়ি ভিজিট করা হয়েছে সে বাড়ির বিদ্যালয় বহির্ভূত ছেলে/মেয়ের তথ্য:
+                    </p>
+                    <table className="w-full border-collapse border border-slate-800 text-center">
+                      <thead>
+                        <tr className="bg-slate-50/80 font-bold">
+                          <th className="border border-slate-800 py-1.5 px-2 w-1/3">নাম</th>
+                          <th className="border border-slate-800 py-1.5 px-2 w-1/3">পিতার নাম</th>
+                          <th className="border border-slate-800 py-1.5 px-2 w-1/3">মাতার নাম</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(blankHomeVisitMode
+                          ? [{ name: '', fatherName: '', motherName: '' }]
+                          : outOfSchoolChildren
+                        ).map((row, idx) => (
+                          <tr key={idx}>
+                            <td className="border border-slate-800 py-1.5 px-2 h-7 text-left">
+                              {row.name || '\u00A0'}
+                            </td>
+                            <td className="border border-slate-800 py-1.5 px-2 text-left">
+                              {row.fatherName || '\u00A0'}
+                            </td>
+                            <td className="border border-slate-800 py-1.5 px-2 text-left">
+                              {row.motherName || '\u00A0'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* 05. Address & Distance */}
+                  <div className="flex flex-wrap justify-between gap-2 pt-0.5">
+                    <span>
+                      <strong>০৫. বাড়ির ঠিকানা:</strong>{' '}
+                      {blankHomeVisitMode
+                        ? '.............................................................'
+                        : homeAddress}
+                    </span>
+                    <span>
+                      <strong>বিদ্যালয় থেকে বাড়ির দূরত্ব:</strong>{' '}
+                      {blankHomeVisitMode ? '...............' : toBanglaDigit(distanceKm)} কি.মি.।
+                    </span>
+                  </div>
+
+                  {/* 06. Discussion Topics & Reasons */}
+                  <div className="space-y-1.5 pt-0.5">
+                    <p>
+                      <strong>০৬. পিতা/মাতা/অভিভাবকের সহিত আলোচনার বিষয়:</strong>{' '}
+                      {blankHomeVisitMode
+                        ? '........................................................................'
+                        : discussionTopic}
+                    </p>
+                    <p className="pl-4">
+                      <strong>
+                        ৬. ক) বিদ্যালয় গমণ উপযোগী (বিদ্যালয় বহির্ভূত) ছেলে মেয়েদেরকে বিদ্যালয়ের
+                        ভর্তি না করার কারণ:
+                      </strong>{' '}
+                      {blankHomeVisitMode
+                        ? '.................................................................................................................'
+                        : outOfSchoolReason}
+                    </p>
+                    <p className="pl-4">
+                      <strong>৬. খ) ছাত্র/ছাত্রীর বিদ্যালয়ে অনুপস্থিতির কারণ:</strong>{' '}
+                      {blankHomeVisitMode
+                        ? '.................................................................................................................'
+                        : absenceReason}
+                    </p>
+                    <p className="pl-4">
+                      <strong>
+                        ৬. গ) ছাত্র/ছাত্রীর পড়াশোনার বিষয়ে যে আলোচনা হয়েছে তা সংক্ষিপ্ত বিবরণ:
+                      </strong>{' '}
+                      {blankHomeVisitMode
+                        ? '.................................................................................................................'
+                        : studyDiscussion}
+                    </p>
+                  </div>
+
+                  {/* 07. Outcome */}
+                  <p>
+                    <strong>০৭. আলোচনার ফলে অর্জিত সাফল্য/ফলাফল:</strong>{' '}
                     {blankHomeVisitMode
-                      ? '.................................................................................................................'
-                      : outOfSchoolReason}
+                      ? '..................................................................................................'
+                      : visitOutcome}
                   </p>
-                  <p className="pl-4">
-                    <strong>৬. খ) ছাত্র/ছাত্রীর বিদ্যালয়ে অনুপস্থিতির কারণ:</strong>{' '}
-                    {blankHomeVisitMode
-                      ? '.................................................................................................................'
-                      : absenceReason}
-                  </p>
-                  <p className="pl-4">
-                    <strong>৬. গ) ছাত্র/ছাত্রীর পড়াশোনার বিষয়ে যে আলোচনা হয়েছে তা সংক্ষিপ্ত বিবরণ:</strong>{' '}
-                    {blankHomeVisitMode
-                      ? '.................................................................................................................'
-                      : studyDiscussion}
-                  </p>
+
+                  {/* 08. Parent Attestation */}
+                  <div className="space-y-1 pt-0.5">
+                    <p className="font-bold">০৮. পিতা/মাতা/অভিভাবকের প্রত্যয়ন:</p>
+                    <p className="pl-5 text-justify leading-relaxed">
+                      এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, জনাব{' '}
+                      <span className="font-semibold">
+                        {blankHomeVisitMode
+                          ? '....................................................'
+                          : teacherName}
+                      </span>{' '}
+                      অদ্য তারিখ:{' '}
+                      <span className="font-semibold">
+                        {blankHomeVisitMode ? '..........................' : visitDate}
+                      </span>{' '}
+                      সময়ে{' '}
+                      <span className="font-semibold">
+                        {blankHomeVisitMode ? '..............................' : stayTime}
+                      </span>{' '}
+                      আমার বাড়ি আসেন এবং উপরোক্ত বিষয়ে আলোচনা করেন।
+                      {!blankHomeVisitMode && guardianAttestationName.trim()
+                        ? ` (অভিভাবক: ${guardianAttestationName.trim()})`
+                        : ''}
+                    </p>
+                  </div>
+
+                  {/* Signatures */}
+                  <div className="pt-10 flex justify-between items-end text-xs font-semibold">
+                    <span className="border-t border-slate-800 pt-1 px-4">
+                      অভিভাবকের স্বাক্ষর ও তারিখ
+                    </span>
+                    <span className="border-t border-slate-800 pt-1 px-4">
+                      ভিজিট কারীর স্বাক্ষর ও তারিখ
+                    </span>
+                  </div>
                 </div>
+              </>
+            )}
 
-                {/* 07. Outcome */}
-                <p>
-                  <strong>০৭. আলোচনার ফলে অর্জিত সাফল্য/ফলাফল:</strong>{' '}
-                  {blankHomeVisitMode
-                    ? '..................................................................................................'
-                    : visitOutcome}
-                </p>
+            {activeTab === 'leave' && (
+              <>
+                <OfficialA4Letterhead
+                  schoolName={school}
+                  addressLine={`উপজেলাঃ ${upazila}, জেলাঃ ${district}।`}
+                  compact
+                  className="mb-4"
+                />
+                <div className="space-y-4">
+                  <div className="flex justify-between text-xs text-slate-600">
+                    <span>সূত্র: সরকারি প্রাথমিক বিদ্যালয় ছুটি বিধি</span>
+                    <span>তারিখ: {getFormattedBanglaDate()}</span>
+                  </div>
 
-                {/* 08. Parent Attestation */}
-                <div className="space-y-1 pt-0.5">
-                  <p className="font-bold">০৮. পিতা/মাতা/অভিভাবকের প্রত্যয়ন:</p>
-                  <p className="pl-5 text-justify leading-relaxed">
-                    এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, জনাব{' '}
-                    <span className="font-semibold">
-                      {blankHomeVisitMode ? '....................................................' : teacherName}
-                    </span>{' '}
-                    অদ্য তারিখ:{' '}
-                    <span className="font-semibold">
-                      {blankHomeVisitMode ? '..........................' : visitDate}
-                    </span>{' '}
-                    সময়ে{' '}
-                    <span className="font-semibold">
-                      {blankHomeVisitMode ? '..............................' : stayTime}
-                    </span>{' '}
-                    আমার বাড়ি আসেন এবং উপরোক্ত বিষয়ে আলোচনা করেন।
-                    {!blankHomeVisitMode && guardianAttestationName.trim()
-                      ? ` (অভিভাবক: ${guardianAttestationName.trim()})`
-                      : ''}
+                  <div>
+                    <p>বরাবর,</p>
+                    <p className="font-semibold">
+                      {leaveSubTab === 'head_cl' ? 'উপজেলা শিক্ষা অফিসার' : 'প্রধান শিক্ষক'},
+                    </p>
+                    <p>{leaveSubTab === 'head_cl' ? `${upazila}, ${district}` : school}</p>
+                    {leaveSubTab === 'assistant_cl' && (
+                      <p>
+                        {upazila}, {district}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="font-bold">
+                    বিষয়:{' '}
+                    {leaveSubTab === 'joining_report'
+                      ? 'নৈমিত্তিক ছুটি ভোগের পর বিদ্যালয়ে যোগদান প্রসঙ্গে।'
+                      : `${toBanglaDigit(totalDays)} (${toBanglaDigit(totalDays)}) দিনের নৈমিত্তিক ছুটির আবেদন।`}
                   </p>
-                </div>
 
-                {/* Signatures */}
-                <div className="pt-10 flex justify-between items-end text-xs font-semibold">
-                  <span className="border-t border-slate-800 pt-1 px-4">
-                    অভিভাবকের স্বাক্ষর ও তারিখ
-                  </span>
-                  <span className="border-t border-slate-800 pt-1 px-4">
-                    ভিজিট কারীর স্বাক্ষর ও তারিখ
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-              <div className="flex justify-between text-xs text-slate-600">
-                <span>সূত্র: সরকারি প্রাথমিক বিদ্যালয় ছুটি বিধি</span>
-                <span>তারিখ: {getFormattedBanglaDate()}</span>
-              </div>
-
-              <div>
-                <p>বরাবর,</p>
-                <p className="font-semibold">
-                  {activeTab === 'head_cl' ? 'উপজেলা শিক্ষা অফিসার' : 'প্রধান শিক্ষক'},
-                </p>
-                <p>{activeTab === 'head_cl' ? `${upazila}, ${district}` : school}</p>
-                {activeTab === 'assistant_cl' && <p>{upazila}, {district}</p>}
-              </div>
-
-              <p className="font-bold">
-                বিষয়:{' '}
-                {activeTab === 'joining_report'
-                  ? 'নৈমিত্তিক ছুটি ভোগের পর বিদ্যালয়ে যোগদান প্রসঙ্গে।'
-                  : `${toBanglaDigit(totalDays)} (${toBanglaDigit(totalDays)}) দিনের নৈমিত্তিক ছুটির আবেদন।`}
-              </p>
-
-              <p>মহোদয়,</p>
-              <p className="text-justify">
-                বিনীত নিবেদন এই যে, আমি {teacherName}, {designation}, {school}। আমার{' '}
-                {reason} আগামী {toBanglaDigit(startDate)} তারিখ হতে {toBanglaDigit(endDate)}{' '}
-                তারিখ পর্যন্ত মোট {toBanglaDigit(totalDays)} দিন{' '}
-                {activeTab === 'joining_report'
-                  ? 'নৈমিত্তিক ছুটি ভোগ শেষে আজ বিদ্যালয়ে যোগদান করলাম।'
-                  : 'নৈমিত্তিক ছুটির প্রয়োজন। আমার অবর্তমানে বিদ্যালয়ের শ্রেণি কার্যক্রম সুষ্ঠুভাবে পরিচালনার জন্য ' +
-                    `${substituteName} (${substituteDesig}) দায়িত্ব পালন করবেন।`}
-              </p>
-
-              <div className="rounded-xl border border-slate-300 p-3 text-xs bg-slate-50 grid grid-cols-3 gap-2">
-                <div>ইতিপূর্বে ভোগকৃত ছুটি: {toBanglaDigit(leaveEnjoyed)} দিন</div>
-                <div>প্রার্থীত ছুটি: {toBanglaDigit(totalDays)} দিন</div>
-                <div>অবশিষ্ট পাওনা: {toBanglaDigit(Math.max(0, leaveRemaining - totalDays))} দিন</div>
-              </div>
-
-              <p>
-                অতএব, মহোদয়ের নিকট বিনীত প্রার্থনা, আমাকে উক্ত {toBanglaDigit(totalDays)} দিনের
-                নৈমিত্তিক ছুটি মঞ্জুর করে বাধিত করবেন।
-              </p>
-
-              <div className="pt-8 flex justify-between items-end text-xs">
-                <div>
-                  <p className="font-semibold">দায়িত্ব পালনকারীর সম্মতি:</p>
-                  <p className="mt-6 border-t border-slate-500 pt-1 inline-block pr-6">
-                    {substituteName} ({substituteDesig})
+                  <p>মহোদয়,</p>
+                  <p className="text-justify">
+                    বিনীত নিবেদন এই যে, আমি {teacherName}, {designation}, {school}। আমার {reason}{' '}
+                    আগামী {toBanglaDigit(startDate)} তারিখ হতে {toBanglaDigit(endDate)} তারিখ
+                    পর্যন্ত মোট {toBanglaDigit(totalDays)} দিন{' '}
+                    {leaveSubTab === 'joining_report'
+                      ? 'নৈমিত্তিক ছুটি ভোগ শেষে আজ বিদ্যালয়ে যোগদান করলাম।'
+                      : 'নৈমিত্তিক ছুটির প্রয়োজন। আমার অবর্তমানে বিদ্যালয়ের শ্রেণি কার্যক্রম সুষ্ঠুভাবে পরিচালনার জন্য ' +
+                        `${substituteName} (${substituteDesig}) দায়িত্ব পালন করবেন।`}
                   </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-semibold">বিনীত নিবেদক,</p>
-                  <p className="mt-6 border-t border-slate-500 pt-1 inline-block pl-6">
-                    {teacherName} ({designation})
+
+                  <div className="rounded-xl border border-slate-300 p-3 text-xs bg-slate-50 grid grid-cols-3 gap-2 tabular-nums">
+                    <div>ইতিপূর্বে ভোগকৃত ছুটি: {toBanglaDigit(leaveEnjoyed)} দিন</div>
+                    <div>প্রার্থীত ছুটি: {toBanglaDigit(totalDays)} দিন</div>
+                    <div>
+                      অবশিষ্ট পাওনা: {toBanglaDigit(Math.max(0, leaveRemaining - totalDays))} দিন
+                    </div>
+                  </div>
+
+                  <p>
+                    অতএব, মহোদয়ের নিকট বিনীত প্রার্থনা, আমাকে উক্ত {toBanglaDigit(totalDays)}{' '}
+                    দিনের নৈমিত্তিক ছুটি মঞ্জুর করে বাধিত করবেন।
                   </p>
+
+                  <div className="pt-8 flex justify-between items-end text-xs">
+                    <div>
+                      <p className="font-semibold">দায়িত্ব পালনকারীর সম্মতি:</p>
+                      <p className="mt-6 border-t border-slate-500 pt-1 inline-block pr-6">
+                        {substituteName} ({substituteDesig})
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold">বিনীত নিবেদক,</p>
+                      <p className="mt-6 border-t border-slate-500 pt-1 inline-block pl-6">
+                        {teacherName} ({designation})
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </>
+            )}
           </div>
 
           <div className="no-print mt-6 flex flex-wrap justify-end gap-2.5 relative z-10">
+            <button
+              type="button"
+              onClick={handleExportWord}
+              disabled={exportingWord}
+              className="inline-flex items-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
+            >
+              {exportingWord ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="h-4 w-4" />
+              )}
+              <span>{exportingWord ? 'Word তৈরি হচ্ছে...' : 'Word (.docx) সংরক্ষণ'}</span>
+            </button>
             <button
               type="button"
               onClick={handleExportPdf}
@@ -882,7 +1112,7 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
               onClick={() =>
                 triggerSmartPrint({
                   element: letterRef.current,
-                  filename: `application-${activeTab}`,
+                  filename: exportFileName,
                 })
               }
               className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"

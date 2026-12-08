@@ -5,6 +5,7 @@ import {
   CheckSquare,
   CreditCard,
   FileDown,
+  FileText,
   Loader2,
   Printer,
   Square,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { DPE_LOGO_SRC, GOVT_MONOGRAM_SRC } from './OfficialEmblems';
 import { CLASS_LEVELS } from '../data/curriculum';
-import { Student, TeacherProfile } from '../types';
+import { Student, STUDENT_RELIGIONS, TeacherProfile } from '../types';
 import { toBanglaDigit } from '../utils/bangla';
 
 export type IdCardThemeKey = 'emerald' | 'navy' | 'maroon';
@@ -103,6 +104,8 @@ interface StudentIdCardStudioProps {
   onPrint: () => void;
   onExportPdf: () => void;
   exportingPdf: boolean;
+  onExportWord?: () => void;
+  exportingWord?: boolean;
 }
 
 export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
@@ -118,19 +121,24 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
   onPrint,
   onExportPdf,
   exportingPdf,
+  onExportWord,
+  exportingWord = false,
 }) => {
   const [scope, setScope] = useState<'filtered' | 'selected' | 'all'>('filtered');
-  const [layoutMode, setLayoutMode] = useState<IdCardLayoutMode>('front_and_back');
+  const [layoutMode, setLayoutMode] = useState<IdCardLayoutMode>('front_only');
   const [themeKey, setThemeKey] = useState<IdCardThemeKey>('emerald');
   const [sessionYear, setSessionYear] = useState('২০২৬');
   const [showQuickForm, setShowQuickForm] = useState(false);
 
+  const defaultQuickClass = CLASS_LEVELS.includes(selectedClass) ? selectedClass : 'পঞ্চম শ্রেণি';
+
   const [quickStudent, setQuickStudent] = useState<Omit<Student, 'id'>>({
-    classLevel: selectedClass,
+    classLevel: defaultQuickClass,
     section: 'ক শাখা',
     roll: '',
     name: '',
     gender: 'ছাত্র',
+    religion: 'ইসলাম',
     fatherName: '',
     motherName: '',
     dob: '',
@@ -204,11 +212,12 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
     });
     setShowQuickForm(false);
     setQuickStudent({
-      classLevel: selectedClass,
+      classLevel: defaultQuickClass,
       section: 'ক শাখা',
       roll: '',
       name: '',
       gender: 'ছাত্র',
+      religion: 'ইসলাম',
       fatherName: '',
       motherName: '',
       dob: '',
@@ -234,10 +243,10 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                শিক্ষার্থী আইডি কার্ড স্টুডিও (CR80 — A4 মার্জিনবিহীন)
+                শিক্ষার্থী আইডি কার্ড স্টুডিও (Portrait · ৩.৩৭ × ২.১২ ইঞ্চি)
               </h2>
               <p className="text-xs text-slate-500">
-                একক বা সম্পূর্ণ শ্রেণির পরিচয়পত্র তৈরি, ছবি যুক্ত ও কাটিং গাইডসহ A4 প্রিন্ট/PDF করুন
+                লোগো, স্কুলের নাম, শিক্ষার্থীর নাম, বাবার নাম, শ্রেণি, রোল ও অভিভাবকের মোবাইলসহ পোর্ট্রেট আইডি কার্ড (A4 প্রিন্ট/PDF)
               </p>
             </div>
           </div>
@@ -251,6 +260,21 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>নতুন কার্ড তৈরি</span>
             </button>
+            {onExportWord && (
+              <button
+                type="button"
+                onClick={onExportWord}
+                disabled={exportingWord || cardStudents.length === 0}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 whitespace-nowrap"
+              >
+                {exportingWord ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{exportingWord ? 'Word তৈরি হচ্ছে...' : 'আইডি কার্ড Word (.docx)'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onExportPdf}
@@ -302,8 +326,8 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
               onChange={(e) => setLayoutMode(e.target.value as IdCardLayoutMode)}
               className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 font-medium text-slate-800"
             >
-              <option value="front_and_back">সামনে + পেছনে দুই পাশ (ফোল্ডিং জোড়া)</option>
-              <option value="front_only">শুধু সামনের দিক (১ পৃষ্ঠায় ৮টি কার্ড)</option>
+              <option value="front_only">শুধু সামনের দিক — Portrait (১ পৃষ্ঠায় ৯টি কার্ড)</option>
+              <option value="front_and_back">সামনে + পেছনে দুই পাশ — Portrait জোড়া</option>
             </select>
           </div>
 
@@ -422,19 +446,31 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-600 mb-1">জন্ম তারিখ ও রক্তের গ্রুপ</label>
-                <div className="flex gap-1.5">
+                <label className="block font-semibold text-slate-600 mb-1">ধর্ম, জন্ম তারিখ ও রক্তের গ্রুপ</label>
+                <div className="flex gap-1">
+                  <select
+                    value={quickStudent.religion || 'ইসলাম'}
+                    onChange={(e) => setQuickStudent({ ...quickStudent, religion: e.target.value })}
+                    aria-label="ধর্ম"
+                    className="w-1/3 h-9 rounded-lg border border-slate-200 bg-white px-1"
+                  >
+                    {STUDENT_RELIGIONS.map((rel) => (
+                      <option key={rel} value={rel}>
+                        {rel}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     value={quickStudent.dob}
                     onChange={(e) => setQuickStudent({ ...quickStudent, dob: e.target.value })}
                     placeholder="১২/০৫/২০১৬"
-                    className="w-2/3 h-9 rounded-lg border border-slate-200 bg-white px-2"
+                    className="w-2/5 h-9 rounded-lg border border-slate-200 bg-white px-1.5"
                   />
                   <select
                     value={quickStudent.bloodGroup || ''}
                     onChange={(e) => setQuickStudent({ ...quickStudent, bloodGroup: e.target.value })}
-                    className="w-1/3 h-9 rounded-lg border border-slate-200 bg-white px-1"
+                    className="w-1/4 h-9 rounded-lg border border-slate-200 bg-white px-1"
                   >
                     <option value="">রক্ত</option>
                     {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => (
@@ -564,12 +600,12 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
         ref={sheetRef}
         className="print-only-sheet preserve-card-scale rounded-2xl bg-white border border-stone-200 p-4 sm:p-6 shadow-xs"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-4 text-[11px] text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3 text-[11px] text-slate-600">
           <span className="font-bold text-slate-900">
-            {schoolName} — শিক্ষার্থী পরিচয়পত্র (ID Card) শিট
+            {schoolName} — শিক্ষার্থী পরিচয়পত্র (Portrait · ৩.৩৭ × ২.১২ ইঞ্চি)
           </span>
           <span>
-            মোট কার্ড: {toBanglaDigit(cardStudents.length)}টি · শিক্ষাবর্ষ: {sessionYear} (A4 মার্জিনবিহীন · ০ মিমি)
+            মোট কার্ড: {toBanglaDigit(cardStudents.length)}টি · শিক্ষাবর্ষ: {sessionYear} (A4 মার্জিনবিহীন)
           </span>
         </div>
 
@@ -579,9 +615,9 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
           </div>
         ) : (
           <div
-            className={`grid gap-4 ${
+            className={`grid gap-3 ${
               layoutMode === 'front_only'
-                ? 'grid-cols-1 md:grid-cols-2 justify-items-center'
+                ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 print:grid-cols-3 justify-items-center'
                 : 'grid-cols-1 justify-items-center'
             }`}
           >
@@ -591,67 +627,71 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
                 style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
                 className={`${
                   layoutMode === 'front_and_back'
-                    ? 'flex flex-col sm:flex-row items-center gap-3 p-2.5 border border-dashed border-slate-300 rounded-lg bg-slate-50/40'
-                    : 'p-1.5 border border-dashed border-slate-300 rounded-lg'
+                    ? 'flex flex-col sm:flex-row items-center gap-3 p-2 border border-dashed border-slate-300 rounded-lg bg-slate-50/40'
+                    : 'p-1 border border-dashed border-slate-300 rounded-lg'
                 }`}
               >
-                {/* FRONT SIDE (Standard CR80 ~ 86mm × 54mm) */}
+                {/* FRONT SIDE — Portrait 2.12 in × 3.37 in (Standard Vertical ID Card) */}
                 <div
                   style={{
-                    width: '86mm',
-                    height: '54mm',
+                    width: '2.12in',
+                    height: '3.37in',
                     borderColor: theme.border,
                     backgroundColor: '#FFFFFF',
                   }}
-                  className="relative overflow-hidden rounded-lg border-2 flex flex-col justify-between text-slate-900 shadow-2xs shrink-0"
+                  className="relative overflow-hidden rounded-lg border-2 flex flex-col justify-between text-slate-900 shadow-2xs shrink-0 box-border"
                 >
-                  {/* Watermark behind body */}
+                  {/* Subtle Emblem Watermark */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.06]"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.055]"
                   >
                     <img
                       src={GOVT_MONOGRAM_SRC}
                       alt=""
-                      className="w-24 h-24 object-contain"
+                      className="w-28 h-28 object-contain"
                     />
                   </div>
 
-                  {/* Card Header with Two-Side Seals */}
+                  {/* Top Institutional Header with Logos & School Name */}
                   <div
                     style={{ backgroundColor: theme.headerBg }}
-                    className="relative z-10 px-2 py-1.5 flex items-center justify-between gap-1.5 text-white"
+                    className="relative z-10 px-2 pt-1.5 pb-1.5 text-white shrink-0"
                   >
-                    <img
-                      src={GOVT_MONOGRAM_SRC}
-                      alt="জাতীয় মনোগ্রাম"
-                      className="h-7 w-7 rounded-full bg-white p-0.5 object-contain shrink-0"
-                    />
-                    <div className="flex-1 min-w-0 text-center leading-tight">
-                      <p className="text-[7px] font-semibold tracking-tight text-emerald-100 truncate">
-                        গণপ্রজাতন্ত্রী বাংলাদেশ সরকার · প্রাথমিক শিক্ষা অধিদপ্তর
-                      </p>
-                      <p className="text-[9px] font-extrabold text-white truncate">
-                        {schoolName}
-                      </p>
-                      <p className="text-[7px] text-amber-200 font-bold tracking-wider uppercase">
-                        শিক্ষার্থী পরিচয়পত্র (STUDENT ID CARD)
-                      </p>
+                    <div className="flex items-center justify-between gap-1">
+                      <img
+                        src={GOVT_MONOGRAM_SRC}
+                        alt="জাতীয় মনোগ্রাম"
+                        className="h-6 w-6 rounded-full bg-white p-0.5 object-contain shrink-0"
+                      />
+                      <span className="text-[6.8px] font-semibold text-emerald-100 text-center leading-tight">
+                        গণপ্রজাতন্ত্রী বাংলাদেশ সরকার
+                        <br />
+                        প্রাথমিক শিক্ষা অধিদপ্তর
+                      </span>
+                      <img
+                        src={DPE_LOGO_SRC}
+                        alt="বিদ্যালয়/অধিদপ্তর লোগো"
+                        className="h-6 w-6 rounded-md bg-white p-0.5 object-contain shrink-0"
+                      />
                     </div>
-                    <img
-                      src={DPE_LOGO_SRC}
-                      alt="অধিদপ্তর লোগো"
-                      className="h-7 w-7 rounded-md bg-white p-0.5 object-contain shrink-0"
-                    />
+                    <p className="mt-1 text-center text-[9.2px] font-extrabold leading-tight text-white line-clamp-2">
+                      {schoolName}
+                    </p>
+                    <div className="mt-0.5 text-center">
+                      <span className="inline-block rounded-xs bg-white/15 px-1.5 py-0.5 text-[7px] font-bold tracking-wide text-amber-200">
+                        শিক্ষার্থী পরিচয়পত্র · {student.sessionYear || sessionYear}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Card Body */}
-                  <div className="relative z-10 px-2.5 py-1.5 flex items-center gap-2.5 flex-1">
-                    {/* Photo + Roll */}
-                    <div className="shrink-0 flex flex-col items-center gap-1">
+                  {/* Student Photo + Name + Detailed Info */}
+                  <div className="relative z-10 flex-1 flex flex-col items-center justify-between px-2.5 py-1.5 min-h-0">
+                    {/* Photo */}
+                    <div className="flex flex-col items-center shrink-0">
                       <div
                         style={{ borderColor: theme.border }}
-                        className="w-[17mm] h-[20.5mm] rounded border overflow-hidden bg-slate-100 flex items-center justify-center"
+                        className="w-[21mm] h-[24mm] rounded-md border-2 overflow-hidden bg-slate-100 flex items-center justify-center shadow-2xs"
                       >
                         {student.photoDataUrl ? (
                           <img
@@ -661,92 +701,84 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
                           />
                         ) : (
                           <div className="flex flex-col items-center justify-center text-slate-400">
-                            <User className="h-6 w-6" aria-hidden="true" />
-                            <span className="text-[6.5px] font-semibold mt-0.5">ছবি</span>
+                            <User className="h-7 w-7" aria-hidden="true" />
+                            <span className="text-[7px] font-semibold mt-0.5">ছবি</span>
                           </div>
                         )}
                       </div>
-                      <div
-                        style={{
-                          backgroundColor: theme.accentBg,
-                          color: theme.accentText,
-                          borderColor: theme.border,
-                        }}
-                        className="w-full text-center rounded border px-1 py-0.5 text-[7.5px] font-extrabold tabular-nums"
-                      >
-                        রোল: {toBanglaDigit(student.roll)}
-                      </div>
-                    </div>
 
-                    {/* Student Details */}
-                    <div className="flex-1 min-w-0 text-[8px] leading-[1.35] space-y-0.5">
+                      {/* Student Name */}
                       <p
                         style={{ color: theme.accentText }}
-                        className="text-[10px] font-extrabold truncate border-b border-slate-200 pb-0.5"
+                        className="mt-1 text-center text-[10.5px] font-extrabold leading-tight line-clamp-2"
                       >
                         {student.name}
                       </p>
-                      <p className="truncate">
-                        <span className="font-semibold text-slate-600">শ্রেণি: </span>
-                        <strong className="text-slate-900">{student.classLevel}</strong>
-                        {student.section && student.section !== 'প্রযোজ্য নয়'
-                          ? ` (${student.section})`
-                          : ''}
-                      </p>
-                      <p className="truncate">
-                        <span className="font-semibold text-slate-600">পিতা: </span>
-                        <span className="text-slate-900">{student.fatherName || '—'}</span>
-                      </p>
-                      <p className="truncate">
-                        <span className="font-semibold text-slate-600">মাতা: </span>
-                        <span className="text-slate-900">{student.motherName || '—'}</span>
-                      </p>
-                      <div className="flex items-center justify-between gap-1 text-[7.5px]">
-                        <span className="truncate tabular-nums">
-                          <strong className="text-slate-600">জন্ম: </strong>
-                          {student.dob ? toBanglaDigit(student.dob) : '—'}
+                    </div>
+
+                    {/* Requested Core Fields Box */}
+                    <div
+                      style={{
+                        backgroundColor: theme.accentBg,
+                        borderColor: '#CBD5E1',
+                      }}
+                      className="w-full rounded-md border px-2 py-1.5 text-[8.2px] leading-[1.38] space-y-0.5"
+                    >
+                      <div className="flex items-baseline justify-between gap-1 border-b border-slate-200/80 pb-0.5">
+                        <span className="font-semibold text-slate-600 shrink-0">শ্রেণি:</span>
+                        <span className="font-bold text-slate-950 text-right truncate">
+                          {student.classLevel}
+                          {student.section && student.section !== 'প্রযোজ্য নয়'
+                            ? ` (${student.section})`
+                            : ''}
                         </span>
-                        {student.bloodGroup && (
-                          <span className="font-bold text-rose-700 shrink-0">
-                            রক্ত: {student.bloodGroup}
-                          </span>
-                        )}
                       </div>
-                      <p className="truncate tabular-nums">
-                        <span className="font-semibold text-slate-600">মোবাইল: </span>
-                        <strong className="text-slate-900 font-mono text-[8px]">
+                      <div className="flex items-baseline justify-between gap-1 border-b border-slate-200/80 pb-0.5 tabular-nums">
+                        <span className="font-semibold text-slate-600 shrink-0">রোল নং:</span>
+                        <span
+                          style={{ color: theme.accentText }}
+                          className="font-extrabold text-[9px] text-right"
+                        >
+                          {toBanglaDigit(student.roll || '—')}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-1 border-b border-slate-200/80 pb-0.5">
+                        <span className="font-semibold text-slate-600 shrink-0">বাবার নাম:</span>
+                        <span className="font-semibold text-slate-900 text-right truncate">
+                          {student.fatherName || '—'}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-1 tabular-nums">
+                        <span className="font-semibold text-slate-600 shrink-0">অভিভাবক:</span>
+                        <span className="font-bold text-slate-950 font-mono text-[8.3px] text-right">
                           {student.guardianPhone || '—'}
-                        </strong>
-                      </p>
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Card Footer */}
                   <div
-                    style={{ backgroundColor: theme.accentBg, borderTopColor: '#CBD5E1' }}
-                    className="relative z-10 px-2.5 py-1 border-t flex items-end justify-between text-[7px]"
+                    style={{ backgroundColor: theme.footerBg }}
+                    className="relative z-10 px-2 py-1 flex items-center justify-between gap-1 text-[6.6px] text-white shrink-0"
                   >
-                    <span style={{ color: theme.accentText }} className="font-bold">
-                      শিক্ষাবর্ষ: {student.sessionYear || sessionYear}
+                    <span className="text-emerald-100 truncate max-w-[52%]">{schoolAddress}</span>
+                    <span className="border-t border-white/60 pt-0.5 font-bold text-amber-200 shrink-0">
+                      প্রধান শিক্ষকের স্বাক্ষর
                     </span>
-                    <div className="text-right">
-                      <span className="inline-block border-t border-slate-700 pt-0.5 px-1.5 font-bold text-slate-800">
-                        প্রধান শিক্ষকের স্বাক্ষর
-                      </span>
-                    </div>
                   </div>
                 </div>
 
-                {/* BACK SIDE (Only when Front + Back mode is active) */}
+                {/* BACK SIDE — Portrait 2.12 in × 3.37 in */}
                 {layoutMode === 'front_and_back' && (
                   <div
                     style={{
-                      width: '86mm',
-                      height: '54mm',
+                      width: '2.12in',
+                      height: '3.37in',
                       borderColor: theme.border,
                       backgroundColor: '#FFFFFF',
                     }}
-                    className="relative overflow-hidden rounded-lg border-2 flex flex-col justify-between text-slate-900 shadow-2xs shrink-0"
+                    className="relative overflow-hidden rounded-lg border-2 flex flex-col justify-between text-slate-900 shadow-2xs shrink-0 box-border"
                   >
                     <div
                       aria-hidden="true"
@@ -762,56 +794,72 @@ export const StudentIdCardStudio: React.FC<StudentIdCardStudioProps> = ({
                     {/* Back Header */}
                     <div
                       style={{ backgroundColor: theme.headerBg }}
-                      className="relative z-10 px-2.5 py-1 text-center text-white"
+                      className="relative z-10 px-2 py-1.5 text-center text-white shrink-0"
                     >
-                      <p className="text-[8px] font-bold tracking-wide">
-                        পরিচয়পত্রের জরুরি তথ্য ও নির্দেশনাবলি
+                      <p className="text-[8.5px] font-bold tracking-wide">
+                        জরুরি তথ্য ও নির্দেশনাবলি
                       </p>
+                      <p className="text-[7px] text-emerald-100 truncate mt-0.5">{schoolName}</p>
                     </div>
 
                     {/* Back Body */}
-                    <div className="relative z-10 px-3 py-2 text-[8px] leading-relaxed space-y-1 flex-1">
+                    <div className="relative z-10 px-2.5 py-2 text-[8px] leading-[1.45] space-y-1 flex-1">
                       <p className="truncate">
-                        <strong className="text-slate-700">শিক্ষার্থীর গ্রাম/ঠিকানা: </strong>
-                        {student.village || '—'}
+                        <strong className="text-slate-700">মাতার নাম: </strong>
+                        {student.motherName || '—'}
+                      </p>
+                      <p className="truncate tabular-nums">
+                        <strong className="text-slate-700">জন্ম তারিখ: </strong>
+                        {student.dob ? toBanglaDigit(student.dob) : '—'}
                       </p>
                       <p className="truncate">
+                        <strong className="text-slate-700">রক্তের গ্রুপ: </strong>
+                        <span className="font-bold text-rose-700">
+                          {student.bloodGroup || '—'}
+                        </span>
+                        {student.religion ? (
+                          <>
+                            {' · '}
+                            <strong className="text-slate-700">ধর্ম: </strong>
+                            {student.religion}
+                          </>
+                        ) : null}
+                      </p>
+                      <p className="truncate">
+                        <strong className="text-slate-700">গ্রাম/ঠিকানা: </strong>
+                        {student.village || '—'}
+                      </p>
+                      <p className="line-clamp-2">
                         <strong className="text-slate-700">বিদ্যালয়ের ঠিকানা: </strong>
                         {schoolAddress}
                       </p>
-                      <div className="flex items-center justify-between gap-2 tabular-nums">
-                        <span>
-                          <strong className="text-slate-700">উপবৃত্তি/আইডি: </strong>
-                          {student.stipendId || student.id.slice(-6).toUpperCase()}
-                        </span>
-                        <span>
-                          <strong className="text-slate-700">বিদ্যালয় যোগাযোগ: </strong>
-                          {profile.phone || '—'}
-                        </span>
-                      </div>
+                      <p className="truncate tabular-nums">
+                        <strong className="text-slate-700">বিদ্যালয় মোবাইল: </strong>
+                        {profile.phone || '—'}
+                      </p>
+                      <p className="truncate tabular-nums">
+                        <strong className="text-slate-700">আইডি নং: </strong>
+                        {student.stipendId || student.id.slice(-6).toUpperCase()}
+                      </p>
 
                       <div
                         style={{ backgroundColor: theme.accentBg }}
-                        className="rounded border border-slate-200 px-2 py-1.5 mt-1 text-[7.3px] text-slate-700 leading-snug"
+                        className="rounded border border-slate-200 px-2 py-1.5 mt-1.5 text-[7.1px] text-slate-700 leading-snug space-y-0.5"
                       >
-                        <p className="font-bold text-slate-900 mb-0.5">জরুরি নির্দেশনা:</p>
-                        <p>
-                          ১. বিদ্যালয়ে অবস্থানকালে পরিচয়পত্র গলায় ঝুলিয়ে রাখা বাধ্যতামূলক।
-                        </p>
-                        <p>
-                          ২. কার্ডটি হারিয়ে গেলে অনুগ্রহ করে নিকটস্থ বিদ্যালয় বা উপরোক্ত নম্বরে যোগাযোগ করুন।
-                        </p>
+                        <p className="font-bold text-slate-900">জরুরি নির্দেশনা:</p>
+                        <p>১. বিদ্যালয়ে অবস্থানকালে পরিচয়পত্র সাথে রাখা বাধ্যতামূলক।</p>
+                        <p>২. কার্ডটি হারিয়ে গেলে বিদ্যালয় বা অভিভাবকের নম্বরে যোগাযোগ করুন।</p>
                       </div>
                     </div>
 
                     {/* Back Footer */}
                     <div
-                      style={{ backgroundColor: theme.headerBg }}
-                      className="relative z-10 px-2.5 py-1 flex items-center justify-between text-[7px] text-emerald-100"
+                      style={{ backgroundColor: theme.footerBg }}
+                      className="relative z-10 px-2.5 py-1 flex items-center justify-between text-[7px] text-emerald-100 shrink-0"
                     >
-                      <span>{schoolName}</span>
+                      <span>পোর্ট্রেট (৩.৩৭×২.১২&quot;)</span>
                       <span className="font-semibold text-white">
-                        মেয়াদ: ডিসেম্বর {student.sessionYear || sessionYear}
+                        মেয়াদ: {student.sessionYear || sessionYear}
                       </span>
                     </div>
                   </div>

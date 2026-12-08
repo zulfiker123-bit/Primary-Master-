@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Printer, FileDown, Loader2, Type, Users } from 'lucide-react';
+import { Printer, FileDown, FileText, Loader2, Type, Users } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialEmblems';
 import { CLASS_LEVELS } from '../data/curriculum';
@@ -9,6 +9,7 @@ import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
 import { exportElementToA4Pdf } from '../utils/pdfExport';
 import { triggerSmartPrint } from '../utils/printHelper';
 import { usePrintPreferences } from '../utils/printPreferences';
+import { smartExportWord } from '../utils/wordExport';
 
 interface CertificatesPageProps {
   profile: TeacherProfile;
@@ -62,6 +63,7 @@ export default function CertificatesPage({
   const [issueDate, setIssueDate] = useState(getFormattedBanglaDate());
   const [customRemark, setCustomRemark] = useState('');
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
   const [pdfError, setPdfError] = useState('');
 
   const certRef = useRef<HTMLDivElement>(null);
@@ -172,6 +174,22 @@ export default function CertificatesPage({
     }
   };
 
+  const handleExportWord = async () => {
+    if (!certRef.current || exportingWord) return;
+    setExportingWord(true);
+    try {
+      const safeName = `certificate-${certType}-${studentName || 'student'}`.replace(/\s+/g, '-');
+      await smartExportWord({
+        element: certRef.current,
+        filename: safeName,
+        orientation: 'landscape',
+        preserveColors: true,
+      });
+    } finally {
+      setExportingWord(false);
+    }
+  };
+
   const handlePrintLandscape = () => {
     triggerSmartPrint({
       element: certRef.current,
@@ -202,6 +220,9 @@ export default function CertificatesPage({
       onExportPdf={handleExportPdf}
       exportingPdf={exportingPdf}
       pdfLabel="PDF সংরক্ষণ (Landscape)"
+      onExportWord={handleExportWord}
+      exportingWord={exportingWord}
+      wordLabel="Word (.docx) (Landscape)"
     >
       {pdfError && (
         <div className="no-print mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
@@ -538,6 +559,19 @@ export default function CertificatesPage({
                 {toBanglaDigit(effectiveBodyFontPx)} px)
               </span>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportWord}
+                  disabled={exportingWord}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-sky-700 px-4 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
+                >
+                  {exportingWord ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
+                  <span>{exportingWord ? 'Word তৈরি হচ্ছে...' : 'ফুল পেজ Word (.docx)'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleExportPdf}

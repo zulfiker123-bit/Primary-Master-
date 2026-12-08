@@ -25,36 +25,44 @@ import {
 
 // Lazy-loaded feature chunks for ultra-fast initial load speed
 const loadLessonPlan = () => import('./pages/LessonPlanPage');
-const loadQuestions = () => import('./pages/QuestionsPage');
+const loadTextbooks = () => import('./pages/TextbooksPage');
 const loadSuggestions = () => import('./pages/SuggestionsPage');
+const loadQuestionStructure = () => import('./pages/QuestionStructurePage');
 const loadApplications = () => import('./pages/ApplicationsPage');
 const loadMonthlyFln = () => import('./pages/MonthlyFlnPage');
 const loadTerminalCompetencies = () => import('./pages/TerminalCompetenciesPage');
 const loadEvaluation = () => import('./pages/EvaluationPage');
-const loadBooks = () => import('./pages/BooksPage');
+const loadContinuousAttendance = () => import('./pages/ContinuousAttendancePage');
+const loadSchoolRoutine = () => import('./pages/SchoolRoutinePage');
+const loadSchoolPortal = () => import('./pages/SchoolPortalPage');
 const loadCertificates = () => import('./pages/CertificatesPage');
 const loadStudents = () => import('./pages/StudentsPage');
-const loadForum = () => import('./pages/ForumPage');
-const loadVideos = () => import('./pages/VideosPage');
-const loadPortals = () => import('./pages/PortalsPage');
+const loadDailyStories = () => import('./pages/DailyStoriesPage');
+const loadCoCurricular = () => import('./pages/CoCurricularPage');
+const loadClubManagement = () => import('./pages/ClubManagementPage');
+const loadEnglishLearning = () => import('./pages/EnglishLearningPage');
 const loadNotices = () => import('./pages/NoticesPage');
 const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
 const loadPortfolio = () => import('./pages/PortfolioPage');
 const loadInfoPages = () => import('./pages/InfoPages');
 
 const LessonPlanPage = lazy(loadLessonPlan);
-const QuestionsPage = lazy(loadQuestions);
+const TextbooksPage = lazy(loadTextbooks);
 const SuggestionsPage = lazy(loadSuggestions);
+const QuestionStructurePage = lazy(loadQuestionStructure);
 const ApplicationsPage = lazy(loadApplications);
 const MonthlyFlnPage = lazy(loadMonthlyFln);
 const TerminalCompetenciesPage = lazy(loadTerminalCompetencies);
 const EvaluationPage = lazy(loadEvaluation);
-const BooksPage = lazy(loadBooks);
+const ContinuousAttendancePage = lazy(loadContinuousAttendance);
+const SchoolRoutinePage = lazy(loadSchoolRoutine);
+const SchoolPortalPage = lazy(loadSchoolPortal);
 const CertificatesPage = lazy(loadCertificates);
 const StudentsPage = lazy(loadStudents);
-const ForumPage = lazy(loadForum);
-const VideosPage = lazy(loadVideos);
-const PortalsPage = lazy(loadPortals);
+const DailyStoriesPage = lazy(loadDailyStories);
+const CoCurricularPage = lazy(loadCoCurricular);
+const ClubManagementPage = lazy(loadClubManagement);
+const EnglishLearningPage = lazy(loadEnglishLearning);
 const NoticesPage = lazy(loadNotices);
 const AdminDashboardPage = lazy(loadAdminDashboard);
 const PortfolioPage = lazy(loadPortfolio);
@@ -62,18 +70,23 @@ const InfoPages = lazy(loadInfoPages);
 
 const PREFETCH_MAP: Partial<Record<RouteKey, () => Promise<unknown>>> = {
   lesson_plan: loadLessonPlan,
-  questions: loadQuestions,
+  textbooks: loadTextbooks,
+  questions: loadSuggestions,
+  question_structure: loadQuestionStructure,
   suggestions: loadSuggestions,
   applications: loadApplications,
   monthly_fln: loadMonthlyFln,
   terminal_competencies: loadTerminalCompetencies,
   evaluation: loadEvaluation,
-  books: loadBooks,
+  continuous_attendance: loadContinuousAttendance,
+  school_routine: loadSchoolRoutine,
+  school_portal: loadSchoolPortal,
   certificates: loadCertificates,
   students: loadStudents,
-  forum: loadForum,
-  videos: loadVideos,
-  portals: loadPortals,
+  daily_stories: loadDailyStories,
+  cocurricular: loadCoCurricular,
+  club_management: loadClubManagement,
+  english_learning: loadEnglishLearning,
   notices: loadNotices,
   admin_dashboard: loadAdminDashboard,
   portfolio: loadPortfolio,
@@ -96,8 +109,11 @@ function RouteSkeleton() {
 }
 
 export default function App() {
+  const [lpInitialMode, setLpInitialMode] = useState<'daily' | 'textbooks' | undefined>(undefined);
   const [route, setRoute] = useState<RouteKey>(() => {
-    const hash = window.location.hash.replace('#', '') as RouteKey;
+    const raw = window.location.hash.replace('#', '');
+    if (raw === 'books') return 'textbooks';
+    const hash = raw as RouteKey;
     return hash && (hash === 'home' || PREFETCH_MAP[hash]) ? hash : 'home';
   });
 
@@ -193,15 +209,6 @@ export default function App() {
         }
       }
 
-      const rawForum = window.localStorage.getItem('teacher_forum_v1');
-      if (rawForum) {
-        const updatedForumStr = rawForum
-          .replace(/আখতার হোসেন \(শিমুল\)/g, 'জুলফিকার রহমান')
-          .replace(/ছাতারপাইয়া সরকারি প্রাথমিক বিদ্যালয়, সেনবাগ, নোয়াখালী/g, '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়, আশাশুনি, সাতক্ষীরা')
-          .replace(/ধন্যবাদ শিমুল স্যারকে এত চমৎকার উদ্যোগের জন্য।/g, 'এত চমৎকার ও কার্যকর উদ্যোগের জন্য আন্তরিক ধন্যবাদ।');
-        window.localStorage.setItem('teacher_forum_v1', updatedForumStr);
-      }
-
       window.localStorage.setItem('default_profile_zulfikar_v1', '1');
     } catch {
       // Ignore storage errors safely
@@ -210,8 +217,14 @@ export default function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      const hash = window.location.hash.replace('#', '') as RouteKey;
-      setRoute(hash && (hash === 'home' || PREFETCH_MAP[hash]) ? hash : 'home');
+      const raw = window.location.hash.replace('#', '');
+      setLpInitialMode(undefined);
+      if (raw === 'books') {
+        setRoute('textbooks');
+      } else {
+        const hash = raw as RouteKey;
+        setRoute(hash && (hash === 'home' || PREFETCH_MAP[hash]) ? hash : 'home');
+      }
       setPrintReady(false);
     };
     window.addEventListener('hashchange', onHashChange);
@@ -232,6 +245,7 @@ export default function App() {
 
   const handleNavigate = useCallback((nextRoute: RouteKey) => {
     setPrintReady(false);
+    setLpInitialMode(undefined);
     setRoute(nextRoute);
     window.location.hash = nextRoute === 'home' ? '' : nextRoute;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -286,11 +300,21 @@ export default function App() {
                 onNavigate={handleNavigate}
                 printReady={printReady}
                 onTogglePrintReady={() => setPrintReady((v) => !v)}
+                initialViewMode={lpInitialMode}
               />
             )}
-            {route === 'questions' && <QuestionsPage onNavigate={handleNavigate} />}
-            {route === 'suggestions' && (
-              <SuggestionsPage profile={profile} onNavigate={handleNavigate} />
+            {route === 'textbooks' && (
+              <TextbooksPage profile={profile} onNavigate={handleNavigate} />
+            )}
+            {(route === 'questions' || route === 'suggestions') && (
+              <SuggestionsPage
+                profile={profile}
+                onNavigate={handleNavigate}
+                initialTab="bank"
+              />
+            )}
+            {route === 'question_structure' && (
+              <QuestionStructurePage profile={profile} onNavigate={handleNavigate} />
             )}
             {route === 'applications' && (
               <ApplicationsPage profile={profile} onNavigate={handleNavigate} />
@@ -304,7 +328,15 @@ export default function App() {
             {route === 'evaluation' && (
               <EvaluationPage profile={profile} onNavigate={handleNavigate} />
             )}
-            {route === 'books' && <BooksPage onNavigate={handleNavigate} />}
+            {route === 'continuous_attendance' && (
+              <ContinuousAttendancePage profile={profile} onNavigate={handleNavigate} />
+            )}
+            {route === 'school_routine' && (
+              <SchoolRoutinePage profile={profile} onNavigate={handleNavigate} />
+            )}
+            {route === 'school_portal' && (
+              <SchoolPortalPage profile={profile} onNavigate={handleNavigate} />
+            )}
             {route === 'certificates' && (
               <CertificatesPage
                 profile={profile}
@@ -316,9 +348,38 @@ export default function App() {
             {route === 'students' && (
               <StudentsPage profile={profile} onNavigate={handleNavigate} />
             )}
-            {route === 'forum' && <ForumPage profile={profile} onNavigate={handleNavigate} />}
-            {route === 'videos' && <VideosPage onNavigate={handleNavigate} />}
-            {route === 'portals' && <PortalsPage onNavigate={handleNavigate} />}
+            {route === 'daily_stories' && (
+              <DailyStoriesPage
+                profile={profile}
+                onNavigate={handleNavigate}
+                printReady={printReady}
+                onTogglePrintReady={() => setPrintReady((v) => !v)}
+              />
+            )}
+            {route === 'cocurricular' && (
+              <CoCurricularPage
+                profile={profile}
+                onNavigate={handleNavigate}
+                printReady={printReady}
+                onTogglePrintReady={() => setPrintReady((v) => !v)}
+              />
+            )}
+            {route === 'club_management' && (
+              <ClubManagementPage
+                profile={profile}
+                onNavigate={handleNavigate}
+                printReady={printReady}
+                onTogglePrintReady={() => setPrintReady((v) => !v)}
+              />
+            )}
+            {route === 'english_learning' && (
+              <EnglishLearningPage
+                profile={profile}
+                onNavigate={handleNavigate}
+                printReady={printReady}
+                onTogglePrintReady={() => setPrintReady((v) => !v)}
+              />
+            )}
             {route === 'notices' && (
               <NoticesPage
                 notices={notices}

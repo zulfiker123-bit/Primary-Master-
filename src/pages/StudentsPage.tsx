@@ -16,12 +16,19 @@ import {
   ListChecks,
   Camera,
   BookOpenCheck,
+  Table2,
+  FileCheck2,
+  LayoutGrid,
+  Pencil,
 } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { OfficialA4Letterhead } from '../components/OfficialEmblems';
+import { StudentAdmitCardStudio } from '../components/StudentAdmitCardStudio';
 import { StudentSummaryDashboard } from '../components/StudentSummaryDashboard';
 import { StudentFlnModal } from '../components/StudentFlnModal';
 import { resizePhotoToDataUrl, StudentIdCardStudio } from '../components/StudentIdCardStudio';
+import { StudentPasteSheet } from '../components/StudentPasteSheet';
+import { SeatPlanConfig, StudentSeatPlanStudio } from '../components/StudentSeatPlanStudio';
 import { CLASS_LEVELS } from '../data/curriculum';
 import {
   buildInitialFlnRecords,
@@ -34,16 +41,22 @@ import {
   getMonthTargetForClass,
 } from '../data/flnFramework';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import { RouteKey, Student, TeacherProfile } from '../types';
+import { RouteKey, Student, STUDENT_RELIGIONS, TeacherProfile } from '../types';
 import { downloadJsonFile, toBanglaDigit } from '../utils/bangla';
+import { buildExamSeatPlan, EXAM_TITLE_PRESETS } from '../utils/examPrintHelpers';
 import { findStudentFlnRecord, summarizeStudentFlnMonth } from '../utils/flnStudentSync';
 import { exportElementToA4Pdf } from '../utils/pdfExport';
+import { smartExportWord } from '../utils/wordExport';
 import {
   downloadStudentExcelTemplate,
   exportStudentsToExcel,
+  normalizeClassLevel,
+  normalizeSection,
   parseStudentsFromExcel,
 } from '../utils/studentExcel';
 import { triggerSmartPrint } from '../utils/printHelper';
+
+const ALL_CLASSES_OPTION = 'সকল শ্রেণি';
 
 interface StudentsPageProps {
   profile: TeacherProfile;
@@ -58,6 +71,7 @@ const INITIAL_STUDENTS: Student[] = [
     roll: '০১',
     name: 'আফসানা মিমি',
     gender: 'ছাত্রী',
+    religion: 'ইসলাম',
     fatherName: 'মো: জহিরুল ইসলাম',
     motherName: 'নাজমা আক্তার',
     dob: '১২/০৩/২০১৫',
@@ -71,6 +85,7 @@ const INITIAL_STUDENTS: Student[] = [
     roll: '০২',
     name: 'মেহেদী হাসান',
     gender: 'ছাত্র',
+    religion: 'ইসলাম',
     fatherName: 'আবদুল করিম',
     motherName: 'রেহানা পারভীন',
     dob: '২৫/০৬/২০১৫',
@@ -87,12 +102,27 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
   );
   const [selectedFlnMonth, setSelectedFlnMonth] = useState<number>(() => new Date().getMonth());
   const [activeFlnStudent, setActiveFlnStudent] = useState<Student | null>(null);
-  const [viewMode, setViewMode] = useState<'register' | 'id_cards'>('register');
+  const [viewMode, setViewMode] = useState<
+    'register' | 'id_cards' | 'admit_cards' | 'seat_plan' | 'paste_sheet'
+  >('register');
   const [selectedIdCardIds, setSelectedIdCardIds] = useState<string[]>([]);
-  const [selectedClass, setSelectedClass] = useState('পঞ্চম শ্রেণি');
+  const [examTitle, setExamTitle] = useState<string>(EXAM_TITLE_PRESETS[2]);
+  const [seatPlanConfig, setSeatPlanConfig] = useState<SeatPlanConfig>({
+    scope: 'all',
+    mode: 'mixed_pair',
+    seatsPerBench: 2,
+    benchesPerRoom: 12,
+    roomStartNumber: 1,
+    roomPrefix: 'কক্ষ নং',
+  });
+  const [selectedClass, setSelectedClass] = useState(() =>
+    students.length > 12 ? ALL_CLASSES_OPTION : 'পঞ্চম শ্রেণি'
+  );
   const [selectedSection, setSelectedSection] = useState('সকল শাখা');
+  const [selectedReligion, setSelectedReligion] = useState('সকল ধর্ম');
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [initialFlnLevel, setInitialFlnLevel] = useState<'' | FlnLevel>('');
   const [excelBusy, setExcelBusy] = useState(false);
   const [excelStatus, setExcelStatus] = useState<{
@@ -107,12 +137,30 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
   const restoreRef = useRef<HTMLInputElement>(null);
   const excelUploadRef = useRef<HTMLInputElement>(null);
 
+  // Auto-heal any previously uploaded students whose class/section text differed slightly (e.g. 'শ্রেণী' vs 'শ্রেণি' or 'Class 1')
+  React.useEffect(() => {
+    let changed = false;
+    const healed = students.map((s) => {
+      const nextClass = normalizeClassLevel(s.classLevel || '', 'পঞ্চম শ্রেণি');
+      const nextSection = normalizeSection(s.section || '');
+      if (nextClass !== s.classLevel || nextSection !== s.section) {
+        changed = true;
+        return { ...s, classLevel: nextClass, section: nextSection };
+      }
+      return s;
+    });
+    if (changed) {
+      setStudents(healed);
+    }
+  }, [students, setStudents]);
+
   const [form, setForm] = useState<Omit<Student, 'id'>>({
     classLevel: 'পঞ্চম শ্রেণি',
     section: 'প্রযোজ্য নয়',
     roll: '',
     name: '',
     gender: 'ছাত্র',
+    religion: 'ইসলাম',
     fatherName: '',
     motherName: '',
     dob: '',
@@ -124,16 +172,57 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
 
   const filtered = useMemo(() => {
     return students.filter((s) => {
-      const mClass = s.classLevel === selectedClass;
-      const mSec = selectedSection === 'সকল শাখা' || s.section === selectedSection;
+      const normClass = normalizeClassLevel(s.classLevel || '', 'পঞ্চম শ্রেণি');
+      const normSec = normalizeSection(s.section || '');
+      const mClass = selectedClass === ALL_CLASSES_OPTION || normClass === selectedClass;
+      const mSec = selectedSection === 'সকল শাখা' || normSec === selectedSection;
+      const mRel =
+        selectedReligion === 'সকল ধর্ম' ||
+        (selectedReligion === 'অনুল্লিখিত'
+          ? !s.religion
+          : (s.religion || '').trim() === selectedReligion);
+      const q = search.trim().toLowerCase();
       const mSearch =
-        !search.trim() ||
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.roll.includes(search) ||
-        s.fatherName.toLowerCase().includes(search.toLowerCase());
-      return mClass && mSec && mSearch;
+        !q ||
+        String(s.name || '').toLowerCase().includes(q) ||
+        String(s.roll || '').toLowerCase().includes(q) ||
+        String(s.fatherName || '').toLowerCase().includes(q) ||
+        String(s.religion || '').toLowerCase().includes(q);
+      return mClass && mSec && mRel && mSearch;
     });
-  }, [students, selectedClass, selectedSection, search]);
+  }, [students, selectedClass, selectedSection, selectedReligion, search]);
+
+  const seatPlanTargetStudents = useMemo(() => {
+    if (seatPlanConfig.scope === 'selected') {
+      const idSet = new Set(selectedIdCardIds);
+      const picked = students.filter((s) => idSet.has(s.id));
+      return picked.length > 0 ? picked : filtered;
+    }
+    if (seatPlanConfig.scope === 'filtered') {
+      return filtered;
+    }
+    return students;
+  }, [seatPlanConfig.scope, students, filtered, selectedIdCardIds]);
+
+  const generatedSeatPlan = useMemo(
+    () =>
+      buildExamSeatPlan({
+        students: seatPlanTargetStudents,
+        mode: seatPlanConfig.mode,
+        seatsPerBench: seatPlanConfig.seatsPerBench,
+        benchesPerRoom: seatPlanConfig.benchesPerRoom,
+        roomStartNumber: seatPlanConfig.roomStartNumber,
+        roomPrefix: seatPlanConfig.roomPrefix,
+      }),
+    [
+      seatPlanTargetStudents,
+      seatPlanConfig.mode,
+      seatPlanConfig.seatsPerBench,
+      seatPlanConfig.benchesPerRoom,
+      seatPlanConfig.roomStartNumber,
+      seatPlanConfig.roomPrefix,
+    ]
+  );
 
   const handleSaveStudentFln = (
     student: Student,
@@ -189,9 +278,74 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
     });
   };
 
+  const resetStudentModalForm = () => {
+    setEditingStudentId(null);
+    setInitialFlnLevel('');
+    setForm({
+      classLevel: selectedClass === ALL_CLASSES_OPTION ? 'পঞ্চম শ্রেণি' : selectedClass,
+      section: 'প্রযোজ্য নয়',
+      roll: '',
+      name: '',
+      gender: 'ছাত্র',
+      religion: 'ইসলাম',
+      fatherName: '',
+      motherName: '',
+      dob: '',
+      guardianPhone: '',
+      village: '',
+      bloodGroup: '',
+      photoDataUrl: undefined,
+    });
+  };
+
+  const openEditStudentModal = (student: Student) => {
+    setEditingStudentId(student.id);
+    setInitialFlnLevel('');
+    setForm({
+      classLevel: student.classLevel || 'পঞ্চম শ্রেণি',
+      section: student.section || 'প্রযোজ্য নয়',
+      roll: student.roll || '',
+      name: student.name || '',
+      gender: student.gender || 'ছাত্র',
+      religion: student.religion || '',
+      fatherName: student.fatherName || '',
+      motherName: student.motherName || '',
+      dob: student.dob || '',
+      guardianPhone: student.guardianPhone || '',
+      village: student.village || '',
+      bloodGroup: student.bloodGroup || '',
+      photoDataUrl: student.photoDataUrl,
+      stipendId: student.stipendId,
+      sessionYear: student.sessionYear,
+    });
+    setShowAddModal(true);
+  };
+
   const handleAddStudent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return;
+
+    if (editingStudentId) {
+      setStudents((prev) =>
+        prev.map((st) =>
+          st.id === editingStudentId
+            ? {
+                ...st,
+                ...form,
+                roll: form.roll || st.roll,
+              }
+            : st
+        )
+      );
+      setExcelStatus({
+        type: 'success',
+        message: `${form.name}-এর শিক্ষার্থী প্রোফাইল তথ্য হালনাগাদ করা হয়েছে।`,
+      });
+      setShowAddModal(false);
+      resetStudentModalForm();
+      return;
+    }
+
     const newId = `st-${Date.now()}`;
     const resolvedRoll = form.roll || String(filtered.length + 1).padStart(2, '0');
     const createdStudent: Student = {
@@ -228,21 +382,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
     }
 
     setShowAddModal(false);
-    setInitialFlnLevel('');
-    setForm({
-      classLevel: selectedClass,
-      section: 'প্রযোজ্য নয়',
-      roll: '',
-      name: '',
-      gender: 'ছাত্র',
-      fatherName: '',
-      motherName: '',
-      dob: '',
-      guardianPhone: '',
-      village: '',
-      bloodGroup: '',
-      photoDataUrl: undefined,
-    });
+    resetStudentModalForm();
   };
 
   const handleUpdateStudentPhoto = (studentId: string, photoDataUrl: string) => {
@@ -372,19 +512,20 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
   };
 
   const handleExcelFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
     setExcelBusy(true);
     setExcelStatus(null);
     try {
-      const parsed = await parseStudentsFromExcel(file, selectedClass);
+      const fallback = selectedClass === ALL_CLASSES_OPTION ? 'পঞ্চম শ্রেণি' : selectedClass;
+      const parsed = await parseStudentsFromExcel(file, fallback);
       if (parsed.length === 0) {
         setExcelStatus({
           type: 'error',
           message:
-            'নির্বাচিত Excel ফাইলে কোনো শিক্ষার্থীর নাম পাওয়া যায়নি। নমুনা ফরম্যাট দেখে কলামের নাম ঠিক আছে কিনা যাচাই করুন।',
+            'নির্বাচিত Excel ফাইলে কোনো শিক্ষার্থীর নাম পাওয়া যায়নি। নমুনা ফরম্যাট দেখে কলামের নাম ("শিক্ষার্থীর নাম" / "Name") ঠিক আছে কিনা যাচাই করুন।',
         });
         return;
       }
@@ -395,6 +536,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         message: 'Excel/CSV ফাইলটি পড়া যায়নি। অনুগ্রহ করে .xlsx, .xls অথবা .csv ফাইল আপলোড করুন।',
       });
     } finally {
+      input.value = '';
       setExcelBusy(false);
     }
   };
@@ -408,10 +550,14 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
       setStudents((prev) => [...prev, ...incoming]);
     }
 
-    const firstClass = incoming[0]?.classLevel;
-    if (firstClass && CLASS_LEVELS.includes(firstClass)) {
-      setSelectedClass(firstClass);
+    const distinctClasses = Array.from(new Set(incoming.map((r) => r.classLevel)));
+    if (distinctClasses.length > 1) {
+      setSelectedClass(ALL_CLASSES_OPTION);
+    } else if (distinctClasses[0] && CLASS_LEVELS.includes(distinctClasses[0])) {
+      setSelectedClass(distinctClasses[0]);
     }
+    setSelectedSection('সকল শাখা');
+    setSearch('');
 
     setExcelStatus({
       type: 'success',
@@ -423,18 +569,59 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
     setExcelImportPreview(null);
   };
 
+  const handleImportFromPasteSheet = (incoming: Student[], mode: 'append' | 'replace') => {
+    if (mode === 'replace') {
+      setStudents(incoming);
+    } else {
+      setStudents((prev) => [...prev, ...incoming]);
+    }
+
+    const distinctClasses = Array.from(new Set(incoming.map((r) => r.classLevel)));
+    if (distinctClasses.length > 1) {
+      setSelectedClass(ALL_CLASSES_OPTION);
+    } else if (distinctClasses[0] && CLASS_LEVELS.includes(distinctClasses[0])) {
+      setSelectedClass(distinctClasses[0]);
+    }
+    setSelectedSection('সকল শাখা');
+    setSearch('');
+    setViewMode('register');
+
+    setExcelStatus({
+      type: 'success',
+      message:
+        mode === 'replace'
+          ? `কপি-পেস্ট শিট থেকে ${toBanglaDigit(incoming.length)} জন শিক্ষার্থীর তথ্য দিয়ে তালিকা প্রতিস্থাপন করা হয়েছে।`
+          : `কপি-পেস্ট শিট থেকে ${toBanglaDigit(incoming.length)} জন নতুন শিক্ষার্থী তালিকায় যোগ করা হয়েছে।`,
+    });
+  };
+
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const idCardSheetRef = useRef<HTMLDivElement>(null);
+  const admitCardSheetRef = useRef<HTMLDivElement>(null);
+  const seatPlanSheetRef = useRef<HTMLDivElement>(null);
+
+  const getActivePrintableTarget = () => {
+    if (viewMode === 'id_cards') {
+      return { el: idCardSheetRef.current, prefix: 'student-id-cards' };
+    }
+    if (viewMode === 'admit_cards') {
+      return { el: admitCardSheetRef.current, prefix: 'admit-cards' };
+    }
+    if (viewMode === 'seat_plan') {
+      return { el: seatPlanSheetRef.current, prefix: 'seat-plan' };
+    }
+    return { el: sheetRef.current, prefix: 'students' };
+  };
 
   const handleExportPdf = async () => {
-    const targetEl = viewMode === 'id_cards' ? idCardSheetRef.current : sheetRef.current;
-    if (!targetEl || exportingPdf) return;
+    const { el, prefix } = getActivePrintableTarget();
+    if (!el || exportingPdf) return;
     setExportingPdf(true);
     try {
-      const prefix = viewMode === 'id_cards' ? 'student-id-cards' : 'students';
       await exportElementToA4Pdf(
-        targetEl,
+        el,
         `${prefix}-${selectedClass.replace(/\s+/g, '-')}`
       );
     } finally {
@@ -442,31 +629,80 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
     }
   };
 
+  const handleExportWord = async () => {
+    const { el, prefix } = getActivePrintableTarget();
+    if (!el || exportingWord) return;
+    setExportingWord(true);
+    try {
+      await smartExportWord({
+        element: el,
+        filename: `${prefix}-${selectedClass.replace(/\s+/g, '-')}`,
+        preserveColors: viewMode !== 'register',
+      });
+    } finally {
+      setExportingWord(false);
+    }
+  };
+
   const handlePrintActive = () => {
-    const targetEl = viewMode === 'id_cards' ? idCardSheetRef.current : sheetRef.current;
-    const prefix = viewMode === 'id_cards' ? 'student-id-cards' : 'students';
+    const { el, prefix } = getActivePrintableTarget();
     triggerSmartPrint({
-      element: targetEl,
+      element: el,
       filename: `${prefix}-${selectedClass.replace(/\s+/g, '-')}`,
     });
   };
 
   return (
     <PageShell
-      title="শিক্ষার্থীর তথ্য, রেজিস্টার ও আইডি কার্ড"
-      subtitle="শ্রেণিভিত্তিক শিক্ষার্থী প্রোফাইল, আইডি কার্ড তৈরি ও প্রিন্ট, Excel সেভ/আপলোড এবং মার্জিনবিহীন A4 PDF"
+      title="শিক্ষার্থীর তথ্য, প্রবেশপত্র, সিট প্ল্যান ও আইডি কার্ড"
+      subtitle="শ্রেণিভিত্তিক শিক্ষার্থী প্রোফাইল, প্রবেশপত্র (Admit Card), পরীক্ষার সিট প্ল্যান, আইডি কার্ড, Excel সেভ/আপলোড এবং A4 প্রিন্ট"
       onNavigate={onNavigate}
       onPrint={handlePrintActive}
-      printLabel={viewMode === 'id_cards' ? 'আইডি কার্ড প্রিন্ট (A4)' : 'A4 প্রিন্ট'}
+      printLabel={
+        viewMode === 'id_cards'
+          ? 'আইডি কার্ড প্রিন্ট (A4)'
+          : viewMode === 'admit_cards'
+          ? 'প্রবেশপত্র প্রিন্ট (A4)'
+          : viewMode === 'seat_plan'
+          ? 'সিট প্ল্যান প্রিন্ট (A4)'
+          : 'A4 প্রিন্ট'
+      }
       onExportPdf={handleExportPdf}
       exportingPdf={exportingPdf}
-      pdfLabel={viewMode === 'id_cards' ? 'আইডি কার্ড PDF' : 'PDF সংরক্ষণ'}
+      pdfLabel={
+        viewMode === 'id_cards'
+          ? 'আইডি কার্ড PDF'
+          : viewMode === 'admit_cards'
+          ? 'প্রবেশপত্র PDF'
+          : viewMode === 'seat_plan'
+          ? 'সিট প্ল্যান PDF'
+          : 'PDF সংরক্ষণ'
+      }
+      onExportWord={handleExportWord}
+      exportingWord={exportingWord}
+      wordLabel={
+        viewMode === 'id_cards'
+          ? 'আইডি কার্ড Word (.docx)'
+          : viewMode === 'admit_cards'
+          ? 'প্রবেশপত্র Word (.docx)'
+          : viewMode === 'seat_plan'
+          ? 'সিট প্ল্যান Word (.docx)'
+          : 'Word (.docx)'
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => onNavigate('continuous_attendance')}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0"
+          >
+            <ListChecks className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <span>দৈনিক হাজিরা</span>
+          </button>
+          <button
+            type="button"
             onClick={() => {
-              setForm((f) => ({ ...f, classLevel: selectedClass }));
+              resetStudentModalForm();
               setShowAddModal(true);
             }}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap shrink-0"
@@ -489,13 +725,32 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
           </button>
           <button
             type="button"
-            disabled={excelBusy}
-            onClick={() => excelUploadRef.current?.click()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-60 whitespace-nowrap shrink-0"
+            onClick={() => setViewMode('paste_sheet')}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap shrink-0"
           >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>Excel আপলোড</span>
+            <Table2 className="h-4 w-4" aria-hidden="true" />
+            <span>Excel পেস্ট শিট</span>
           </button>
+          <label
+            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:bg-blue-100 whitespace-nowrap shrink-0 cursor-pointer ${
+              excelBusy ? 'pointer-events-none opacity-60' : ''
+            }`}
+          >
+            {excelBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>{excelBusy ? 'পড়া হচ্ছে...' : 'Excel আপলোড'}</span>
+            <input
+              ref={excelUploadRef}
+              type="file"
+              disabled={excelBusy}
+              accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+              onChange={handleExcelFileSelected}
+              className="sr-only"
+            />
+          </label>
           <button
             type="button"
             onClick={() => downloadJsonFile(students, 'students-backup.json')}
@@ -512,13 +767,6 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
             <Upload className="h-4 w-4" aria-hidden="true" />
             <span>রিস্টোর</span>
           </button>
-          <input
-            ref={excelUploadRef}
-            type="file"
-            accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-            onChange={handleExcelFileSelected}
-            className="hidden"
-          />
           <input
             ref={restoreRef}
             type="file"
@@ -576,8 +824,9 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
             aria-label="শ্রেণি নির্বাচন"
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium"
           >
+            <option value={ALL_CLASSES_OPTION}>সকল শ্রেণি ({toBanglaDigit(students.length)})</option>
             {CLASS_LEVELS.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -596,6 +845,21 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
             <option value="ক শাখা">ক শাখা</option>
             <option value="খ শাখা">খ শাখা</option>
             <option value="গ শাখা">গ শাখা</option>
+          </select>
+
+          <select
+            value={selectedReligion}
+            onChange={(e) => setSelectedReligion(e.target.value)}
+            aria-label="ধর্ম নির্বাচন"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+          >
+            <option value="সকল ধর্ম">সকল ধর্ম</option>
+            {STUDENT_RELIGIONS.map((rel) => (
+              <option key={rel} value={rel}>
+                {rel}
+              </option>
+            ))}
+            <option value="অনুল্লিখিত">অনুল্লিখিত</option>
           </select>
 
           <select
@@ -622,16 +886,18 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
             />
           </div>
 
-          {selectedClass !== 'পঞ্চম শ্রেণি' && filtered.length > 0 && (
-            <button
-              type="button"
-              onClick={handlePromoteClass}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap"
-            >
-              <ArrowUpCircle className="h-4 w-4" />
-              <span>শ্রেণি আপডেট (প্রমোশন)</span>
-            </button>
-          )}
+          {selectedClass !== ALL_CLASSES_OPTION &&
+            selectedClass !== 'পঞ্চম শ্রেণি' &&
+            filtered.length > 0 && (
+              <button
+                type="button"
+                onClick={handlePromoteClass}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap"
+              >
+                <ArrowUpCircle className="h-4 w-4" />
+                <span>শ্রেণি আপডেট (প্রমোশন)</span>
+              </button>
+            )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
@@ -673,32 +939,68 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         </div>
       </div>
 
-      {/* View Switcher: Register vs Student ID Cards */}
+      {/* View Switcher: Register vs Paste Sheet vs ID Cards vs Admit Cards vs Seat Plan */}
       <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200 p-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setViewMode('register')}
-            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
               viewMode === 'register'
                 ? 'bg-[#0F2922] text-white'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             <ListChecks className="h-4 w-4" aria-hidden="true" />
-            <span>শিক্ষার্থী রেজিস্টার তালিকা ({toBanglaDigit(filtered.length)})</span>
+            <span>রেজিস্টার ({toBanglaDigit(filtered.length)})</span>
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('id_cards')}
-            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-              viewMode === 'id_cards'
+            onClick={() => setViewMode('admit_cards')}
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'admit_cards'
                 ? 'bg-[#0F2922] text-white'
                 : 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
             }`}
           >
+            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+            <span>প্রবেশপত্র (Admit)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('seat_plan')}
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'seat_plan'
+                ? 'bg-[#0F2922] text-white'
+                : 'bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100'
+            }`}
+          >
+            <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+            <span>সিট প্ল্যান (Seat Plan)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('id_cards')}
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'id_cards'
+                ? 'bg-[#0F2922] text-white'
+                : 'bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100'
+            }`}
+          >
             <CreditCard className="h-4 w-4" aria-hidden="true" />
-            <span>আইডি কার্ড তৈরি ও প্রিন্ট (A4)</span>
+            <span>আইডি কার্ড (A4)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('paste_sheet')}
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'paste_sheet'
+                ? 'bg-blue-700 text-white'
+                : 'bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100'
+            }`}
+          >
+            <Table2 className="h-4 w-4" aria-hidden="true" />
+            <span>Excel পেস্ট শিট</span>
           </button>
         </div>
         <span className="text-xs text-slate-500 px-2">
@@ -706,8 +1008,14 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         </span>
       </div>
 
-      {/* Printable Student Table OR Student ID Card Studio */}
-      {viewMode === 'id_cards' ? (
+      {/* Printable Views */}
+      {viewMode === 'paste_sheet' ? (
+        <StudentPasteSheet
+          defaultClass={selectedClass}
+          onImportStudents={handleImportFromPasteSheet}
+          onCloseToRegister={() => setViewMode('register')}
+        />
+      ) : viewMode === 'id_cards' ? (
         <StudentIdCardStudio
           students={students}
           filteredStudents={filtered}
@@ -721,6 +1029,47 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
           onPrint={handlePrintActive}
           onExportPdf={handleExportPdf}
           exportingPdf={exportingPdf}
+          onExportWord={handleExportWord}
+          exportingWord={exportingWord}
+        />
+      ) : viewMode === 'admit_cards' ? (
+        <StudentAdmitCardStudio
+          students={students}
+          filteredStudents={filtered}
+          selectedClass={selectedClass}
+          profile={profile}
+          sheetRef={admitCardSheetRef}
+          selectedIds={selectedIdCardIds}
+          onChangeSelectedIds={setSelectedIdCardIds}
+          onUpdateStudentPhoto={handleUpdateStudentPhoto}
+          seatMapByStudentId={generatedSeatPlan.seatMapByStudentId}
+          examTitle={examTitle}
+          onChangeExamTitle={setExamTitle}
+          onPrint={handlePrintActive}
+          onExportPdf={handleExportPdf}
+          exportingPdf={exportingPdf}
+          onExportWord={handleExportWord}
+          exportingWord={exportingWord}
+        />
+      ) : viewMode === 'seat_plan' ? (
+        <StudentSeatPlanStudio
+          students={students}
+          filteredStudents={filtered}
+          selectedClass={selectedClass}
+          profile={profile}
+          sheetRef={seatPlanSheetRef}
+          selectedIds={selectedIdCardIds}
+          onChangeSelectedIds={setSelectedIdCardIds}
+          config={seatPlanConfig}
+          onChangeConfig={setSeatPlanConfig}
+          seatPlan={generatedSeatPlan}
+          examTitle={examTitle}
+          onChangeExamTitle={setExamTitle}
+          onPrint={handlePrintActive}
+          onExportPdf={handleExportPdf}
+          exportingPdf={exportingPdf}
+          onExportWord={handleExportWord}
+          exportingWord={exportingWord}
         />
       ) : (
         <div
@@ -741,12 +1090,13 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm min-w-[920px]">
+              <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm min-w-[980px]">
                 <thead>
                   <tr className="bg-slate-100 text-slate-800 text-left">
                     <th className="border border-slate-300 p-2 text-center">রোল</th>
                     <th className="border border-slate-300 p-2">শিক্ষার্থীর নাম</th>
                     <th className="border border-slate-300 p-2">লিঙ্গ</th>
+                    <th className="border border-slate-300 p-2">ধর্ম</th>
                     <th className="border border-slate-300 p-2">পিতা ও মাতার নাম</th>
                     <th className="border border-slate-300 p-2">জন্ম তারিখ</th>
                     <th className="border border-slate-300 p-2">মোবাইল</th>
@@ -768,7 +1118,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                     return (
                       <tr key={s.id} className="hover:bg-slate-50">
                         <td className="border border-slate-300 p-2 text-center font-bold tabular-nums">
-                          {toBanglaDigit(s.roll)}
+                          {toBanglaDigit(s.roll || '-')}
                         </td>
                         <td className="border border-slate-300 p-2 font-semibold">
                           <div className="flex items-center gap-2">
@@ -779,22 +1129,33 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                                 className="h-7 w-6 rounded object-cover border border-slate-200 shrink-0"
                               />
                             )}
-                            <span>{s.name}</span>
+                            <div>
+                              <span>{s.name}</span>
+                              {selectedClass === ALL_CLASSES_OPTION && (
+                                <p className="text-[11px] font-normal text-emerald-700">
+                                  {s.classLevel}
+                                  {s.section && s.section !== 'প্রযোজ্য নয়' ? ` · ${s.section}` : ''}
+                                </p>
+                              )}
+                            </div>
                           </div>
                         </td>
-                        <td className="border border-slate-300 p-2">{s.gender}</td>
+                        <td className="border border-slate-300 p-2">{s.gender || 'ছাত্র'}</td>
+                        <td className="border border-slate-300 p-2 whitespace-nowrap">
+                          {s.religion || '—'}
+                        </td>
                         <td className="border border-slate-300 p-2 text-xs">
-                          পিতা: {s.fatherName}
+                          পিতা: {s.fatherName || '-'}
                           <br />
-                          মাতা: {s.motherName}
+                          মাতা: {s.motherName || '-'}
                         </td>
                         <td className="border border-slate-300 p-2 tabular-nums">
-                          {toBanglaDigit(s.dob)}
+                          {toBanglaDigit(s.dob || '-')}
                         </td>
                         <td className="border border-slate-300 p-2 font-mono text-xs">
-                          {s.guardianPhone}
+                          {s.guardianPhone || '-'}
                         </td>
-                        <td className="border border-slate-300 p-2">{s.village}</td>
+                        <td className="border border-slate-300 p-2">{s.village || '-'}</td>
                         <td className="border border-slate-300 p-2">
                           {flnSummary.hasData && flnMeta ? (
                             <div className="space-y-1">
@@ -860,6 +1221,15 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                             </button>
                             <button
                               type="button"
+                              onClick={() => openEditStudentModal(s)}
+                              title="শিক্ষার্থীর তথ্য ও ধর্ম সম্পাদনা করুন"
+                              aria-label="শিক্ষার্থীর তথ্য সম্পাদনা"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() =>
                                 setStudents((prev) => prev.filter((x) => x.id !== s.id))
                               }
@@ -880,7 +1250,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         </div>
       )}
 
-      {/* Add Student Modal */}
+      {/* Add / Edit Student Modal */}
       {showAddModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
@@ -889,10 +1259,15 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         >
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-              <h3 className="text-lg font-bold text-slate-900">নতুন শিক্ষার্থী ভর্তি</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                {editingStudentId ? 'শিক্ষার্থীর তথ্য সম্পাদনা' : 'নতুন শিক্ষার্থী ভর্তি'}
+              </h3>
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setShowAddModal(false);
+                  resetStudentModalForm();
+                }}
                 className="p-1 text-slate-400 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
@@ -971,7 +1346,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">লিঙ্গ</label>
                   <select
@@ -979,12 +1354,29 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                     onChange={(e) =>
                       setForm({ ...form, gender: e.target.value as 'ছাত্র' | 'ছাত্রী' })
                     }
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
                     <option value="ছাত্র">ছাত্র</option>
                     <option value="ছাত্রী">ছাত্রী</option>
                   </select>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">ধর্ম</label>
+                  <select
+                    value={form.religion || ''}
+                    onChange={(e) => setForm({ ...form, religion: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  >
+                    <option value="">নির্বাচন করুন</option>
+                    {STUDENT_RELIGIONS.map((rel) => (
+                      <option key={rel} value={rel}>
+                        {rel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">জন্ম তারিখ</label>
                   <input
@@ -992,7 +1384,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                     placeholder="১২/০৫/২০১৭"
                     value={form.dob}
                     onChange={(e) => setForm({ ...form, dob: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1001,7 +1393,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                     type="tel"
                     value={form.guardianPhone}
                     onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -1031,21 +1423,23 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                   </select>
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  প্রাথমিক FLN অবস্থা ({FLN_MONTHS[selectedFlnMonth]?.name}) — ঐচ্ছিক
-                </label>
-                <select
-                  value={initialFlnLevel}
-                  onChange={(e) => setInitialFlnLevel(e.target.value as '' | FlnLevel)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                >
-                  <option value="">পরে মূল্যায়ন করবো</option>
-                  <option value="mastered">● অর্জিত (দক্ষ)</option>
-                  <option value="developing">◐ অগ্রসরমান (মধ্যম)</option>
-                  <option value="remedial">▲ সহায়তা প্রয়োজন</option>
-                </select>
-              </div>
+              {!editingStudentId && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    প্রাথমিক FLN অবস্থা ({FLN_MONTHS[selectedFlnMonth]?.name}) — ঐচ্ছিক
+                  </label>
+                  <select
+                    value={initialFlnLevel}
+                    onChange={(e) => setInitialFlnLevel(e.target.value as '' | FlnLevel)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  >
+                    <option value="">পরে মূল্যায়ন করবো</option>
+                    <option value="mastered">● অর্জিত (দক্ষ)</option>
+                    <option value="developing">◐ অগ্রসরমান (মধ্যম)</option>
+                    <option value="remedial">▲ সহায়তা প্রয়োজন</option>
+                  </select>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                 <span className="text-xs font-semibold text-slate-600">
                   আইডি কার্ডের ছবি (ঐচ্ছিক):
@@ -1064,7 +1458,10 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => {
+                    setShowAddModal(false);
+                    resetStudentModalForm();
+                  }}
                   className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600"
                 >
                   বাতিল
@@ -1073,7 +1470,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                   type="submit"
                   className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
                 >
-                  সংরক্ষণ করুন
+                  {editingStudentId ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>
@@ -1118,6 +1515,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                     <th className="border-b border-slate-200 px-3 py-2">নাম</th>
                     <th className="border-b border-slate-200 px-3 py-2">শ্রেণি ও শাখা</th>
                     <th className="border-b border-slate-200 px-3 py-2">লিঙ্গ</th>
+                    <th className="border-b border-slate-200 px-3 py-2">ধর্ম</th>
                     <th className="border-b border-slate-200 px-3 py-2">মোবাইল</th>
                   </tr>
                 </thead>
@@ -1132,6 +1530,7 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
                         {row.classLevel} ({row.section})
                       </td>
                       <td className="px-3 py-2 text-slate-600">{row.gender}</td>
+                      <td className="px-3 py-2 text-slate-600">{row.religion || '—'}</td>
                       <td className="px-3 py-2 font-mono text-slate-600">{row.guardianPhone}</td>
                     </tr>
                   ))}

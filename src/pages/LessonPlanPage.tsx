@@ -20,10 +20,14 @@ import {
   BookMarked,
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
 } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { OfficialA4Letterhead } from '../components/OfficialEmblems';
 import { TeacherGuideModal } from '../components/TeacherGuideModal';
+import { TextbookAndGuidePanel } from '../components/TextbookAndGuidePanel';
+import { BanglaCalendarPicker } from '../components/BanglaCalendarPicker';
+import { BookChapterItem, ChapterOrganizedBook } from '../data/bookChapters';
 import { CLASS_LEVELS, INITIAL_LESSON_PLANS, SUBJECTS_BY_CLASS } from '../data/curriculum';
 import {
   ANNUAL_PLAN_CLASSES,
@@ -38,7 +42,17 @@ import {
   MIN_PLAN_YEAR,
   TermKey,
 } from '../data/dateWiseAnnualPlans2026';
+import { useLessonPlanBank } from '../hooks/useLessonPlanBank';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useQuestionBank } from '../hooks/useQuestionBank';
+import { BUILT_IN_LESSON_PLAN_MAP } from '../utils/lessonPlanDelta';
+import { buildLessonPlanCompanion } from '../utils/lessonPlanCompanion';
+import { findBookEntryForClassSubject } from '../data/bookChapters';
+import {
+  getImportedPdfBook,
+  ImportedPdfBookRecord,
+  NCTB_PDF_BOOKS_UPDATED_EVENT,
+} from '../utils/textbookPdfStore';
 import { LessonPlanItem, RouteKey, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
 import {
@@ -56,16 +70,20 @@ import {
 } from '../utils/teacherGuideLookup';
 import { exportElementToA4Pdf } from '../utils/pdfExport';
 import { triggerSmartPrint } from '../utils/printHelper';
+import { smartExportWord } from '../utils/wordExport';
+
+export type LessonPlanViewMode = 'daily' | 'datewise' | 'textbooks' | 'teacher_guides';
 
 interface LessonPlanPageProps {
   profile: TeacherProfile;
   onNavigate: (route: RouteKey) => void;
   printReady?: boolean;
   onTogglePrintReady?: () => void;
+  initialViewMode?: LessonPlanViewMode;
 }
 
 type TermOption = TermKey;
-type ViewMode = 'datewise' | 'daily';
+type ViewMode = LessonPlanViewMode;
 
 interface DateRowOverride {
   sessionLabel?: string;
@@ -96,6 +114,45 @@ const TERM_TO_PART: Record<TermOption, 'পার্ট ১' | 'পার্ট 
   '২য় প্রান্তিক': 'পার্ট ২',
   '৩য় প্রান্তিক': 'পার্ট ৩',
 };
+
+interface PlanDateInfo {
+  dateBn: string;
+  isoKey: string;
+  weekdayBn: string;
+  label: string;
+}
+
+const BN_TO_EN_DIGITS: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+function bnDigitsToAscii(str: string): string {
+  return str.replace(/[০-৯]/g, (d) => BN_TO_EN_DIGITS[d] ?? d);
+}
+
+function extractPlanDateInfo(plan: LessonPlanItem): PlanDateInfo | null {
+  const match = plan.chapter.match(
+    /([০-৯0-9]{2})\/([০-৯0-9]{2})\/([০-৯0-9]{4})(?:,\s*([^·)\n]+))?/
+  );
+  if (!match) return null;
+  const dd = match[1];
+  const mm = match[2];
+  const yyyy = match[3];
+  const weekdayBn = (match[4] || '').trim();
+  const dateBn = `${toBanglaDigit(dd)}/${toBanglaDigit(mm)}/${toBanglaDigit(yyyy)}`;
+  const isoKey = `${bnDigitsToAscii(yyyy)}-${bnDigitsToAscii(mm)}-${bnDigitsToAscii(dd)}`;
+  const label = weekdayBn ? `${dateBn} (${weekdayBn})` : dateBn;
+  return { dateBn, isoKey, weekdayBn, label };
+}
 
 const createEmptyForm = (classLevel = 'প্রথম শ্রেণি'): PlanFormState => ({
   classLevel,
@@ -132,9 +189,17 @@ export default function LessonPlanPage({
   onNavigate,
   printReady = false,
   onTogglePrintReady,
+  initialViewMode,
 }: LessonPlanPageProps) {
-  // Primary mode: Date-wise Annual Plan vs Daily Lesson Plan Studio
-  const [viewMode, setViewMode] = useState<ViewMode>('datewise');
+  // Primary mode: Daily Lesson Plan, Date-wise Annual Plan, Textbooks, Teacher's Guide
+  const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode || 'daily');
+  const [libraryClassFilter, setLibraryClassFilter] = useState<string>('সকল শ্রেণি');
+
+  useEffect(() => {
+    if (initialViewMode) {
+      setViewMode(initialViewMode);
+    }
+  }, [initialViewMode]);
 
   // ==================== Date-Wise Annual Plan State ====================
   const currentCalendarYear = useMemo(() => clampPlanYear(new Date().getFullYear()), []);
@@ -210,16 +275,22 @@ export default function LessonPlanPage({
   }, [setDwYear]);
 
   // ==================== Daily Lesson Plan State ====================
-  const [plans, setPlans] = useLocalStorage<LessonPlanItem[]>(
-    'custom_lesson_plans_v1',
-    INITIAL_LESSON_PLANS
-  );
+  const [plans, setPlans] = useLessonPlanBank();
+  const [questionBank] = useQuestionBank();
 
+  const [selectedDate, setSelectedDate] = useState<string>('সকল তারিখ');
   const [selectedClass, setSelectedClass] = useState<string>('সকল শ্রেণি');
   const [selectedSubject, setSelectedSubject] = useState<string>('সকল বিষয়');
   const [selectedTerm, setSelectedTerm] = useState<string>('সকল প্রান্তিক');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activePlanId, setActivePlanId] = useState<string>(plans[0]?.id || '');
+  const [selectedTextbookUnitId, setSelectedTextbookUnitId] = useState<string | null>(null);
+  const [visibleDailyCount, setVisibleDailyCount] = useState<number>(40);
+
+  // Reset pagination whenever filters change
+  useEffect(() => {
+    setVisibleDailyCount(40);
+  }, [selectedDate, selectedClass, selectedSubject, selectedTerm, searchQuery]);
 
   // Modal state for Create & Edit Daily Plan
   const [editorMode, setEditorMode] = useState<'create' | 'edit' | null>(null);
@@ -229,45 +300,12 @@ export default function LessonPlanPage({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
   const [pdfError, setPdfError] = useState('');
 
   const annualSheetRef = useRef<HTMLDivElement>(null);
   const dailySheetRef = useRef<HTMLDivElement>(null);
-
-  // One-time safe seed merge for daily plans
-  useEffect(() => {
-    try {
-      const seededFlag = localStorage.getItem('annual_lp_seeded_v3');
-      if (seededFlag === '1') return;
-
-      setPlans((prev) => {
-        const existingMap = new Map(prev.map((p) => [p.id, p]));
-        const merged: LessonPlanItem[] = [];
-        const seedIds = new Set(INITIAL_LESSON_PLANS.map((p) => p.id));
-        prev.forEach((p) => {
-          if (!seedIds.has(p.id)) merged.push(p);
-        });
-        INITIAL_LESSON_PLANS.forEach((annualPlan) => {
-          const existing = existingMap.get(annualPlan.id);
-          if (existing) {
-            merged.push({
-              ...annualPlan,
-              ...existing,
-              term: existing.term || annualPlan.term,
-              partLabel: existing.partLabel || annualPlan.partLabel,
-            });
-          } else {
-            merged.push(annualPlan);
-          }
-        });
-        return merged;
-      });
-
-      localStorage.setItem('annual_lp_seeded_v3', '1');
-    } catch {
-      // Ignore storage edge cases
-    }
-  }, [setPlans]);
+  const librarySheetRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => {
     setStatusMessage(msg);
@@ -370,19 +408,66 @@ export default function LessonPlanPage({
     return counts;
   }, [plans]);
 
+  // Pre-parse scheduled dates per plan ID (O(n) fast memo)
+  const planDateMap = useMemo(() => {
+    const map = new Map<string, PlanDateInfo | null>();
+    for (const p of plans) {
+      map.set(p.id, extractPlanDateInfo(p));
+    }
+    return map;
+  }, [plans]);
+
   const availableSubjects = useMemo(() => {
     const set = new Set<string>();
-    if (selectedClass === 'সকল শ্রেণি') {
+    if (selectedClass === 'সকল শ্রেণি' && selectedDate === 'সকল তারিখ') {
       Object.values(SUBJECTS_BY_CLASS).forEach((list) => list.forEach((s) => set.add(s)));
       plans.forEach((p) => set.add(p.subject));
     } else {
-      (SUBJECTS_BY_CLASS[selectedClass] || []).forEach((s) => set.add(s));
-      plans
-        .filter((p) => p.classLevel === selectedClass)
-        .forEach((p) => set.add(p.subject));
+      if (selectedClass !== 'সকল শ্রেণি' && selectedDate === 'সকল তারিখ') {
+        (SUBJECTS_BY_CLASS[selectedClass] || []).forEach((s) => set.add(s));
+      }
+      plans.forEach((p) => {
+        if (selectedClass !== 'সকল শ্রেণি' && p.classLevel !== selectedClass) return;
+        if (selectedDate !== 'সকল তারিখ') {
+          const info = planDateMap.get(p.id);
+          if (!info || info.isoKey !== selectedDate) return;
+        }
+        set.add(p.subject);
+      });
     }
     return ['সকল বিষয়', ...Array.from(set)];
-  }, [selectedClass, plans]);
+  }, [selectedClass, selectedDate, plans, planDateMap]);
+
+  const availableDates = useMemo(() => {
+    const dateMap = new Map<string, PlanDateInfo>();
+    for (const p of plans) {
+      if (selectedClass !== 'সকল শ্রেণি' && p.classLevel !== selectedClass) continue;
+      if (selectedSubject !== 'সকল বিষয়' && p.subject !== selectedSubject) continue;
+      if (selectedTerm !== 'সকল প্রান্তিক' && p.term !== selectedTerm) continue;
+      const info = planDateMap.get(p.id);
+      if (info && !dateMap.has(info.isoKey)) {
+        dateMap.set(info.isoKey, info);
+      }
+    }
+    // Keep currently selected date visible if user switched class/subject after picking date
+    if (selectedDate !== 'সকল তারিখ' && !dateMap.has(selectedDate)) {
+      for (const p of plans) {
+        const info = planDateMap.get(p.id);
+        if (info && info.isoKey === selectedDate) {
+          dateMap.set(info.isoKey, info);
+          break;
+        }
+      }
+    }
+    return Array.from(dateMap.values()).sort((a, b) => a.isoKey.localeCompare(b.isoKey));
+  }, [plans, planDateMap, selectedClass, selectedSubject, selectedTerm, selectedDate]);
+
+  // Keep selectedSubject consistent when class or date narrows subjects
+  useEffect(() => {
+    if (selectedSubject !== 'সকল বিষয়' && !availableSubjects.includes(selectedSubject)) {
+      setSelectedSubject('সকল বিষয়');
+    }
+  }, [availableSubjects, selectedSubject]);
 
   const filteredPlans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -391,6 +476,10 @@ export default function LessonPlanPage({
       const matchSub = selectedSubject === 'সকল বিষয়' || p.subject === selectedSubject;
       const matchTerm = selectedTerm === 'সকল প্রান্তিক' || p.term === selectedTerm;
       if (!matchClass || !matchSub || !matchTerm) return false;
+      if (selectedDate !== 'সকল তারিখ') {
+        const info = planDateMap.get(p.id);
+        if (!info || info.isoKey !== selectedDate) return false;
+      }
       if (!q) return true;
       const hay = [
         p.classLevel,
@@ -404,16 +493,21 @@ export default function LessonPlanPage({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [plans, selectedClass, selectedSubject, selectedTerm, searchQuery]);
+  }, [plans, planDateMap, selectedDate, selectedClass, selectedSubject, selectedTerm, searchQuery]);
 
   const activePlan = useMemo(() => {
     const found = filteredPlans.find((p) => p.id === activePlanId);
     return found || filteredPlans[0] || null;
   }, [filteredPlans, activePlanId]);
 
+  const activePlanDateInfo = useMemo(() => {
+    if (!activePlan) return null;
+    return planDateMap.get(activePlan.id) || extractPlanDateInfo(activePlan);
+  }, [activePlan, planDateMap]);
+
   const defaultPlanMatch = useMemo(() => {
     if (!activePlan) return undefined;
-    return INITIAL_LESSON_PLANS.find((p) => p.id === activePlan.id);
+    return BUILT_IN_LESSON_PLAN_MAP.get(activePlan.id);
   }, [activePlan]);
 
   const activePlanTeacherGuide = useMemo(() => {
@@ -427,6 +521,69 @@ export default function LessonPlanPage({
       durationMinutes: activePlan.duration.includes('৩০') ? 30 : 40,
     });
   }, [activePlan]);
+
+  const activePlanIdEffective = activePlan?.id || '';
+  useEffect(() => {
+    setSelectedTextbookUnitId(null);
+  }, [activePlanIdEffective]);
+
+  const activePlanCompanion = useMemo(() => {
+    if (!activePlan) return null;
+    return buildLessonPlanCompanion(activePlan, questionBank, selectedTextbookUnitId);
+  }, [activePlan, questionBank, selectedTextbookUnitId]);
+
+  const [activeImportedBook, setActiveImportedBook] =
+    useState<ImportedPdfBookRecord | null>(null);
+
+  useEffect(() => {
+    if (!activePlan) {
+      setActiveImportedBook(null);
+      return;
+    }
+    const bookEntry = findBookEntryForClassSubject(
+      activePlan.classLevel,
+      activePlan.subject
+    );
+    if (!bookEntry) {
+      setActiveImportedBook(null);
+      return;
+    }
+    let alive = true;
+    const loadBook = () => {
+      getImportedPdfBook(bookEntry.id).then((rec) => {
+        if (alive) setActiveImportedBook(rec);
+      });
+    };
+    loadBook();
+    window.addEventListener(NCTB_PDF_BOOKS_UPDATED_EVENT, loadBook);
+    return () => {
+      alive = false;
+      window.removeEventListener(NCTB_PDF_BOOKS_UPDATED_EVENT, loadBook);
+    };
+  }, [activePlan?.classLevel, activePlan?.subject]);
+
+  const matchedImportedPdfSnippet = useMemo(() => {
+    if (!activePlan || !activeImportedBook) return null;
+    const rawPageStr =
+      activePlanCompanion?.readingPassage.pageRange || activePlan.chapter || '';
+    const enDigits = bnDigitsToAscii(rawPageStr);
+    const nums = enDigits.match(/\d+/g)?.map(Number).filter((n) => n > 0 && n < 500) || [];
+    const targetPage = nums[0] || 1;
+    const found =
+      activeImportedBook.pages.find((p) => p.bookPage === targetPage) ||
+      activeImportedBook.pages[
+        Math.min(
+          activeImportedBook.pages.length - 1,
+          Math.max(0, targetPage - 1 + activeImportedBook.bookPageStartOffset)
+        )
+      ];
+    if (!found || !found.text.trim()) return null;
+    return {
+      bookPage: found.bookPage > 0 ? found.bookPage : targetPage,
+      pdfPage: found.pdfPage,
+      text: found.text,
+    };
+  }, [activePlan, activePlanCompanion, activeImportedBook]);
 
   // Open a date row as a full Daily Lesson Plan (saving/updating seamlessly so it can be edited & printed)
   const handleOpenDailyFromDateRow = (row: DateWisePlanRow) => {
@@ -443,6 +600,7 @@ export default function LessonPlanPage({
       }
       return [generated, ...prev];
     });
+    setSelectedDate('সকল তারিখ');
     setSelectedClass(dwClass);
     setSelectedSubject('সকল বিষয়');
     setSelectedTerm('সকল প্রান্তিক');
@@ -494,43 +652,124 @@ export default function LessonPlanPage({
     showToast('তারিখটির পাঠ মূল কাঠামোতে ফিরিয়ে আনা হয়েছে।');
   };
 
-  // Print & PDF Handlers (context-aware for active viewMode)
-  const handleActivePrint = () => {
+  const handleCreateDailyFromChapter = (
+    book: ChapterOrganizedBook,
+    chapter: BookChapterItem
+  ) => {
+    const newId = `lp-ch-${book.entry.id}-${chapter.chapterNumber}`;
+    const resolvedTerm: TermOption =
+      chapter.termLabel === '২য় প্রান্তিক' || chapter.termLabel === '৩য় প্রান্তিক'
+        ? chapter.termLabel
+        : '১ম প্রান্তিক';
+    const generated: LessonPlanItem = {
+      id: newId,
+      classLevel: book.entry.classLevel,
+      subject: book.entry.subject,
+      term: resolvedTerm,
+      partLabel: TERM_TO_PART[resolvedTerm],
+      chapter: `অধ্যায় ${toBanglaDigit(chapter.chapterNumber)}: ${chapter.title}`,
+      lessonTitle: chapter.title,
+      duration: chapter.duration || (book.entry.classLevel === 'প্রাক-প্রাথমিক' ? '৩০ মিনিট' : '৪০ মিনিট'),
+      learningOutcomes:
+        chapter.learningOutcomes.length > 0
+          ? chapter.learningOutcomes
+          : [chapter.bookSummary],
+      materials:
+        chapter.teachingMaterials.length > 0
+          ? chapter.teachingMaterials
+          : ['NCTB মূল পাঠ্যবই, শিক্ষক সহায়িকা, চক, ডাস্টার ও ছবি কার্ড'],
+      warmUp: chapter.warmUp,
+      presentation:
+        chapter.teacherGuideSteps.length > 0
+          ? chapter.teacherGuideSteps
+          : [chapter.bookSummary],
+      evaluation:
+        chapter.evaluationPoints.length > 0
+          ? chapter.evaluationPoints
+          : ['মৌখিক ও লিখিত অনুশীলনের মাধ্যমে শিখনফল যাচাই।'],
+      homework: chapter.homework,
+    };
+
+    setPlans((prev) => {
+      const exists = prev.some((p) => p.id === generated.id);
+      if (exists) {
+        return prev.map((p) => (p.id === generated.id ? { ...generated, ...p } : p));
+      }
+      return [generated, ...prev];
+    });
+    setSelectedDate('সকল তারিখ');
+    setSelectedClass(book.entry.classLevel);
+    setSelectedSubject('সকল বিষয়');
+    setSelectedTerm('সকল প্রান্তিক');
+    setSearchQuery('');
+    setActivePlanId(generated.id);
+    setViewMode('daily');
+    showToast(
+      `${book.entry.classLevel} · ${book.entry.subject} (${chapter.title})-এর দৈনিক পাঠ পরিকল্পনা তৈরি হয়েছে।`
+    );
+  };
+
+  // Print, PDF & Word Handlers (context-aware for active viewMode)
+  const getActiveSheetTarget = (): { element: HTMLElement | null; filename: string } => {
     if (viewMode === 'datewise') {
-      triggerSmartPrint({
+      return {
         element: annualSheetRef.current,
         filename: `annual-plan-${dwYear}-${dwClass}-${dwSubject}`.replace(/\s+/g, '-'),
-      });
-    } else {
-      triggerSmartPrint({
-        element: dailySheetRef.current,
-        filename: activePlan
-          ? `lesson-plan-${activePlan.classLevel}-${activePlan.subject}`.replace(/\s+/g, '-')
-          : 'lesson-plan',
-      });
+      };
     }
+    if (viewMode === 'textbooks' || viewMode === 'teacher_guides') {
+      return {
+        element: librarySheetRef.current,
+        filename: `nctb-${viewMode}-${libraryClassFilter}`.replace(/\s+/g, '-'),
+      };
+    }
+    const dateSuffix = activePlanDateInfo ? `-${activePlanDateInfo.isoKey}` : '';
+    return {
+      element: dailySheetRef.current,
+      filename: activePlan
+        ? `lesson-plan-${activePlan.classLevel}-${activePlan.subject}${dateSuffix}`.replace(/\s+/g, '-')
+        : 'lesson-plan',
+    };
+  };
+
+  const handleActivePrint = () => {
+    const { element, filename } = getActiveSheetTarget();
+    triggerSmartPrint({ element, filename });
   };
 
   const handleExportPdf = async () => {
     if (exportingPdf) return;
-    const targetEl = viewMode === 'datewise' ? annualSheetRef.current : dailySheetRef.current;
-    if (!targetEl) return;
+    const { element, filename } = getActiveSheetTarget();
+    if (!element) return;
     if (viewMode === 'daily' && !activePlan) return;
 
     setExportingPdf(true);
     setPdfError('');
     try {
-      const safeTitle =
-        viewMode === 'datewise'
-          ? `annual-plan-${dwYear}-${dwClass}-${dwSubject}`.replace(/\s+/g, '-')
-          : `lesson-plan-${activePlan!.classLevel}-${activePlan!.subject}`.replace(/\s+/g, '-');
-      await exportElementToA4Pdf(targetEl, safeTitle);
+      await exportElementToA4Pdf(element, filename);
     } catch {
       setPdfError(
         'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন অথবা প্রিন্ট অপশন ব্যবহার করুন।'
       );
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleExportWord = async () => {
+    if (exportingWord) return;
+    const { element, filename } = getActiveSheetTarget();
+    if (!element) return;
+    if (viewMode === 'daily' && !activePlan) return;
+
+    setExportingWord(true);
+    setPdfError('');
+    try {
+      await smartExportWord({ element, filename, preserveColors: true });
+    } catch {
+      setPdfError('Word (.docx) তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+    } finally {
+      setExportingWord(false);
     }
   };
 
@@ -569,7 +808,7 @@ export default function LessonPlanPage({
   };
 
   const handleResetSinglePlan = (planId: string) => {
-    const original = INITIAL_LESSON_PLANS.find((p) => p.id === planId);
+    const original = BUILT_IN_LESSON_PLAN_MAP.get(planId);
     if (!original) return;
     setPlans((prev) => prev.map((p) => (p.id === planId ? original : p)));
     showToast('পাঠ পরিকল্পনাটি মূল বার্ষিক কাঠামোতে ফিরিয়ে আনা হয়েছে।');
@@ -642,6 +881,7 @@ export default function LessonPlanPage({
     } else {
       setPlans((prev) => [payload, ...prev]);
       setActivePlanId(payload.id);
+      setSelectedDate('সকল তারিখ');
       setSelectedClass(payload.classLevel);
       setSelectedSubject('সকল বিষয়');
       setSelectedTerm('সকল প্রান্তিক');
@@ -667,18 +907,23 @@ export default function LessonPlanPage({
       ? `জানুয়ারি – ডিসেম্বর ${dwYearBn} (পূর্ণাঙ্গ বার্ষিক ছক)`
       : `${monthsListForYear[dwMonth]?.name || ''} ${dwYearBn}`;
 
+  const canExportSheet = viewMode !== 'daily' || Boolean(activePlan);
+
   return (
     <PageShell
-      title={`বার্ষিক ও তারিখ অনুযায়ী পাঠ পরিকল্পনা (${dwYearBn})`}
-      subtitle={`জাতীয় প্রাথমিক শিক্ষা একাডেমি (নেপ) কাঠামো অনুযায়ী ${dwYearBn} শিক্ষাবর্ষের শ্রেণি ও বিষয়ভিত্তিক তারিখ অনুযায়ী পাঠ বিভাজন এবং দৈনিক পাঠ পরিকল্পনা`}
+      title={`দৈনিক পাঠ পরিকল্পনা (${dwYearBn})`}
+      subtitle={`দৈনিক পাঠ পরিকল্পনা, নেপ (NAPE) তারিখ অনুযায়ী বার্ষিক পাঠ বিভাজন, NCTB মূল পাঠ্যপুস্তক ও শিক্ষক সহায়িকা (TG) একীভূত কর্মক্ষেত্র`}
       onNavigate={onNavigate}
       onPrint={handleActivePrint}
       printLabel="প্রিন্ট করুন"
       printReady={printReady}
-      onTogglePrintReady={onTogglePrintReady}
-      onExportPdf={viewMode === 'datewise' || activePlan ? handleExportPdf : undefined}
+      onTogglePrintReady={viewMode === 'daily' || viewMode === 'datewise' ? onTogglePrintReady : undefined}
+      onExportPdf={canExportSheet ? handleExportPdf : undefined}
       exportingPdf={exportingPdf}
       pdfLabel="PDF সংরক্ষণ"
+      onExportWord={canExportSheet ? handleExportWord : undefined}
+      exportingWord={exportingWord}
+      wordLabel="Word (.docx)"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {viewMode === 'daily' && (
@@ -722,40 +967,76 @@ export default function LessonPlanPage({
         </div>
       )}
 
-      {/* Primary View Mode Switcher */}
+      {/* Primary Unified Workspace Switcher (পাঠ পরিকল্পনা + তারিখভিত্তিক বার্ষিক + পাঠ্যপুস্তক + শিক্ষক সহায়িকা) */}
       {!printReady && (
         <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200 p-2.5">
           <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
             <button
               type="button"
-              onClick={() => setViewMode('datewise')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-                viewMode === 'datewise'
-                  ? 'bg-white text-emerald-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
-              <span>তারিখ অনুযায়ী বার্ষিক পাঠ পরিকল্পনা ({dwYearBn})</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setViewMode('daily')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                 viewMode === 'daily'
-                  ? 'bg-white text-blue-700 shadow-xs'
+                  ? 'bg-white text-emerald-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>দৈনিক পাঠ পরিকল্পনা ({toBanglaDigit(plans.length)}টি)</span>
+              <span>দৈনিক পাঠ পরিকল্পনা ({toBanglaDigit(plans.length)})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('datewise')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                viewMode === 'datewise'
+                  ? 'bg-white text-emerald-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              <span>বার্ষিক ও তারিখ ছক ({dwYearBn})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('textbooks')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                viewMode === 'textbooks'
+                  ? 'bg-white text-emerald-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BookMarked className="h-4 w-4" aria-hidden="true" />
+              <span>পাঠ্যপুস্তক (মূল বই)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('teacher_guides')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                viewMode === 'teacher_guides'
+                  ? 'bg-white text-emerald-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              <span>শিক্ষক সহায়িকা (TG) ও পাঠটীকা</span>
             </button>
           </div>
 
           <div className="text-xs text-slate-600 font-medium px-2 tabular-nums">
-            {dwYearBn} শিক্ষাবর্ষ · মোট কর্মদিবস {toBanglaDigit(dateWiseData.totalWorkingDays)} দিন · ১ম–৩য় প্রান্তিক সূচি সমন্বিত
+            {dwYearBn} শিক্ষাবর্ষ · কর্মদিবস {toBanglaDigit(dateWiseData.totalWorkingDays)} দিন
           </div>
         </div>
+      )}
+
+      {/* ==================== MODE 3 & 4: TEXTBOOKS & TEACHER'S GUIDES ==================== */}
+      {(viewMode === 'textbooks' || viewMode === 'teacher_guides') && (
+        <TextbookAndGuidePanel
+          mode={viewMode}
+          sheetRef={librarySheetRef}
+          selectedClass={libraryClassFilter}
+          onChangeSelectedClass={setLibraryClassFilter}
+          onNavigate={onNavigate}
+          onCreateDailyPlanFromChapter={handleCreateDailyFromChapter}
+        />
       )}
 
       {/* ==================== MODE 1: DATE-WISE ANNUAL PLAN ==================== */}
@@ -1351,55 +1632,141 @@ export default function LessonPlanPage({
                 })}
               </div>
 
-              {/* Subject, Term & Search Filter Bar */}
-              <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    বিষয় নির্বাচন
-                  </label>
-                  <select
-                    value={selectedSubject}
-                    onChange={(e) => setSelectedSubject(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-blue-600 focus:outline-none"
-                  >
-                    {availableSubjects.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
+              {/* Date, Class, Subject & Term Dropdown Filter Bar */}
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label
+                      htmlFor="daily-lp-date-select"
+                      className="block text-xs font-bold text-slate-700 mb-1"
+                    >
+                      ১. তারিখ বাছাই (ক্যালেন্ডার)
+                    </label>
+                    <BanglaCalendarPicker
+                      id="daily-lp-date-select"
+                      selectedDate={selectedDate}
+                      onSelectDate={setSelectedDate}
+                      availableDates={availableDates}
+                      todayIso={todayRealIso}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="daily-lp-class-select"
+                      className="block text-xs font-bold text-slate-700 mb-1"
+                    >
+                      ২. শ্রেণি বাছাই (ড্রপডাউন)
+                    </label>
+                    <select
+                      id="daily-lp-class-select"
+                      value={selectedClass}
+                      onChange={(e) => {
+                        setSelectedClass(e.target.value);
+                        setSelectedSubject('সকল বিষয়');
+                      }}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                    >
+                      <option value="সকল শ্রেণি">
+                        সকল শ্রেণি ({toBanglaDigit(classCounts['সকল শ্রেণি'] || 0)})
                       </option>
-                    ))}
-                  </select>
+                      {CLASS_LEVELS.map((cls) => (
+                        <option key={cls} value={cls}>
+                          {cls} ({toBanglaDigit(classCounts[cls] || 0)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="daily-lp-subject-select"
+                      className="block text-xs font-bold text-slate-700 mb-1"
+                    >
+                      ৩. বিষয় বাছাই (ড্রপডাউন)
+                    </label>
+                    <select
+                      id="daily-lp-subject-select"
+                      value={selectedSubject}
+                      onChange={(e) => setSelectedSubject(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                    >
+                      {availableSubjects.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="daily-lp-term-select"
+                      className="block text-xs font-bold text-slate-700 mb-1"
+                    >
+                      ৪. প্রান্তিক / পার্ট
+                    </label>
+                    <select
+                      id="daily-lp-term-select"
+                      value={selectedTerm}
+                      onChange={(e) => setSelectedTerm(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                    >
+                      <option value="সকল প্রান্তিক">সকল প্রান্তিক (বার্ষিক)</option>
+                      <option value="১ম প্রান্তিক">১ম প্রান্তিক (জানুয়ারি–মে)</option>
+                      <option value="২য় প্রান্তিক">২য় প্রান্তিক (মে–আগস্ট)</option>
+                      <option value="৩য় প্রান্তিক">৩য় প্রান্তিক (আগস্ট–ডিসেম্বর)</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    প্রান্তিক / পার্ট (বার্ষিক ছক)
-                  </label>
-                  <select
-                    value={selectedTerm}
-                    onChange={(e) => setSelectedTerm(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-blue-600 focus:outline-none"
-                  >
-                    <option value="সকল প্রান্তিক">সকল প্রান্তিক (বার্ষিক পূর্ণাঙ্গ)</option>
-                    <option value="১ম প্রান্তিক">১ম প্রান্তিক (জানুয়ারি–মে)</option>
-                    <option value="২য় প্রান্তিক">২য় প্রান্তিক (মে–আগস্ট)</option>
-                    <option value="৩য় প্রান্তিক">৩য় প্রান্তিক (আগস্ট–ডিসেম্বর)</option>
-                  </select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    পাঠ, অধ্যায় বা শিখনফল খুঁজুন ({toBanglaDigit(filteredPlans.length)}টি পাওয়া গেছে)
-                  </label>
-                  <div className="relative">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1 border-t border-slate-100">
+                  <div className="relative flex-1 min-w-[220px]">
                     <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="যেমন: স্বরবর্ণ, ভগ্নাংশ, মুক্তিযুদ্ধ, Food Pyramid..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm text-slate-800 focus:border-blue-600 focus:outline-none"
+                      placeholder="পাঠ, অধ্যায়, সেশন বা শিখনফল খুঁজুন (যেমন: স্বরবর্ণ, ভগ্নাংশ, সেশন-৫)..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none"
                     />
                   </div>
+                  {availableDates.some((d) => d.isoKey === todayRealIso) && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(todayRealIso)}
+                      className={`rounded-xl px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        selectedDate === todayRealIso
+                          ? 'bg-[#102A23] text-white'
+                          : 'border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                      }`}
+                    >
+                      আজকের তারিখ
+                    </button>
+                  )}
+                  {(selectedDate !== 'সকল তারিখ' ||
+                    selectedClass !== 'সকল শ্রেণি' ||
+                    selectedSubject !== 'সকল বিষয়' ||
+                    selectedTerm !== 'সকল প্রান্তিক' ||
+                    searchQuery.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedDate('সকল তারিখ');
+                        setSelectedClass('সকল শ্রেণি');
+                        setSelectedSubject('সকল বিষয়');
+                        setSelectedTerm('সকল প্রান্তিক');
+                        setSearchQuery('');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>সব রিসেট</span>
+                    </button>
+                  )}
+                  <span className="text-xs font-semibold text-slate-600 tabular-nums ml-auto">
+                    পাওয়া গেছে: {toBanglaDigit(filteredPlans.length)}টি পাঠ পরিকল্পনা
+                  </span>
                 </div>
               </div>
             </div>
@@ -1417,11 +1784,12 @@ export default function LessonPlanPage({
                 {filteredPlans.length === 0 ? (
                   <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center space-y-3">
                     <p className="text-sm text-slate-500">
-                      নির্বাচিত ফিল্টারে কোনো পাঠ পরিকল্পনা পাওয়া যায়নি।
+                      নির্বাচিত তারিখ, শ্রেণি বা বিষয়ে কোনো পাঠ পরিকল্পনা পাওয়া যায়নি।
                     </p>
                     <button
                       type="button"
                       onClick={() => {
+                        setSelectedDate('সকল তারিখ');
                         setSelectedClass('সকল শ্রেণি');
                         setSelectedSubject('সকল বিষয়');
                         setSelectedTerm('সকল প্রান্তিক');
@@ -1433,66 +1801,79 @@ export default function LessonPlanPage({
                     </button>
                   </div>
                 ) : (
-                  filteredPlans.map((plan) => {
-                    const isSelected = activePlan?.id === plan.id;
-                    return (
-                      <div
-                        key={plan.id}
-                        className={`rounded-2xl border p-3.5 transition-colors ${
-                          isSelected
-                            ? 'bg-blue-50/75 border-blue-500 shadow-xs'
-                            : 'bg-white border-slate-200 hover:border-blue-300'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setActivePlanId(plan.id)}
-                          className="w-full text-left"
+                  <>
+                    {filteredPlans.slice(0, visibleDailyCount).map((plan) => {
+                      const isSelected = activePlan?.id === plan.id;
+                      return (
+                        <div
+                          key={plan.id}
+                          className={`rounded-2xl border p-3.5 transition-colors ${
+                            isSelected
+                              ? 'bg-blue-50/75 border-blue-500 shadow-xs'
+                              : 'bg-white border-slate-200 hover:border-blue-300'
+                          }`}
                         >
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                            <span className="font-bold text-blue-700">{plan.classLevel}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-medium text-slate-700">{plan.subject}</span>
-                            {plan.term && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="text-emerald-700 font-semibold">{plan.term}</span>
-                              </>
-                            )}
-                          </div>
-                          <h3 className="text-sm font-bold text-slate-900 mt-1 leading-snug">
-                            {plan.lessonTitle}
-                          </h3>
-                          <p className="text-xs text-slate-500 mt-1 line-clamp-1">{plan.chapter}</p>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => setActivePlanId(plan.id)}
+                            className="w-full text-left"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                              <span className="font-bold text-blue-700">{plan.classLevel}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-slate-700">{plan.subject}</span>
+                              {plan.term && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-emerald-700 font-semibold">{plan.term}</span>
+                                </>
+                              )}
+                            </div>
+                            <h3 className="text-sm font-bold text-slate-900 mt-1 leading-snug">
+                              {plan.lessonTitle}
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-1 line-clamp-1">{plan.chapter}</p>
+                          </button>
 
-                        <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-slate-500 tabular-nums">
-                            সময়: {plan.duration}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(plan)}
-                              title="এই পাঠ পরিকল্পনাটি সম্পাদনা করুন"
-                              className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
-                            >
-                              <Pencil className="h-3 w-3" aria-hidden="true" />
-                              <span>ইডিট</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDuplicatePlan(plan)}
-                              title="কপি করে নতুন করুন"
-                              className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              <Copy className="h-3 w-3" aria-hidden="true" />
-                            </button>
+                          <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-500 tabular-nums">
+                              সময়: {plan.duration}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(plan)}
+                                title="এই পাঠ পরিকল্পনাটি সম্পাদনা করুন"
+                                className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                              >
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                                <span>ইডিট</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicatePlan(plan)}
+                                title="কপি করে নতুন করুন"
+                                className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            </div>
                           </div>
                         </div>
+                      );
+                    })}
+                    {filteredPlans.length > visibleDailyCount && (
+                      <div className="pt-1 pb-2">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleDailyCount((c) => c + 40)}
+                          className="w-full rounded-xl border border-blue-200 bg-blue-50/70 py-2.5 px-3 text-xs font-bold text-blue-800 hover:bg-blue-100 transition-colors"
+                        >
+                          আরও ৪০টি সেশন দেখুন (দেখানো হচ্ছে {toBanglaDigit(visibleDailyCount)} / {toBanglaDigit(filteredPlans.length)})
+                        </button>
                       </div>
-                    );
-                  })
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -1510,6 +1891,27 @@ export default function LessonPlanPage({
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleExportWord}
+                        disabled={exportingWord}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 transition-colors"
+                      >
+                        {exportingWord ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{exportingWord ? 'Word হচ্ছে...' : 'Word (.docx)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleActivePrint}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+                      >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>প্রিন্ট</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() =>
@@ -1599,7 +2001,9 @@ export default function LessonPlanPage({
                       schoolName={profile.school}
                       addressLine={`${profile.upazila}, ${profile.district}`}
                       documentTitle="দৈনিক পাঠ পরিকল্পনা"
-                      subtitle={`শিক্ষক: ${profile.name} (${profile.designation}) · তারিখ: ${getFormattedBanglaDate()}`}
+                      subtitle={`শিক্ষক: ${profile.name} (${profile.designation}) · তারিখ: ${
+                        activePlanDateInfo ? activePlanDateInfo.label : getFormattedBanglaDate()
+                      }`}
                       compact
                       className="mb-5"
                     />
@@ -1630,13 +2034,23 @@ export default function LessonPlanPage({
                     </div>
 
                     <div className="space-y-5 text-sm text-slate-800">
-                      <div>
-                        <h3 className="font-bold text-slate-900 flex items-center gap-2 mb-2">
-                          <BookOpen className="h-4 w-4 text-blue-700" />
-                          <span>পাঠের শিরোনাম: {activePlan.lessonTitle}</span>
+                      {/* পাঠের শিরোনাম (Prominent Banner) */}
+                      <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3">
+                        <div className="text-[11px] font-bold text-blue-800 uppercase tracking-wide">
+                          পাঠের শিরোনাম ও অধ্যায়
+                        </div>
+                        <h3 className="font-bold text-base sm:text-lg text-slate-950 flex items-start gap-2 mt-0.5 leading-snug">
+                          <BookOpen className="h-4 w-4 text-blue-700 shrink-0 mt-1" />
+                          <span>{activePlan.lessonTitle}</span>
                         </h3>
+                        {activePlanCompanion && (
+                          <p className="text-xs text-slate-600 mt-1">
+                            পাঠ্যবইয়ের উৎস: {activePlanCompanion.chapterAndPageNote}
+                          </p>
+                        )}
                       </div>
 
+                      {/* ১. শিখনফল */}
                       <div>
                         <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2">
                           ১. শিখনফল
@@ -1648,23 +2062,289 @@ export default function LessonPlanPage({
                         </ul>
                       </div>
 
-                      <div>
-                        <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2">
-                          ২. শিক্ষা উপকরণ
+                      {/* ২. পাঠ্যবইয়ের নির্ধারিত অংশ (মূল বই থেকে সংযুক্ত পাঠ্যাংশ) */}
+                      {activePlanCompanion && (
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/35 p-4 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/80 pb-1.5">
+                            <h4 className="font-bold text-emerald-950">
+                              ২. পাঠ পরিকল্পনার সাথে সংযুক্ত পাঠ্যবইয়ের নির্ধারিত অংশ
+                            </h4>
+                            <span className="text-[11px] font-semibold text-emerald-800">
+                              {activePlanCompanion.readingPassage.sourceNote}
+                            </span>
+                          </div>
+
+                          {/* বই ও অধ্যায়ের রেফারেন্স বার */}
+                          {(activePlanCompanion.readingPassage.bookTitle ||
+                            activePlanCompanion.readingPassage.chapterHeading) && (
+                            <div className="rounded-lg border border-emerald-200/70 bg-white/80 px-3 py-2 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                {activePlanCompanion.readingPassage.bookTitle && (
+                                  <span className="font-bold text-emerald-950">
+                                    বই: {activePlanCompanion.readingPassage.bookTitle}
+                                  </span>
+                                )}
+                                {activePlanCompanion.readingPassage.chapterHeading && (
+                                  <span className="text-slate-700">
+                                    {' '}
+                                    · {activePlanCompanion.readingPassage.chapterHeading}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {activePlanCompanion.readingPassage.pageRange && (
+                                  <span className="font-bold text-emerald-900">
+                                    পৃষ্ঠা: {activePlanCompanion.readingPassage.pageRange}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLibraryClassFilter(activePlan.classLevel);
+                                    setViewMode('textbooks');
+                                  }}
+                                  className="no-print font-semibold text-blue-700 hover:underline"
+                                >
+                                  পূর্ণ পাঠ্যবই ও সূচিপত্র →
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* একই বইয়ের অন্যান্য অধ্যায়/অংশ বদলে দেখার অপশন (প্রিন্ট/Word-এ আসবে না) */}
+                          {activePlanCompanion.bookUnits.length > 1 && (
+                            <div className="no-print flex flex-wrap items-center gap-1.5 pt-0.5">
+                              <span className="text-[11px] font-bold text-emerald-900 mr-1">
+                                পাঠ্যবইয়ের অংশ পরিবর্তন:
+                              </span>
+                              {activePlanCompanion.bookUnits.map((unit) => {
+                                const isActiveUnit =
+                                  unit.id === activePlanCompanion.activeTextbookUnitId;
+                                return (
+                                  <button
+                                    key={unit.id}
+                                    type="button"
+                                    onClick={() => setSelectedTextbookUnitId(unit.id)}
+                                    className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                                      isActiveUnit
+                                        ? 'bg-emerald-700 text-white border-emerald-700'
+                                        : 'bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-50'
+                                    }`}
+                                    title={`${unit.chapterHeading} (পৃষ্ঠা: ${unit.pageRange})`}
+                                  >
+                                    {unit.subSectionTitle} ({unit.pageRange})
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          <p className="text-xs sm:text-sm font-bold text-emerald-950">
+                            {activePlanCompanion.readingPassage.heading}
+                          </p>
+
+                          {matchedImportedPdfSnippet && (
+                            <div className="rounded-lg border border-emerald-300 bg-white p-3.5 text-xs sm:text-sm text-slate-900 space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-1 text-[11px] font-bold text-emerald-900">
+                                <span>
+                                  আমদানিকৃত NCTB PDF-এর নির্ধারিত পৃষ্ঠা (পৃষ্ঠা{' '}
+                                  {toBanglaDigit(matchedImportedPdfSnippet.bookPage)})
+                                </span>
+                                <span className="text-slate-500 font-normal tabular-nums">
+                                  PDF পৃষ্ঠা {toBanglaDigit(matchedImportedPdfSnippet.pdfPage)}
+                                </span>
+                              </div>
+                              <div
+                                className="whitespace-pre-line leading-relaxed"
+                                dir={activePlanCompanion.readingPassage.isEnglish ? 'ltr' : 'auto'}
+                              >
+                                {matchedImportedPdfSnippet.text}
+                              </div>
+                            </div>
+                          )}
+
+                          <div
+                            className="space-y-2 rounded-lg bg-white/95 border border-emerald-200/80 p-3.5 text-xs sm:text-sm text-slate-900 leading-relaxed"
+                            dir={activePlanCompanion.readingPassage.isEnglish ? 'ltr' : 'auto'}
+                          >
+                            {activePlanCompanion.readingPassage.paragraphs.map((para, idx) => (
+                              <p key={idx}>{para}</p>
+                            ))}
+                          </div>
+
+                          {/* পাঠ্যবইয়ের মূল তথ্য / কবিতা / সূত্র / অনুবাদ বক্স */}
+                          {activePlanCompanion.readingPassage.textbookBoxLines &&
+                            activePlanCompanion.readingPassage.textbookBoxLines.length > 0 && (
+                              <div className="rounded-lg border border-amber-300 bg-amber-50/75 p-3 space-y-1.5">
+                                <p className="text-xs font-bold text-amber-950">
+                                  {activePlanCompanion.readingPassage.textbookBoxTitle ||
+                                    'পাঠ্যবইয়ের মূল সারসংক্ষেপ ও উদাহরণ বক্স'}
+                                </p>
+                                <ul
+                                  className="space-y-1 pl-4 list-disc text-xs text-slate-800 leading-relaxed"
+                                  dir={activePlanCompanion.readingPassage.isEnglish ? 'ltr' : 'auto'}
+                                >
+                                  {activePlanCompanion.readingPassage.textbookBoxLines.map(
+                                    (line, idx) => (
+                                      <li key={idx}>{line}</li>
+                                    )
+                                  )}
+                                </ul>
+                              </div>
+                            )}
+
+                          <p className="text-xs text-emerald-900 font-medium">
+                            <strong>সরব ও নীরব পাঠ নির্দেশনা:</strong>{' '}
+                            {activePlanCompanion.readingPassage.readAloudTip}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* ৩. শব্দার্থ (পাঠ সংশ্লিষ্ট মূল শব্দ ও অর্থ সারণি) */}
+                      {activePlanCompanion && activePlanCompanion.wordMeanings.length > 0 && (
+                        <div className="space-y-2">
+                          <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1">
+                            ৩. শব্দার্থ ও বাক্যে প্রয়োগ
+                          </h4>
+                          <div className="overflow-x-auto">
+                            <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+                              <thead>
+                                <tr className="bg-slate-100 text-slate-900">
+                                  <th className="border border-slate-300 px-2.5 py-1.5 text-center w-10">
+                                    ক্রম
+                                  </th>
+                                  <th className="border border-slate-300 px-2.5 py-1.5 text-left w-1/4">
+                                    মূল শব্দ / Word
+                                  </th>
+                                  <th className="border border-slate-300 px-2.5 py-1.5 text-left w-1/3">
+                                    শব্দার্থ / অর্থ
+                                  </th>
+                                  <th className="border border-slate-300 px-2.5 py-1.5 text-left">
+                                    বাক্য / উদাহরণ
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {activePlanCompanion.wordMeanings.map((wm, idx) => (
+                                  <tr key={idx} className="bg-white">
+                                    <td className="border border-slate-300 px-2 py-1.5 text-center tabular-nums">
+                                      {toBanglaDigit(idx + 1)}.
+                                    </td>
+                                    <td className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+                                      {wm.word}
+                                    </td>
+                                    <td className="border border-slate-300 px-2.5 py-1.5 text-slate-800">
+                                      {wm.meaning}
+                                    </td>
+                                    <td className="border border-slate-300 px-2.5 py-1.5 text-slate-700">
+                                      {wm.example}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ৪. শিক্ষা উপকরণ (সাধারণ, ছবি, পোস্টার ও ডিজিটাল উপকরণ) */}
+                      <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                        <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1">
+                          ৪. শিক্ষা উপকরণ (বাস্তব, ছবি, পোস্টার ও ডিজিটাল উপকরণ)
                         </h4>
-                        <p>{activePlan.materials.join(' · ')}</p>
+
+                        {activePlanCompanion ? (
+                          <div className="space-y-3 text-xs sm:text-sm">
+                            <p className="text-slate-800">
+                              <strong>বাস্তব ও সাধারণ উপকরণ:</strong>{' '}
+                              {activePlanCompanion.visualAndDigitalAids.generalMaterials.join(' · ')}
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5">
+                                <p className="font-bold text-slate-900 text-xs">
+                                  ছবি ও পোস্টার উপকরণ:
+                                </p>
+                                <ul className="space-y-1 pl-4 list-disc text-xs text-slate-700">
+                                  {activePlanCompanion.visualAndDigitalAids.pictures.map(
+                                    (pic, idx) => (
+                                      <li key={`pic-${idx}`}>{pic}</li>
+                                    )
+                                  )}
+                                  {activePlanCompanion.visualAndDigitalAids.posters.map(
+                                    (pos, idx) => (
+                                      <li key={`pos-${idx}`}>{pos}</li>
+                                    )
+                                  )}
+                                </ul>
+                              </div>
+
+                              <div className="rounded-lg border border-indigo-200 bg-indigo-50/35 p-3 space-y-1.5">
+                                <p className="font-bold text-indigo-950 text-xs">
+                                  অন্যান্য ডিজিটাল শিক্ষা উপকরণ:
+                                </p>
+                                <ul className="space-y-1 pl-4 list-disc text-xs text-slate-700">
+                                  {activePlanCompanion.visualAndDigitalAids.digitalMaterials.map(
+                                    (dm, idx) => (
+                                      <li key={`dig-${idx}`}>{dm}</li>
+                                    )
+                                  )}
+                                </ul>
+                                <p className="text-[11px] text-indigo-800 pt-0.5 break-all">
+                                  <strong>NCTB ডিজিটাল ই-বুক লিংক:</strong>{' '}
+                                  <a
+                                    href={activePlanCompanion.visualAndDigitalAids.nctbBookUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline font-semibold hover:text-indigo-950"
+                                  >
+                                    {activePlanCompanion.visualAndDigitalAids.nctbBookTitle}
+                                  </a>
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* দৃশ্যমান শ্রেণিকক্ষ পোস্টার ও ছবি প্রিভিউ (Word ও Print-এ সংযুক্ত থাকবে) */}
+                            <div className="rounded-lg border border-emerald-200 bg-white p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                              <img
+                                src={activePlanCompanion.visualAndDigitalAids.posterDataUri}
+                                alt={activePlanCompanion.visualAndDigitalAids.posterTitle}
+                                width={180}
+                                height={126}
+                                className="w-[180px] h-[126px] rounded-lg border border-slate-200 bg-white shrink-0"
+                              />
+                              <div className="space-y-1 text-xs">
+                                <span className="inline-block rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-bold text-emerald-900">
+                                  পাঠভিত্তিক ছবি ও শ্রেণিকক্ষ পোস্টার নমুনা
+                                </span>
+                                <p className="font-bold text-slate-900">
+                                  {activePlanCompanion.visualAndDigitalAids.posterTitle}
+                                </p>
+                                <p className="text-slate-600 leading-relaxed">
+                                  {activePlanCompanion.visualAndDigitalAids.posterCaption}। শিক্ষক
+                                  এই ছবি ও পোস্টারটি বোর্ডে বা ডিজিটাল স্ক্রিনে প্রদর্শন করে পাঠ
+                                  উপস্থাপন করবেন।
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <p>{activePlan.materials.join(' · ')}</p>
+                        )}
                       </div>
 
+                      {/* ৫. আবেগ সৃষ্টি ও পূর্বজ্ঞান যাচাই */}
                       <div>
                         <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2">
-                          ৩. আবেগ সৃষ্টি ও পূর্বজ্ঞান যাচাই
+                          ৫. আবেগ সৃষ্টি ও পূর্বজ্ঞান যাচাই
                         </h4>
                         <p className="leading-relaxed">{activePlan.warmUp}</p>
                       </div>
 
+                      {/* ৬. পাঠ উপস্থাপন */}
                       <div>
                         <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2">
-                          ৪. পাঠ উপস্থাপন (বাস্তব, অর্ধবাস্তব ও বস্তুনিরপেক্ষ পর্যায়)
+                          ৬. পাঠ উপস্থাপন (বাস্তব, অর্ধবাস্তব ও বস্তুনিরপেক্ষ পর্যায়)
                         </h4>
                         <ol className="space-y-1.5 pl-4 list-decimal">
                           {activePlan.presentation.map((step, i) => (
@@ -1675,9 +2355,37 @@ export default function LessonPlanPage({
                         </ol>
                       </div>
 
+                      {/* ৭. পাঠ্যবইয়ের প্রশ্ন (অনুশীলনী প্রশ্নোত্তর) */}
+                      {activePlanCompanion && activePlanCompanion.textbookQuestions.length > 0 && (
+                        <div className="rounded-xl border border-teal-200 bg-teal-50/35 p-4 space-y-2.5">
+                          <h4 className="font-bold text-teal-950 border-b border-teal-200/80 pb-1">
+                            ৭. পাঠ্যবইয়ের প্রশ্ন (পাঠ-সংশ্লিষ্ট অনুশীলনী ও উত্তর নির্দেশিকা)
+                          </h4>
+                          <div className="space-y-2">
+                            {activePlanCompanion.textbookQuestions.map((tq, idx) => (
+                              <div
+                                key={tq.id}
+                                className="rounded-lg border border-teal-100 bg-white/90 p-2.5 text-xs sm:text-sm space-y-1"
+                              >
+                                <p className="text-[11px] font-bold text-teal-800">
+                                  প্রশ্ন {toBanglaDigit(idx + 1)} · {tq.label}
+                                </p>
+                                <p className="font-semibold text-slate-900 leading-snug">
+                                  {tq.question}
+                                </p>
+                                <p className="text-xs text-slate-700">
+                                  <strong>নমুনা উত্তর / নির্দেশনা:</strong> {tq.answerHint}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ৮. মূল্যায়ন */}
                       <div>
                         <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2">
-                          ৫. মূল্যায়ন
+                          ৮. শ্রেণি মূল্যায়ন
                         </h4>
                         <ul className="space-y-1.5">
                           {activePlan.evaluation.map((ev, i) => (
@@ -1689,17 +2397,99 @@ export default function LessonPlanPage({
                         </ul>
                       </div>
 
-                      <div>
-                        <h4 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-2">
-                          ৬. বাড়ির কাজ
+                      {/* ৯. মুখস্থ ও আয়ত্ত করানোর বিষয় */}
+                      {activePlanCompanion && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50/45 p-4 space-y-2">
+                          <h4 className="font-bold text-amber-950 border-b border-amber-200/80 pb-1">
+                            ৯. মুখস্থ ও আয়ত্ত করানোর বিষয় (শ্রেণি ও বাড়িতে চর্চা)
+                          </h4>
+                          <ul className="space-y-1.5 pl-4 list-disc text-xs sm:text-sm text-slate-800">
+                            {activePlanCompanion.memorizationItems.map((item, i) => (
+                              <li key={i} className="leading-relaxed">
+                                {item}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* ১০. হোমওয়ার্ক / বাড়ির কাজ */}
+                      <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-2">
+                        <h4 className="font-bold text-sky-950 border-b border-sky-200/80 pb-1">
+                          ১০. হোমওয়ার্ক / বাড়ির কাজ (শিক্ষার্থীদের কী কাজ দেবো)
                         </h4>
-                        <p className="leading-relaxed">{activePlan.homework}</p>
+                        <p className="leading-relaxed font-medium text-slate-900">
+                          {activePlan.homework}
+                        </p>
+                        {activePlanCompanion && (
+                          <ul className="space-y-1.5 pl-4 list-disc text-xs sm:text-sm text-slate-800 pt-1">
+                            <li>
+                              <strong>লিখিত অনুশীলন:</strong> {activePlanCompanion.homeworkPlan.writtenTask}
+                            </li>
+                            <li>
+                              <strong>পঠন ও মুখস্থ কাজ:</strong> {activePlanCompanion.homeworkPlan.memorizeTask}
+                            </li>
+                            <li>
+                              <strong>বাস্তব / সৃজনশীল কাজ:</strong> {activePlanCompanion.homeworkPlan.practicalTask}
+                            </li>
+                          </ul>
+                        )}
                       </div>
 
+                      {/* ১১. তৎসংশ্লিষ্ট প্রশ্ন ও সাজেশন */}
+                      {activePlanCompanion && activePlanCompanion.relatedQuestions.length > 0 && (
+                        <div className="rounded-xl border border-violet-200 bg-violet-50/35 p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-200/80 pb-1.5">
+                            <h4 className="font-bold text-violet-950">
+                              ১১. তৎসংশ্লিষ্ট প্রশ্ন ও সাজেশন (সম্ভাব্য মূল্যায়ন প্রশ্নোত্তর)
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('suggestions')}
+                              className="no-print text-xs font-semibold text-violet-800 hover:underline"
+                            >
+                              আরও প্রশ্ন ও সাজেশন স্টুডিও খুলুন →
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {activePlanCompanion.relatedQuestions.map((rq, idx) => (
+                              <div
+                                key={rq.id}
+                                className="rounded-lg border border-violet-100 bg-white/85 p-3 text-xs sm:text-sm space-y-1"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-violet-800">
+                                  <span>
+                                    প্রশ্ন {toBanglaDigit(idx + 1)} · {rq.type} ({rq.suggestionTag})
+                                  </span>
+                                  <span className="tabular-nums">মান: {toBanglaDigit(rq.marks)}</span>
+                                </div>
+                                <p className="font-semibold text-slate-900 leading-snug">
+                                  {rq.question}
+                                </p>
+                                {rq.options && rq.options.length > 0 && (
+                                  <p className="text-xs text-slate-700">
+                                    বিকল্প: {rq.options.join(' · ')}
+                                  </p>
+                                )}
+                                <p className="text-xs text-emerald-800 font-medium">
+                                  উত্তর: {rq.answer}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+
+                          <p className="text-xs font-medium text-violet-900 pt-0.5">
+                            সাজেশন নোট: {activePlanCompanion.suggestionTip}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* ১২. অফিসিয়াল NCTB শিক্ষক সহায়িকা (TG) নির্দেশনা */}
                       {activePlanTeacherGuide && (
                         <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2">
                           <h4 className="font-bold text-emerald-950 border-b border-emerald-200/80 pb-1">
-                            ৭. অফিসিয়াল NCTB শিক্ষক সহায়িকা (TG) নির্দেশনা — {activePlanTeacherGuide.partLabel}
+                            ১২. অফিসিয়াল NCTB শিক্ষক সহায়িকা (TG) নির্দেশনা — {activePlanTeacherGuide.partLabel}
                           </h4>
                           <ol className="space-y-1 pl-4 list-decimal text-xs sm:text-sm text-slate-800">
                             {activePlanTeacherGuide.nctbGuideSteps.map((step, i) => (
@@ -1735,6 +2525,19 @@ export default function LessonPlanPage({
                         >
                           <Pencil className="h-4 w-4" />
                           <span>তথ্য সম্পাদনা করুন</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExportWord}
+                          disabled={exportingWord}
+                          className="inline-flex items-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
+                        >
+                          {exportingWord ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <FileText className="h-4 w-4" />
+                          )}
+                          <span>{exportingWord ? 'Word তৈরি হচ্ছে...' : 'Word (.docx)'}</span>
                         </button>
                         <button
                           type="button"

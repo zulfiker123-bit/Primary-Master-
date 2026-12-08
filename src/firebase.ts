@@ -1,11 +1,54 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
+import {
+  disableNetwork,
+  doc,
+  enableNetwork,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+
+function createFirestoreInstance() {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+        ignoreUndefinedProperties: true,
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+function createAuthInstance() {
+  try {
+    return initializeAuth(app, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+      ],
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
+export const db = createFirestoreInstance();
+export const auth = createAuthInstance();
 export const firebaseProjectId = firebaseConfig.projectId;
 
 export enum OperationType {
@@ -60,14 +103,62 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+let networkDisabled = false;
+let connectionVerified = false;
+
+export async function syncFirestoreNetworkState(isOnline: boolean): Promise<void> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    if (!isOnline && !networkDisabled) {
+      networkDisabled = true;
+      await disableNetwork(db);
+    } else if (isOnline && networkDisabled) {
+      networkDisabled = false;
+      await enableNetwork(db);
     }
+  } catch {
+    // Ignore transient network state toggle errors
   }
 }
 
-void testConnection();
+async function testConnection() {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return;
+  }
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    connectionVerified = true;
+  } catch {
+    connectionVerified = false;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  if (!navigator.onLine) {
+    void syncFirestoreNetworkState(false);
+  } else {
+    void testConnection();
+  }
+
+  window.addEventListener('offline', () => {
+    void syncFirestoreNetworkState(false);
+  });
+
+  window.addEventListener('online', () => {
+    void syncFirestoreNetworkState(true).then(() => {
+      if (!connectionVerified) {
+        void testConnection();
+      }
+    });
+  });
+
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason as { code?: unknown; name?: unknown } | undefined;
+    if (
+      reason &&
+      typeof reason === 'object' &&
+      reason.code === 'auth/network-request-failed'
+    ) {
+      event.preventDefault();
+    }
+  });
+}

@@ -5,6 +5,7 @@ import {
   FileCheck2,
   EyeOff,
   FileDown,
+  FileText,
   Loader2,
   CheckCircle2,
   AlertCircle,
@@ -15,6 +16,7 @@ import {
 import { RouteKey } from '../types';
 import { toBanglaDigit } from '../utils/bangla';
 import { PrintStatusDetail } from '../utils/printHelper';
+import { smartExportWord } from '../utils/wordExport';
 import {
   DEFAULT_PRINT_PREFERENCES,
   FONT_SIZE_PRESETS,
@@ -33,6 +35,9 @@ interface PageShellProps {
   onExportPdf?: () => void;
   exportingPdf?: boolean;
   pdfLabel?: string;
+  onExportWord?: () => void;
+  exportingWord?: boolean;
+  wordLabel?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -48,11 +53,15 @@ export const PageShell: React.FC<PageShellProps> = ({
   onExportPdf,
   exportingPdf = false,
   pdfLabel = 'PDF ডাউনলোড',
+  onExportWord,
+  exportingWord = false,
+  wordLabel = 'Word (.docx)',
   actions,
   children,
 }) => {
   const [printStatus, setPrintStatus] = useState<PrintStatusDetail | null>(null);
   const [printPrefs, updatePrintPrefs] = usePrintPreferences();
+  const [localExportingWord, setLocalExportingWord] = useState(false);
 
   const isPresetMargin = MARGIN_PRESETS.some((p) => p.value === printPrefs.marginMm);
   const [customMarginMode, setCustomMarginMode] = useState(!isPresetMargin);
@@ -73,16 +82,39 @@ export const PageShell: React.FC<PageShellProps> = ({
   }, []);
 
   const isPrinting = printStatus?.state === 'loading';
-  const hasPrintFeatures = Boolean(onPrint || onExportPdf || onTogglePrintReady);
+  const isWordBusy = exportingWord || localExportingWord;
+  const hasPrintFeatures = Boolean(onPrint || onExportPdf || onExportWord || onTogglePrintReady);
   const isModified =
     printPrefs.marginMm !== DEFAULT_PRINT_PREFERENCES.marginMm ||
     printPrefs.fontSizeMode !== DEFAULT_PRINT_PREFERENCES.fontSizeMode;
+
+  const handleWordClick = async () => {
+    if (isWordBusy) return;
+    if (onExportWord) {
+      onExportWord();
+      return;
+    }
+    setLocalExportingWord(true);
+    try {
+      const safeTitle =
+        title
+          .trim()
+          .replace(/[^\u0980-\u09FFa-zA-Z0-9\s_-]/g, '')
+          .replace(/\s+/g, '-')
+          .slice(0, 48) || 'document';
+      await smartExportWord({
+        filename: `${safeTitle}-${new Date().toISOString().slice(0, 10)}`,
+      });
+    } finally {
+      setLocalExportingWord(false);
+    }
+  };
 
   const renderPrintOptionsControls = () => (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
       <div className="flex items-center gap-1.5 font-semibold text-slate-700 shrink-0">
         <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-        <span>প্রিন্ট ও PDF সেটিংস:</span>
+        <span>প্রিন্ট, PDF ও Word সেটিংস:</span>
       </div>
 
       {/* Margin Selector */}
@@ -239,6 +271,21 @@ export const PageShell: React.FC<PageShellProps> = ({
                   <span>এডিটে ফিরুন</span>
                 </button>
               )}
+              {(onExportWord || hasPrintFeatures) && (
+                <button
+                  type="button"
+                  onClick={() => void handleWordClick()}
+                  disabled={isWordBusy}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sky-700 bg-sky-700 px-3.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 transition-colors whitespace-nowrap"
+                >
+                  {isWordBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{isWordBusy ? 'Word তৈরি হচ্ছে...' : wordLabel}</span>
+                </button>
+              )}
               {onExportPdf && (
                 <button
                   type="button"
@@ -306,6 +353,21 @@ export const PageShell: React.FC<PageShellProps> = ({
                   >
                     <FileCheck2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                     <span>Print-ready (A4)</span>
+                  </button>
+                )}
+                {(onExportWord || hasPrintFeatures) && (
+                  <button
+                    type="button"
+                    onClick={() => void handleWordClick()}
+                    disabled={isWordBusy}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 text-xs sm:text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    {isWordBusy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <FileText className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{isWordBusy ? 'Word তৈরি হচ্ছে...' : wordLabel}</span>
                   </button>
                 )}
                 {onExportPdf && (

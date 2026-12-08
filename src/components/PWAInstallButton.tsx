@@ -240,21 +240,31 @@ export const PWAInstallButton: React.FC = () => {
                     </a>
                   </>
                 ) : (
-                  <ol className="space-y-1.5 text-xs text-emerald-950 list-decimal list-inside leading-relaxed">
-                    <li>
-                      Chrome ব্রাউজারের উপরের ডান কোণায় <strong>⋮ (তিন ডট)</strong> মেনুতে ট্যাপ করুন।
-                    </li>
-                    <li>
-                      তালিকা থেকে <strong>Install app</strong> অথবা <strong>Add to Home screen</strong> নির্বাচন করুন।
-                    </li>
-                    <li>
-                      <strong>Install</strong> চাপুন — ফোনের হোম স্ক্রিন ও অ্যাপ ড্রয়ারে &ldquo;প্রাইমারি মাস্টার&rdquo; যোগ হয়ে যাবে।
-                    </li>
-                  </ol>
+                  <div className="space-y-2.5">
+                    <ol className="space-y-1.5 text-xs text-emerald-950 list-decimal list-inside leading-relaxed">
+                      <li>
+                        প্রথমে নিচের <strong>রিলোড করে ইনস্টল যাচাই</strong> বাটনে চাপ দিয়ে ২–৩ সেকেন্ড অপেক্ষা করুন (সার্ভিস ওয়ার্কার চালু হতে কয়েক সেকেন্ড লাগে)।
+                      </li>
+                      <li>
+                        অথবা Chrome-এর উপরের ডান কোণায় <strong>⋮ (তিন ডট)</strong> মেনু থেকে <strong>Install app</strong> / <strong>Add to Home screen → Install</strong> নির্বাচন করুন।
+                      </li>
+                      <li>
+                        যদি প্রিভিউ লিংকে Chrome শুধু শর্টকাট দেখায়, তবে <strong>Create shortcut</strong> চাপলেও হোম স্ক্রিনে অ্যাপ আইকন যুক্ত হয়ে যাবে।
+                      </li>
+                    </ol>
+                  </div>
                 )}
 
                 {isAndroid && !isInAppBrowser && (
                   <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => window.location.reload()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>রিলোড করে ইনস্টল যাচাই</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => void handleCopyUrl()}

@@ -48,18 +48,33 @@ service cloud.firestore {
           'custom_portals_v1',
           'nctb_completed_parts_v1',
           'datewise_lp_overrides_v1',
+          'annual_lp_selected_year_v1',
+          'lesson_reminder_prefs_v1',
+          'last_seen_lesson_reminder_date_v1',
           'print_preferences_v1',
+          'custom_daily_stories_v1',
+          'read_daily_stories_v1',
+          'cocurricular_progress_v1',
+          'school_club_members_v1',
+          'school_club_activity_logs_v1',
+          'english_learning_learned_v1',
+          'continuous_attendance_records_v1',
+          'school_routine_data_v1',
+          'school_portal_data_v1',
           'last_backup_at'
         ];
+    }
+
+    function isVerifiedBootstrapAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'zulfikerhossain278@gmail.com'
+        && request.auth.token.email_verified == true;
     }
 
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        || (
-          request.auth.token.email == 'zulfikerhossain278@gmail.com'
-          && request.auth.token.email_verified == true
-        )
+        || isVerifiedBootstrapAdmin()
       );
     }
 
@@ -113,6 +128,25 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAppInstallRecord(data, docId) {
+      return data.keys().hasAll(['deviceId', 'platform', 'installMode', 'isPwaInstalled', 'appVersion', 'createdAt', 'lastActiveAt'])
+        && data.keys().hasOnly(['deviceId', 'platform', 'installMode', 'isPwaInstalled', 'appVersion', 'uid', 'createdAt', 'lastActiveAt'])
+        && data.deviceId is string
+        && data.deviceId == docId
+        && data.deviceId.size() >= 8
+        && data.deviceId.size() <= 64
+        && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.platform in ['android', 'ios', 'desktop', 'other']
+        && data.installMode in ['pwa', 'browser']
+        && data.isPwaInstalled is bool
+        && data.appVersion is string
+        && data.appVersion.size() >= 1
+        && data.appVersion.size() <= 32
+        && (!('uid' in data) || (data.uid is string && data.uid.size() <= 128 && (data.uid == '' || isValidId(data.uid))))
+        && data.createdAt is timestamp
+        && data.lastActiveAt is timestamp;
+    }
+
     // ==================== Collection Rules ====================
     match /test/connection {
       allow get: if true;
@@ -139,9 +173,28 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /appInstalls/{deviceId} {
+      allow get: if isValidId(deviceId) && isAdmin();
+      allow list: if isVerifiedBootstrapAdmin();
+      allow create: if isValidId(deviceId)
+        && isValidAppInstallRecord(incoming(), deviceId)
+        && (!('uid' in incoming()) || incoming().uid == '' || (isSignedIn() && incoming().uid == request.auth.uid))
+        && incoming().createdAt == request.time
+        && incoming().lastActiveAt == request.time;
+      allow update: if isValidId(deviceId)
+        && isValidAppInstallRecord(incoming(), deviceId)
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActiveAt == request.time
+        && !(existing().isPwaInstalled == true && incoming().isPwaInstalled == false)
+        && (!('uid' in incoming()) || incoming().uid == '' || (('uid' in existing()) && incoming().uid == existing().uid) || (isSignedIn() && incoming().uid == request.auth.uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['platform', 'installMode', 'isPwaInstalled', 'appVersion', 'uid', 'lastActiveAt']);
+      allow delete: if isValidId(deviceId) && isAdmin();
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow list: if isVerifiedBootstrapAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow create: if isValidId(userId)
         && isOwner(userId)
         && isValidUserAccount(incoming(), userId)

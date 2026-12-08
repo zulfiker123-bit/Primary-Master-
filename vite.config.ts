@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const ROOT_DIR = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '4.1.5';
 const BUILD_ID = `${APP_VERSION}-${Date.now().toString(36)}`;
 
 function emitVersionJsonPlugin(): Plugin {
@@ -49,6 +49,38 @@ function emitVersionJsonPlugin(): Plugin {
   };
 }
 
+function safePwaDevEntryPlugin(): Plugin {
+  return {
+    name: 'safe-pwa-dev-entry',
+    apply: 'serve',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.includes('@vite-plugin-pwa/pwa-entry-point-loaded')) {
+        return null;
+      }
+      // In Vite 8, HMRClient.send() rejects asynchronously with SendBeforeConnectError
+      // when HMR is disabled (DISABLE_HMR=true) or before WS connects.
+      return code.replace(
+        /function registerDevSW\(\) \{[\s\S]*?\n\}/,
+        `function registerDevSW() {
+  if (!import.meta.hot) return;
+  let sent = false;
+  const sendDevReady = () => {
+    if (sent) return;
+    sent = true;
+    try {
+      import.meta.hot?.send('vite-pwa-plugin:dev-ready');
+    } catch {
+      // Ignore if HMR transport is unavailable
+    }
+  };
+  import.meta.hot.on('vite:ws:connect', sendDevReady);
+}`
+      );
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     define: {
@@ -59,8 +91,10 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       emitVersionJsonPlugin(),
+      safePwaDevEntryPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
+        useCredentials: true,
         includeAssets: [
           'icon.svg',
           'favicon.png',
@@ -105,15 +139,24 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
-          globIgnores: ['**/version.json'],
+          globIgnores: ['**/version.json', '**/assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/__\/auth/, /^\/__\/firebase/, /^\/api\//],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
             {
               urlPattern: /\/version\.json(\?.*)?$/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/(identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|apis\.google\.com|accounts\.google\.com)\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/[^/]+\.firebaseapp\.com\/__\/.*/i,
               handler: 'NetworkOnly',
             },
             {
@@ -148,7 +191,7 @@ export default defineConfig(() => {
         },
         devOptions: {
           enabled: true,
-          type: 'module',
+          type: 'classic',
         },
       }),
     ],

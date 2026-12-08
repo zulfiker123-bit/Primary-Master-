@@ -1,11 +1,26 @@
 import { LessonPlanItem, QuestionItem } from '../types';
-import { ANNUAL_LESSON_PLANS } from './annualLessonPlans';
+import { CURATED_ANNUAL_CHAPTER_PLANS } from './annualLessonPlans';
 import { QUESTION_BANK_PP_TO_2 } from './questionBankPrePrimaryTo2';
 import { QUESTION_BANK_CLASS_3_4 } from './questionBankClass3And4';
 import { QUESTION_BANK_CLASS_5 } from './questionBankClass5';
 import { QUESTION_BANK_EXTRA_CURATED } from './questionBankExtraCurated';
 import { QUESTION_BANK_COMPLETE_COVERAGE } from './questionBankCompleteCoverage';
 import { QUESTION_BANK_ENRICHED_MASTERY } from './questionBankEnrichedMastery';
+import { QUESTION_BANK_EXPANDED_BANGLA } from './questionBankExpandedBangla';
+import { QUESTION_BANK_EXPANDED_BANGLA_PART2 } from './questionBankExpandedBanglaPart2';
+import { QUESTION_BANK_EXPANDED_BANGLA_PART3 } from './questionBankExpandedBanglaPart3';
+import { QUESTION_BANK_EXPANDED_ENGLISH } from './questionBankExpandedEnglish';
+import { QUESTION_BANK_EXPANDED_ENGLISH_PART2 } from './questionBankExpandedEnglishPart2';
+import { QUESTION_BANK_EXPANDED_ENGLISH_PART3 } from './questionBankExpandedEnglishPart3';
+import { QUESTION_BANK_EXPANDED_MATH } from './questionBankExpandedMath';
+import { QUESTION_BANK_EXPANDED_MATH_PART2 } from './questionBankExpandedMathPart2';
+import { QUESTION_BANK_EXPANDED_MATH_PART3 } from './questionBankExpandedMathPart3';
+import { QUESTION_BANK_EXPANDED_SCIENCE_BGS } from './questionBankExpandedScienceBgs';
+import { QUESTION_BANK_EXPANDED_RELIGION_PP } from './questionBankExpandedReligionAndPP';
+import { QUESTION_BANK_EXPANDED_GENERAL_PART2 } from './questionBankExpandedGeneralPart2';
+import { QUESTION_BANK_EXPANDED_GENERAL_PART3 } from './questionBankExpandedGeneralPart3';
+import { QUESTION_BANK_EXPANDED_TOPUP } from './questionBankExpandedTopUp';
+import { QUESTION_BANK_EXPANDED_PRACTICE_DRILLS } from './questionBankExpandedPracticeDrills';
 
 const HANDCRAFTED_BANK: QuestionItem[] = [
   ...QUESTION_BANK_PP_TO_2,
@@ -14,6 +29,21 @@ const HANDCRAFTED_BANK: QuestionItem[] = [
   ...QUESTION_BANK_EXTRA_CURATED,
   ...QUESTION_BANK_COMPLETE_COVERAGE,
   ...QUESTION_BANK_ENRICHED_MASTERY,
+  ...QUESTION_BANK_EXPANDED_BANGLA,
+  ...QUESTION_BANK_EXPANDED_BANGLA_PART2,
+  ...QUESTION_BANK_EXPANDED_BANGLA_PART3,
+  ...QUESTION_BANK_EXPANDED_ENGLISH,
+  ...QUESTION_BANK_EXPANDED_ENGLISH_PART2,
+  ...QUESTION_BANK_EXPANDED_ENGLISH_PART3,
+  ...QUESTION_BANK_EXPANDED_MATH,
+  ...QUESTION_BANK_EXPANDED_MATH_PART2,
+  ...QUESTION_BANK_EXPANDED_MATH_PART3,
+  ...QUESTION_BANK_EXPANDED_SCIENCE_BGS,
+  ...QUESTION_BANK_EXPANDED_RELIGION_PP,
+  ...QUESTION_BANK_EXPANDED_GENERAL_PART2,
+  ...QUESTION_BANK_EXPANDED_GENERAL_PART3,
+  ...QUESTION_BANK_EXPANDED_TOPUP,
+  ...QUESTION_BANK_EXPANDED_PRACTICE_DRILLS,
 ];
 
 function cleanEvalQuestion(raw: string): string {
@@ -130,7 +160,7 @@ function buildCurriculumAlignedQuestions(plans: LessonPlanItem[]): QuestionItem[
   return derived;
 }
 
-const DERIVED_LP_QUESTIONS = buildCurriculumAlignedQuestions(ANNUAL_LESSON_PLANS);
+const DERIVED_LP_QUESTIONS = buildCurriculumAlignedQuestions(CURATED_ANNUAL_CHAPTER_PLANS);
 
 export const RICH_QUESTION_BANK: QuestionItem[] = [
   ...HANDCRAFTED_BANK,

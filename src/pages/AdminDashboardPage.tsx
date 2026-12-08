@@ -24,7 +24,9 @@ import {
   FolderSync,
   ShieldCheck,
   Wifi,
+  BarChart3,
 } from 'lucide-react';
+import { AdminInstallAnalyticsPanel } from '../components/AdminInstallAnalyticsPanel';
 import { DashboardAuthPanel } from '../components/DashboardAuthPanel';
 import { PageShell } from '../components/PageShell';
 import { ServiceDataManager } from '../components/ServiceDataManager';
@@ -62,7 +64,12 @@ interface AdminDashboardPageProps {
   onOpenAuth?: (mode?: 'login' | 'register') => void;
 }
 
-type DashboardTab = 'notices' | 'services_data' | 'features' | 'school_backup';
+type DashboardTab =
+  | 'notices'
+  | 'services_data'
+  | 'features'
+  | 'install_analytics'
+  | 'school_backup';
 
 interface NoticeFormState {
   title: string;
@@ -149,7 +156,6 @@ export default function AdminDashboardPage({
     ).length;
     const studentCount = readLocalArrayCount('students_list_v1');
     const evaluationCount = readLocalArrayCount('evaluation_records_v1');
-    const forumCount = readLocalArrayCount('teacher_forum_v1');
 
     return {
       activeNotices,
@@ -158,7 +164,7 @@ export default function AdminDashboardPage({
       enabledModuleCount,
       totalModules: MANAGED_MODULES.length,
       studentCount,
-      recordsCount: evaluationCount + forumCount,
+      recordsCount: evaluationCount,
     };
   }, [notices, featureSettings]);
 
@@ -514,6 +520,21 @@ export default function AdminDashboardPage({
         >
           <SlidersHorizontal className="h-4 w-4 text-emerald-600" aria-hidden="true" />
           <span>ফিচার ও মডিউল নিয়ন্ত্রণ</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'install_analytics'}
+          onClick={() => setActiveTab('install_analytics')}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            activeTab === 'install_analytics'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <BarChart3 className="h-4 w-4 text-amber-600" aria-hidden="true" />
+          <span>অ্যাপ ইন্সটল ও ব্যবহারকারী</span>
         </button>
 
         <button
@@ -1290,17 +1311,12 @@ export default function AdminDashboardPage({
                     try {
                       await Promise.all([
                         import('./LessonPlanPage'),
-                        import('./QuestionsPage'),
                         import('./SuggestionsPage'),
                         import('./ApplicationsPage'),
                         import('./MonthlyFlnPage'),
                         import('./EvaluationPage'),
-                        import('./BooksPage'),
                         import('./CertificatesPage'),
                         import('./StudentsPage'),
-                        import('./ForumPage'),
-                        import('./VideosPage'),
-                        import('./PortalsPage'),
                         import('./NoticesPage'),
                         import('./PortfolioPage'),
                         import('./InfoPages'),
@@ -1388,6 +1404,8 @@ export default function AdminDashboardPage({
           onNotify={(type, message) => setStatusBanner({ type, message })}
         />
       )}
+      {/* TAB 5: ADMIN INSTALL & USER ANALYTICS */}
+      {activeTab === 'install_analytics' && <AdminInstallAnalyticsPanel />}
     </PageShell>
   );
 }
