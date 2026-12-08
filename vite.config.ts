@@ -39,7 +39,8 @@ function emitVersionJsonPlugin(): Plugin {
         const distUploadDir = path.join(distDir, 'assets', 'aistudio');
         if (fs.existsSync(distUploadDir)) {
           for (const entry of fs.readdirSync(distUploadDir)) {
-            if (entry.toLowerCase().endsWith('.pdf')) {
+            const lower = entry.toLowerCase();
+            if (lower.endsWith('.pdf') || lower.startsWith('screenshot_')) {
               fs.rmSync(path.join(distUploadDir, entry), { force: true });
             }
           }
@@ -199,6 +200,38 @@ export default defineConfig(() => {
       outDir: 'dist',
       emptyOutDir: true,
       chunkSizeWarningLimit: 3000,
+      rolldownOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('/firebase/') || id.includes('/@firebase/')) {
+                return 'vendor-firebase';
+              }
+              if (id.includes('/react/') || id.includes('/react-dom/')) {
+                return 'vendor-react';
+              }
+              if (id.includes('/lucide-react/') || id.includes('/motion/')) {
+                return 'vendor-ui';
+              }
+            }
+            if (
+              id.includes('/src/data/annualPlans') ||
+              id.includes('/src/data/annualLessonPlans') ||
+              id.includes('/src/data/sessionLessonPlans') ||
+              id.includes('/src/data/dateWiseAnnualPlans')
+            ) {
+              return 'data-lesson-plans';
+            }
+            if (
+              id.includes('/src/data/questionBank') ||
+              id.includes('/src/data/richQuestionBank')
+            ) {
+              return 'data-question-bank';
+            }
+            return undefined;
+          },
+        },
+      },
     },
     resolve: {
       alias: {
@@ -214,6 +247,11 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+    preview: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true as const,
     },
   };
 });
