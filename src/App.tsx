@@ -46,27 +46,75 @@ const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
 const loadPortfolio = () => import('./pages/PortfolioPage');
 const loadInfoPages = () => import('./pages/InfoPages');
 
-const LessonPlanPage = lazy(loadLessonPlan);
-const TextbooksPage = lazy(loadTextbooks);
-const SuggestionsPage = lazy(loadSuggestions);
-const QuestionStructurePage = lazy(loadQuestionStructure);
-const ApplicationsPage = lazy(loadApplications);
-const MonthlyFlnPage = lazy(loadMonthlyFln);
-const TerminalCompetenciesPage = lazy(loadTerminalCompetencies);
-const EvaluationPage = lazy(loadEvaluation);
-const ContinuousAttendancePage = lazy(loadContinuousAttendance);
-const SchoolRoutinePage = lazy(loadSchoolRoutine);
-const SchoolPortalPage = lazy(loadSchoolPortal);
-const CertificatesPage = lazy(loadCertificates);
-const StudentsPage = lazy(loadStudents);
-const DailyStoriesPage = lazy(loadDailyStories);
-const CoCurricularPage = lazy(loadCoCurricular);
-const ClubManagementPage = lazy(loadClubManagement);
-const EnglishLearningPage = lazy(loadEnglishLearning);
-const NoticesPage = lazy(loadNotices);
-const AdminDashboardPage = lazy(loadAdminDashboard);
-const PortfolioPage = lazy(loadPortfolio);
-const InfoPages = lazy(loadInfoPages);
+type LazyModule<T extends React.ComponentType<any>> = { default: T };
+
+function isDynamicImportError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('error loading dynamically imported module')
+  );
+}
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  loader: () => Promise<LazyModule<T>>
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    const retryDelays = [300, 800];
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+      try {
+        return await loader();
+      } catch (err) {
+        lastError = err;
+        if (!isDynamicImportError(err) || attempt === retryDelays.length) {
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, retryDelays[attempt]));
+      }
+    }
+
+    if (typeof window !== 'undefined' && isDynamicImportError(lastError)) {
+      try {
+        const key = 'pm_chunk_reload_guard';
+        const lastReload = Number(window.sessionStorage.getItem(key) || '0');
+        if (Date.now() - lastReload > 15000) {
+          window.sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+          return new Promise<LazyModule<T>>(() => {});
+        }
+      } catch {
+        // ignore storage access issues
+      }
+    }
+
+    throw lastError;
+  });
+}
+
+const LessonPlanPage = lazyWithRetry(loadLessonPlan);
+const TextbooksPage = lazyWithRetry(loadTextbooks);
+const SuggestionsPage = lazyWithRetry(loadSuggestions);
+const QuestionStructurePage = lazyWithRetry(loadQuestionStructure);
+const ApplicationsPage = lazyWithRetry(loadApplications);
+const MonthlyFlnPage = lazyWithRetry(loadMonthlyFln);
+const TerminalCompetenciesPage = lazyWithRetry(loadTerminalCompetencies);
+const EvaluationPage = lazyWithRetry(loadEvaluation);
+const ContinuousAttendancePage = lazyWithRetry(loadContinuousAttendance);
+const SchoolRoutinePage = lazyWithRetry(loadSchoolRoutine);
+const SchoolPortalPage = lazyWithRetry(loadSchoolPortal);
+const CertificatesPage = lazyWithRetry(loadCertificates);
+const StudentsPage = lazyWithRetry(loadStudents);
+const DailyStoriesPage = lazyWithRetry(loadDailyStories);
+const CoCurricularPage = lazyWithRetry(loadCoCurricular);
+const ClubManagementPage = lazyWithRetry(loadClubManagement);
+const EnglishLearningPage = lazyWithRetry(loadEnglishLearning);
+const NoticesPage = lazyWithRetry(loadNotices);
+const AdminDashboardPage = lazyWithRetry(loadAdminDashboard);
+const PortfolioPage = lazyWithRetry(loadPortfolio);
+const InfoPages = lazyWithRetry(loadInfoPages);
 
 const PREFETCH_MAP: Partial<Record<RouteKey, () => Promise<unknown>>> = {
   lesson_plan: loadLessonPlan,
@@ -231,16 +279,22 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Warm all lazy feature chunks during idle time so every module works 100% offline
+  // In production, gently warm core lazy chunks during idle time without saturating connections
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      Object.values(PREFETCH_MAP).forEach((loader) => {
-        if (loader) {
-          loader().catch(() => {});
-        }
-      });
-    }, 1500);
-    return () => window.clearTimeout(timer);
+    if (!import.meta.env.PROD) return;
+    const loaders = Object.values(PREFETCH_MAP).filter(Boolean) as Array<() => Promise<unknown>>;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      for (const loader of loaders) {
+        if (cancelled) break;
+        await loader().catch(() => {});
+        await new Promise((resolve) => window.setTimeout(resolve, 120));
+      }
+    }, 2000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   const handleNavigate = useCallback((nextRoute: RouteKey) => {

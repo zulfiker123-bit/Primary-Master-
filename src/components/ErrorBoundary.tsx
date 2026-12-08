@@ -24,7 +24,38 @@ export class ErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error('Application ErrorBoundary:', error, info);
+    const msg = error?.message || '';
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('Loading chunk') ||
+      msg.includes('error loading dynamically imported module');
+
+    if (isChunkError && typeof window !== 'undefined') {
+      try {
+        const guardKey = 'pm_eb_chunk_reload_ms';
+        const last = Number(window.sessionStorage.getItem(guardKey) || '0');
+        if (Date.now() - last > 15000) {
+          window.sessionStorage.setItem(guardKey, String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
   }
+
+  private handleReload = async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+    } catch {
+      // ignore cache cleanup failure
+    }
+    window.location.reload();
+  };
 
   render() {
     if (this.state.hasError) {
@@ -40,7 +71,7 @@ export class ErrorBoundary extends React.Component<
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => void this.handleReload()}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
             >
               <RotateCcw className="h-4 w-4" />

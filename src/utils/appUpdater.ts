@@ -134,6 +134,16 @@ export function initAppAutoUpdater(): void {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
 
+  if (!import.meta.env.PROD) {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+    }
+    return;
+  }
+
   // Listen for Service Worker controller switch -> automatic reload on all devices
   if ('serviceWorker' in navigator) {
     let hadController = Boolean(navigator.serviceWorker.controller);
