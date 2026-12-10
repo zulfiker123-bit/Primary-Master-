@@ -626,6 +626,130 @@ export function getClassGrandFullMarks(classLevel: string): {
   };
 }
 
+export type PiLevelKey = 'A' | 'B' | 'C' | 'D';
+
+export interface PiLevelSpec {
+  key: PiLevelKey;
+  shortLabel: string;
+  title: string;
+  indicatorSymbol: string;
+  ratio: number;
+  remark: string;
+  activeClass: string;
+  badgeClass: string;
+}
+
+export const PI_LEVEL_SPECS: PiLevelSpec[] = [
+  {
+    key: 'A',
+    shortLabel: 'A · অনন্য',
+    title: 'অতি উত্তম (৮০–১০০%)',
+    indicatorSymbol: '▲',
+    ratio: 0.9,
+    remark: 'অনন্য পারদর্শিতা (অধিকাংশ যোগ্যতা স্বতঃস্ফূর্তভাবে অর্জিত)',
+    activeClass: 'bg-emerald-800 text-white border-emerald-800',
+    badgeClass: 'text-emerald-900 bg-emerald-50 border-emerald-300',
+  },
+  {
+    key: 'B',
+    shortLabel: 'B · অগ্রগামী',
+    title: 'উত্তম (৬০–৭৯%)',
+    indicatorSymbol: '●',
+    ratio: 0.72,
+    remark: 'উত্তম ও অগ্রগামী (মূল শিখনফল সন্তোষজনকভাবে অর্জিত)',
+    activeClass: 'bg-sky-700 text-white border-sky-700',
+    badgeClass: 'text-sky-900 bg-sky-50 border-sky-300',
+  },
+  {
+    key: 'C',
+    shortLabel: 'C · সন্তোষজনক',
+    title: 'সন্তোষজনক (৪০–৫৯%)',
+    indicatorSymbol: '■',
+    ratio: 0.5,
+    remark: 'সন্তোষজনক (মৌলিক যোগ্যতা অর্জিত, আরও চর্চা প্রয়োজন)',
+    activeClass: 'bg-amber-600 text-white border-amber-600',
+    badgeClass: 'text-amber-950 bg-amber-50 border-amber-300',
+  },
+  {
+    key: 'D',
+    shortLabel: 'D · সহায়তা',
+    title: 'সহায়তা প্রয়োজন (০–৩৯%)',
+    indicatorSymbol: '◆',
+    ratio: 0.3,
+    remark: 'নিরাময়মূলক সহায়তা ও অতিরিক্ত অনুশীলন প্রয়োজন',
+    activeClass: 'bg-rose-700 text-white border-rose-700',
+    badgeClass: 'text-rose-900 bg-rose-50 border-rose-300',
+  },
+];
+
+export function buildCaBreakdownForMarks(
+  schema: SubjectEvalSchema2026,
+  targetCa: number
+): { continuousMarks: number; caBreakdown: Record<CaPartKey, number> } {
+  const safeVal = Number.isFinite(targetCa) ? targetCa : 0;
+  const clampedCa = Math.max(0, Math.min(schema.caMax, Math.round(safeVal)));
+  const caBreakdown: Record<CaPartKey, number> = {
+    textbookWork: 0,
+    classActivity: 0,
+    comprehension: 0,
+    classTest: 0,
+  };
+  let caAllocated = 0;
+  schema.caParts.forEach((part, idx) => {
+    if (idx === schema.caParts.length - 1) {
+      caBreakdown[part.key] = Math.max(0, Math.min(part.max, clampedCa - caAllocated));
+    } else {
+      const val = Math.min(part.max, Math.round((part.max / schema.caMax) * clampedCa));
+      caBreakdown[part.key] = val;
+      caAllocated += val;
+    }
+  });
+  const caSum = Object.values(caBreakdown).reduce((a, b) => a + b, 0);
+  if (caSum < clampedCa) {
+    let rem = clampedCa - caSum;
+    for (const part of schema.caParts) {
+      const room = part.max - caBreakdown[part.key];
+      if (room > 0 && rem > 0) {
+        const add = Math.min(room, rem);
+        caBreakdown[part.key] += add;
+        rem -= add;
+      }
+    }
+  } else if (caSum > clampedCa) {
+    let over = caSum - clampedCa;
+    for (const part of [...schema.caParts].reverse()) {
+      if (caBreakdown[part.key] > 0 && over > 0) {
+        const sub = Math.min(caBreakdown[part.key], over);
+        caBreakdown[part.key] -= sub;
+        over -= sub;
+      }
+    }
+  }
+  return {
+    continuousMarks: Object.values(caBreakdown).reduce((a, b) => a + b, 0),
+    caBreakdown,
+  };
+}
+
+export function buildCaBreakdownForRatio(
+  schema: SubjectEvalSchema2026,
+  ratio: number
+): { continuousMarks: number; caBreakdown: Record<CaPartKey, number> } {
+  const caBreakdown: Record<CaPartKey, number> = {
+    textbookWork: 0,
+    classActivity: 0,
+    comprehension: 0,
+    classTest: 0,
+  };
+  let sum = 0;
+  schema.caParts.forEach((part) => {
+    const val = Math.max(0, Math.min(part.max, Math.round(part.max * ratio)));
+    caBreakdown[part.key] = val;
+    sum += val;
+  });
+  return { continuousMarks: sum, caBreakdown };
+}
+
 export function buildDetailForSchema2026(
   schema: SubjectEvalSchema2026,
   targetTotal: number

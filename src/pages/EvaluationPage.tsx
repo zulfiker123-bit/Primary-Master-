@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpCircle,
-  BookOpen,
   BookOpenCheck,
   CheckCircle2,
   ClipboardCheck,
@@ -28,18 +27,12 @@ import {
   getNextClassLabel,
   StudentPromotionCandidate,
 } from '../components/EvaluationPromotionModal';
-import {
-  buildCaBreakdownForRatio,
-  CaRowItem,
-  ContinuousAssessmentPanel,
-  PiLevelSpec,
-} from '../components/ContinuousAssessmentPanel';
 import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialEmblems';
 import { PageShell } from '../components/PageShell';
 import { CLASS_LEVELS } from '../data/curriculum';
 import {
+  buildCaBreakdownForMarks,
   buildDetailForSchema2026,
-  CaPartKey,
   CONSOLIDATED_ANNUAL_TERM,
   EVALUATION_TERMS,
   getClassGrandFullMarks,
@@ -81,7 +74,6 @@ interface EvaluationPageProps {
 }
 
 type GradingDisplayMode = 'nctb_2026' | 'gpa_5' | 'both';
-type EvaluationWorkspaceTab = 'continuous' | 'results';
 
 interface ComputedSubjectRow {
   schema: SubjectEvalSchema2026;
@@ -196,11 +188,9 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
   );
   const [students, setStudents] = useLocalStorage<Student[]>('students_list_v1', []);
 
-  const [activeWorkspace, setActiveWorkspace] = useState<EvaluationWorkspaceTab>('continuous');
   const [selectedClass, setSelectedClass] = useState('পঞ্চম শ্রেণি');
   const [selectedTerm, setSelectedTerm] = useState<string>('৩য় প্রান্তিক');
   const [gradingMode, setGradingMode] = useState<GradingDisplayMode>('both');
-  const [caSelectedSubject, setCaSelectedSubject] = useState<string>('');
 
   // Detailed CA + SA Modal state
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
@@ -231,7 +221,6 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
 
-  const continuousSheetRef = useRef<HTMLDivElement>(null);
   const resultSheetRef = useRef<HTMLDivElement>(null);
   const marksheetRef = useRef<HTMLDivElement>(null);
 
@@ -299,16 +288,28 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
           const resolvedList = termRecords.map((tr) =>
             resolveSubjectDetail2026(tr, schema)
           );
-          const avgTotal =
+          const avgCa =
             resolvedList.length > 0
               ? Math.round(
-                  resolvedList.reduce(
-                    (s, item) => s + item.continuousMarks + item.summativeMarks,
-                    0
-                  ) / resolvedList.length
+                  resolvedList.reduce((s, item) => s + item.continuousMarks, 0) /
+                    resolvedList.length
                 )
               : 0;
-          detail = buildDetailForSchema2026(schema, avgTotal);
+          const avgSa =
+            schema.saMax > 0 && resolvedList.length > 0
+              ? Math.round(
+                  resolvedList.reduce((s, item) => s + item.summativeMarks, 0) /
+                    resolvedList.length
+                )
+              : 0;
+          const baseDetail = buildDetailForSchema2026(schema, avgCa + avgSa);
+          const builtCa = buildCaBreakdownForMarks(schema, avgCa);
+          detail = {
+            ...baseDetail,
+            continuousMarks: builtCa.continuousMarks,
+            caBreakdown: builtCa.caBreakdown,
+            summativeMarks: Math.max(0, Math.min(schema.saMax, avgSa)),
+          };
         } else {
           detail = resolveSubjectDetail2026(record, schema);
         }
@@ -641,27 +642,18 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
     setDraftMeta(null);
   };
 
-  const handleCaPartChange = (key: CaPartKey, value: number, maxVal: number) => {
-    if (!draftDetail) return;
-    const clamped = Math.max(0, Math.min(maxVal, Math.round(value || 0)));
-    const prevBd = draftDetail.caBreakdown || {};
-    const nextBd = {
-      textbookWork: prevBd.textbookWork ?? 0,
-      classActivity: prevBd.classActivity ?? 0,
-      comprehension: prevBd.comprehension ?? 0,
-      classTest: prevBd.classTest ?? 0,
-      [key]: clamped,
-    };
-    const nextCa =
-      nextBd.textbookWork +
-      nextBd.classActivity +
-      nextBd.comprehension +
-      nextBd.classTest;
+  const handleCaTotalChange = (value: number, maxVal: number) => {
+    if (!draftDetail || !editingSchema) return;
+    const clamped = Math.max(
+      0,
+      Math.min(maxVal, Math.round(Number.isFinite(value) ? value : 0))
+    );
+    const built = buildCaBreakdownForMarks(editingSchema, clamped);
 
     setDraftDetail({
       ...draftDetail,
-      caBreakdown: nextBd,
-      continuousMarks: nextCa,
+      caBreakdown: built.caBreakdown,
+      continuousMarks: built.continuousMarks,
     });
   };
 
@@ -694,64 +686,56 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
     });
   };
 
-  const effectiveCaSubject = useMemo(() => {
-    if (activeSchemas.some((s) => s.name === caSelectedSubject)) {
-      return caSelectedSubject;
-    }
-    return activeSchemas[0]?.name || '';
-  }, [activeSchemas, caSelectedSubject]);
-
-  const caPanelRows = useMemo<CaRowItem[]>(() => {
-    const activeSchema =
-      activeSchemas.find((s) => s.name === effectiveCaSubject) || activeSchemas[0];
-    return evaluatedRows.map((row) => {
-      const subjectItem = row.bySubject.find((s) => s.schema.name === activeSchema.name);
-      return {
-        record: row.record,
-        detail: subjectItem
-          ? subjectItem.detail
-          : resolveSubjectDetail2026(row.record, activeSchema),
-        meritRank: row.meritRank,
-        attendancePct: row.attendancePct,
-      };
-    });
-  }, [evaluatedRows, activeSchemas, effectiveCaSubject]);
-
-  const handleUpdateCaPart = (
+  const handleDirectSubjectMarksChange = (
     recordId: string,
     schema: SubjectEvalSchema2026,
-    partKey: CaPartKey,
-    value: number
+    field: 'ca' | 'sa',
+    rawValue: number
   ) => {
     if (isConsolidatedMode) return;
-    const partMax =
-      schema.caParts.find((p) => p.key === partKey)?.max ?? schema.caMax;
-    const safeVal = Number.isFinite(value) ? value : 0;
-    const clamped = Math.max(0, Math.min(partMax, Math.round(safeVal)));
+    const safeNum = Number.isFinite(rawValue) ? rawValue : 0;
 
     setRecords((prev) =>
       prev.map((r) => {
         if (r.id !== recordId) return r;
         const currentDetail = resolveSubjectDetail2026(r, schema);
-        const prevBd = currentDetail.caBreakdown || {};
-        const nextBd: Record<CaPartKey, number> = {
-          textbookWork: prevBd.textbookWork ?? 0,
-          classActivity: prevBd.classActivity ?? 0,
-          comprehension: prevBd.comprehension ?? 0,
-          classTest: prevBd.classTest ?? 0,
-          [partKey]: clamped,
-        };
-        const nextCa =
-          nextBd.textbookWork +
-          nextBd.classActivity +
-          nextBd.comprehension +
-          nextBd.classTest;
-        const nextDetail: SubjectAssessmentDetail = {
-          ...currentDetail,
-          caBreakdown: nextBd,
-          continuousMarks: nextCa,
-        };
-        const nextTotal = nextCa + nextDetail.summativeMarks;
+        let nextDetail: SubjectAssessmentDetail;
+
+        if (field === 'ca') {
+          const built = buildCaBreakdownForMarks(schema, safeNum);
+          nextDetail = {
+            ...currentDetail,
+            continuousMarks: built.continuousMarks,
+            caBreakdown: built.caBreakdown,
+          };
+        } else {
+          const clampedSa =
+            schema.saMax === 0
+              ? 0
+              : Math.max(0, Math.min(schema.saMax, Math.round(safeNum)));
+          const nextPartScores: Record<string, number> = {};
+          const nextSections: Partial<Record<QuestionTypeTag, number>> = {};
+          let allocated = 0;
+          if (schema.saMax > 0 && schema.saParts.length > 0) {
+            schema.saParts.forEach((p, idx) => {
+              const partVal =
+                idx === schema.saParts.length - 1
+                  ? Math.max(0, Math.min(p.maxMarks, clampedSa - allocated))
+                  : Math.min(p.maxMarks, Math.round((p.maxMarks / schema.saMax) * clampedSa));
+              nextPartScores[p.id] = partVal;
+              nextSections[p.questionType] = (nextSections[p.questionType] || 0) + partVal;
+              allocated += partVal;
+            });
+          }
+          nextDetail = {
+            ...currentDetail,
+            summativeMarks: clampedSa,
+            saPartScores: nextPartScores,
+            saSections: nextSections,
+          };
+        }
+
+        const nextTotal = nextDetail.continuousMarks + nextDetail.summativeMarks;
         const updated: EvaluationRecord = {
           ...r,
           subjectDetails: {
@@ -763,97 +747,6 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
           updated[schema.legacyField] = nextTotal;
         }
         return updated;
-      })
-    );
-  };
-
-  const handleApplyPiLevel = (
-    recordIds: string[],
-    schema: SubjectEvalSchema2026,
-    piLevel: PiLevelSpec
-  ) => {
-    if (isConsolidatedMode || recordIds.length === 0) return;
-    const targetSet = new Set(recordIds);
-    const { continuousMarks, caBreakdown } = buildCaBreakdownForRatio(
-      schema,
-      piLevel.ratio
-    );
-
-    setRecords((prev) =>
-      prev.map((r) => {
-        if (!targetSet.has(r.id)) return r;
-        const currentDetail = resolveSubjectDetail2026(r, schema);
-        const nextDetail: SubjectAssessmentDetail = {
-          ...currentDetail,
-          continuousMarks,
-          caBreakdown,
-          piRemark: piLevel.remark,
-        };
-        const nextTotal = continuousMarks + nextDetail.summativeMarks;
-        const updated: EvaluationRecord = {
-          ...r,
-          subjectDetails: {
-            ...(r.subjectDetails || {}),
-            [schema.name]: nextDetail,
-          },
-        };
-        if (schema.legacyField) {
-          updated[schema.legacyField] = nextTotal;
-        }
-        return updated;
-      })
-    );
-
-    setStatusMessage(
-      `${toBanglaDigit(recordIds.length)} জন শিক্ষার্থীর "${schema.shortName}" বিষয়ে পারদর্শিতার সূচক (${piLevel.shortLabel}) প্রয়োগ করা হয়েছে।`
-    );
-  };
-
-  const handleUpdateCaRemark = (
-    recordId: string,
-    schema: SubjectEvalSchema2026,
-    remark: string
-  ) => {
-    if (isConsolidatedMode) return;
-    setRecords((prev) =>
-      prev.map((r) => {
-        if (r.id !== recordId) return r;
-        const currentDetail = resolveSubjectDetail2026(r, schema);
-        return {
-          ...r,
-          subjectDetails: {
-            ...(r.subjectDetails || {}),
-            [schema.name]: {
-              ...currentDetail,
-              piRemark: remark,
-            },
-          },
-        };
-      })
-    );
-  };
-
-  const handleUpdateRowQuality = (
-    recordId: string,
-    qualityKey: 'activity' | 'discipline' | 'behavior',
-    value: QualityRating
-  ) => {
-    if (isConsolidatedMode) return;
-    setRecords((prev) =>
-      prev.map((r) => {
-        if (r.id !== recordId) return r;
-        const base = r.personalQualities || {
-          activity: 'ক' as QualityRating,
-          discipline: 'ক' as QualityRating,
-          behavior: 'ক' as QualityRating,
-        };
-        return {
-          ...r,
-          personalQualities: {
-            ...base,
-            [qualityKey]: value,
-          },
-        };
       })
     );
   };
@@ -1260,52 +1153,31 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
     return null;
   };
 
-  const getActiveSheetElement = () =>
-    activeWorkspace === 'continuous'
-      ? continuousSheetRef.current
-      : resultSheetRef.current;
-
-  const activeSheetFilename =
-    activeWorkspace === 'continuous'
-      ? `continuous-assessment-${selectedClass}-${selectedTerm}-${effectiveCaSubject}`.replace(
-          /\s+/g,
-          '-'
-        )
-      : `result-sheet-${selectedClass}-${selectedTerm}`.replace(/\s+/g, '-');
+  const resultSheetFilename = `result-sheet-${selectedClass}-${selectedTerm}`.replace(/\s+/g, '-');
 
   return (
     <PageShell
-      title="ধারাবাহিক মূল্যায়ন ও রেজাল্ট শিট (২০২৬)"
-      subtitle="NCTB ২০২৬ শিক্ষাক্রম অনুযায়ী বিষয়ভিত্তিক ধারাবাহিক মূল্যায়ন, পারদর্শিতার সূচক (PI), সামষ্টিক ফলাফল ও মার্কশিট"
+      title="মূল্যায়ন, রেজাল্ট শিট ও মার্কশিট (২০২৬)"
+      subtitle="রেজাল্ট শিট ও মার্কশিটে ধারাবাহিক ও সামষ্টিক মূল্যায়নে প্রাপ্ত নম্বর এন্ট্রি, মেধাক্রম, গ্রেড ও প্রিন্ট"
       onNavigate={onNavigate}
       onPrint={() =>
         triggerSmartPrint({
-          element: getActiveSheetElement(),
-          filename: activeSheetFilename,
+          element: resultSheetRef.current,
+          filename: resultSheetFilename,
           orientation: 'landscape',
         })
       }
-      printLabel={
-        activeWorkspace === 'continuous'
-          ? 'ধারাবাহিক রেজিস্টার প্রিন্ট'
-          : 'রেজাল্ট শিট প্রিন্ট'
-      }
+      printLabel="রেজাল্ট শিট প্রিন্ট"
       onExportPdf={() =>
-        handleExportPdf(getActiveSheetElement(), activeSheetFilename, 'landscape')
+        handleExportPdf(resultSheetRef.current, resultSheetFilename, 'landscape')
       }
       exportingPdf={exportingPdf}
-      pdfLabel={
-        activeWorkspace === 'continuous' ? 'ধারাবাহিক PDF' : 'রেজাল্ট শিট PDF'
-      }
+      pdfLabel="রেজাল্ট শিট PDF"
       onExportWord={() =>
-        handleExportWord(getActiveSheetElement(), activeSheetFilename, 'landscape')
+        handleExportWord(resultSheetRef.current, resultSheetFilename, 'landscape')
       }
       exportingWord={exportingWord}
-      wordLabel={
-        activeWorkspace === 'continuous'
-          ? 'ধারাবাহিক Word (.docx)'
-          : 'রেজাল্ট শিট Word (.docx)'
-      }
+      wordLabel="রেজাল্ট শিট Word (.docx)"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -1342,43 +1214,11 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
     >
       {/* Controls & Quick Actions */}
       <div className="no-print mb-5 rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
-        {/* Segmented Workspace Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div
-            role="tablist"
-            aria-label="মূল্যায়ন কর্মক্ষেত্র"
-            className="inline-flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeWorkspace === 'continuous'}
-              onClick={() => setActiveWorkspace('continuous')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
-                activeWorkspace === 'continuous'
-                  ? 'bg-emerald-900 text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-white/70'
-              }`}
-            >
-              <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-              <span>ধারাবাহিক মূল্যায়ন (PI ও নম্বর)</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeWorkspace === 'results'}
-              onClick={() => setActiveWorkspace('results')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
-                activeWorkspace === 'results'
-                  ? 'bg-emerald-900 text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-white/70'
-              }`}
-            >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              <span>রেজাল্ট শিট, মেধাক্রম ও মার্কশিট</span>
-            </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+            <FileSpreadsheet className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <span>রেজাল্ট শিট, মেধাক্রম ও মার্কশিট</span>
           </div>
-
           <span className="text-xs text-slate-500 tabular-nums">
             সক্রিয় শ্রেণি: <strong className="text-slate-900">{selectedClass}</strong> ·{' '}
             <strong className="text-slate-900">{selectedTerm}</strong>
@@ -1566,7 +1406,7 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
             </span>
           </div>
           <span className="font-semibold text-emerald-800">
-            পাস: ৪০% (বিশেষ চাহিদা ৩৩%) · নম্বরে ক্লিক করে ধারাবাহিক ও সামষ্টিক মোট নম্বর বসান
+            পাস: ৪০% (বিশেষ চাহিদা ৩৩%) · নম্বরে ক্লিক করে অথবা মার্কশিট থেকে ধারাবাহিক ও সামষ্টিক নম্বর বসান
           </span>
         </div>
 
@@ -1584,33 +1424,11 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
         )}
       </div>
 
-      {/* Active Workspace View: Continuous Assessment Tracker vs Result Sheet */}
-      {activeWorkspace === 'continuous' ? (
-        <ContinuousAssessmentPanel
-          classLevel={selectedClass}
-          term={selectedTerm}
-          isConsolidatedMode={isConsolidatedMode}
-          schemas={activeSchemas}
-          rows={caPanelRows}
-          selectedSubjectName={effectiveCaSubject}
-          onSelectSubjectName={setCaSelectedSubject}
-          profile={profile}
-          onSelectTerm={(nextTerm) => {
-            setSelectedTerm(nextTerm);
-            setMarksheetStudentKey(null);
-          }}
-          onUpdateCaPart={handleUpdateCaPart}
-          onApplyPiLevel={handleApplyPiLevel}
-          onUpdateRemark={handleUpdateCaRemark}
-          onUpdateQuality={handleUpdateRowQuality}
-          onOpenDetailedModal={openDetailedEditor}
-          sheetRef={continuousSheetRef}
-        />
-      ) : (
-        <div
-          ref={resultSheetRef}
-          className="relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-xs text-slate-900"
-        >
+      {/* Result Sheet & Merit List */}
+      <div
+        ref={resultSheetRef}
+        className="relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-xs text-slate-900"
+      >
         <OfficialWatermark opacityClass="opacity-[0.04]" />
 
         <div className="relative z-10">
@@ -1765,7 +1583,7 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
                               <button
                                 type="button"
                                 onClick={() => openDetailedEditor(r)}
-                                title="ধারাবাহিক ও সামষ্টিক এন্ট্রি"
+                                title="বিষয়ভিত্তিক ধারাবাহিক ও সামষ্টিক নম্বর এন্ট্রি"
                                 className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] font-semibold text-emerald-900 hover:bg-emerald-100"
                               >
                                 <SlidersHorizontal className="h-3 w-3" />
@@ -1826,8 +1644,7 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
             </div>
           </div>
         </div>
-        </div>
-      )}
+      </div>
 
       {/* Detailed CA (4 parts) + SA (Question Structure) + Metadata Editor Modal */}
       {editingStudent && draftDetail && editingSchema && draftMeta && (
@@ -1942,58 +1759,37 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
                     </div>
                   </div>
 
-                  {/* Part 1: 4-Area NCTB 2026 Continuous Assessment (CA) */}
+                  {/* Part 1: Direct Continuous Marks Entry */}
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs sm:text-sm font-bold text-emerald-950 flex items-center gap-1.5">
-                        <BookOpen className="h-4 w-4 text-emerald-700" />
-                        <span>
-                          ১. ধারাবাহিক মূল্যায়ন (৪টি ক্ষেত্র) — পূর্ণমান:{' '}
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-bold text-emerald-950">
+                          ১. ধারাবাহিক মূল্যায়নে প্রাপ্ত নম্বর — পূর্ণমান:{' '}
                           {toBanglaDigit(editingSchema.caMax)}
+                        </h4>
+                        <p className="text-[11px] text-emerald-800 mt-0.5">
+                          সরাসরি ধারাবাহিক মূল্যায়নের মোট প্রাপ্ত নম্বর (০ থেকে{' '}
+                          {toBanglaDigit(editingSchema.caMax)}) এন্ট্রি করুন
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          id="ca-total-marks-input"
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={editingSchema.caMax}
+                          value={draftDetail.continuousMarks}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) =>
+                            handleCaTotalChange(Number(e.target.value), editingSchema.caMax)
+                          }
+                          className="w-24 rounded-xl border-2 border-emerald-600/40 bg-white px-3 py-2 text-center text-base font-extrabold text-slate-950 tabular-nums focus:border-emerald-700 focus:outline-none"
+                        />
+                        <span className="text-sm font-bold text-emerald-950 tabular-nums">
+                          / {toBanglaDigit(editingSchema.caMax)}
                         </span>
-                      </h4>
-                      <span className="text-xs font-bold text-emerald-800 tabular-nums">
-                        প্রাপ্ত: {toBanglaDigit(draftDetail.continuousMarks)} /{' '}
-                        {toBanglaDigit(editingSchema.caMax)}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {editingSchema.caParts.map((part) => {
-                        const val = draftDetail.caBreakdown?.[part.key] ?? 0;
-                        return (
-                          <div
-                            key={part.key}
-                            className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between gap-3"
-                          >
-                            <label className="text-xs font-semibold text-slate-800 leading-snug flex-1">
-                              <span className="text-emerald-800 font-bold mr-1">
-                                {part.code}
-                              </span>
-                              {part.label}
-                            </label>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <input
-                                type="number"
-                                min={0}
-                                max={part.max}
-                                value={val}
-                                onChange={(e) =>
-                                  handleCaPartChange(
-                                    part.key,
-                                    Number(e.target.value),
-                                    part.max
-                                  )
-                                }
-                                className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center text-sm font-bold tabular-nums"
-                              />
-                              <span className="text-xs text-slate-500 tabular-nums">
-                                / {toBanglaDigit(part.max)}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
+                      </div>
                     </div>
                   </div>
 
@@ -2295,13 +2091,75 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
                         <td className="border border-slate-700 p-2 text-center">
                           {toBanglaDigit(row.schema.fullMarks)}
                         </td>
-                        <td className="border border-slate-700 p-2 text-center font-medium">
-                          {toBanglaDigit(row.detail.continuousMarks)}
+                        <td className="border border-slate-700 p-1.5 text-center font-medium">
+                          {marksheetRow.isConsolidated ? (
+                            <span>{toBanglaDigit(row.detail.continuousMarks)}</span>
+                          ) : (
+                            <>
+                              <div className="no-print inline-flex items-center justify-center gap-1">
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={0}
+                                  max={row.schema.caMax}
+                                  value={row.detail.continuousMarks}
+                                  onFocus={(e) => e.target.select()}
+                                  onChange={(e) =>
+                                    handleDirectSubjectMarksChange(
+                                      marksheetRow.record.id,
+                                      row.schema,
+                                      'ca',
+                                      Number(e.target.value)
+                                    )
+                                  }
+                                  aria-label={`${row.schema.name} ধারাবাহিক প্রাপ্ত নম্বর`}
+                                  className="w-14 h-7 rounded border border-emerald-400 bg-white px-1 text-center text-xs font-bold text-slate-950 focus:border-emerald-700 focus:outline-none tabular-nums"
+                                />
+                                <span className="text-[11px] text-slate-500">
+                                  /{toBanglaDigit(row.schema.caMax)}
+                                </span>
+                              </div>
+                              <span className="hidden print:inline font-medium">
+                                {toBanglaDigit(row.detail.continuousMarks)}
+                              </span>
+                            </>
+                          )}
                         </td>
-                        <td className="border border-slate-700 p-2 text-center font-medium">
-                          {row.schema.saMax > 0
-                            ? toBanglaDigit(row.detail.summativeMarks)
-                            : 'প্রযোজ্য নয়'}
+                        <td className="border border-slate-700 p-1.5 text-center font-medium">
+                          {row.schema.saMax === 0 ? (
+                            'প্রযোজ্য নয়'
+                          ) : marksheetRow.isConsolidated ? (
+                            toBanglaDigit(row.detail.summativeMarks)
+                          ) : (
+                            <>
+                              <div className="no-print inline-flex items-center justify-center gap-1">
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={0}
+                                  max={row.schema.saMax}
+                                  value={row.detail.summativeMarks}
+                                  onFocus={(e) => e.target.select()}
+                                  onChange={(e) =>
+                                    handleDirectSubjectMarksChange(
+                                      marksheetRow.record.id,
+                                      row.schema,
+                                      'sa',
+                                      Number(e.target.value)
+                                    )
+                                  }
+                                  aria-label={`${row.schema.name} সামষ্টিক প্রাপ্ত নম্বর`}
+                                  className="w-14 h-7 rounded border border-slate-300 bg-white px-1 text-center text-xs font-bold text-slate-950 focus:border-emerald-700 focus:outline-none tabular-nums"
+                                />
+                                <span className="text-[11px] text-slate-500">
+                                  /{toBanglaDigit(row.schema.saMax)}
+                                </span>
+                              </div>
+                              <span className="hidden print:inline font-medium">
+                                {toBanglaDigit(row.detail.summativeMarks)}
+                              </span>
+                            </>
+                          )}
                         </td>
                         {marksheetRow.isConsolidated && (
                           <>

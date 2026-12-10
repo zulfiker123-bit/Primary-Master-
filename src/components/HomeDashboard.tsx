@@ -60,8 +60,8 @@ const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
   {
     route: 'evaluation',
     indexNo: '০২',
-    title: 'ধারাবাহিক মূল্যায়ন রেকর্ড',
-    subtitle: 'শিক্ষার্থীর মূল্যায়ন, নম্বরপত্র ও প্রগতি রিপোর্ট সংরক্ষণ',
+    title: 'মূল্যায়ন, রেজাল্ট ও মার্কশিট',
+    subtitle: 'রেজাল্ট শিট ও মার্কশিটে ধারাবাহিক ও সামষ্টিক নম্বর এন্ট্রি, মেধাক্রম ও প্রগতি রিপোর্ট',
     category: 'মূল্যায়ন ও রিপোর্ট',
     icon: ClipboardCheck,
     toneClass: 'bg-rose-50 text-rose-800 border-rose-200/80',

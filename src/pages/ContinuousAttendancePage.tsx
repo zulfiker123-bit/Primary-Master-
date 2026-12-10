@@ -16,17 +16,15 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import {
-  buildCaBreakdownForRatio,
-  PI_LEVEL_SPECS,
-} from '../components/ContinuousAssessmentPanel';
 import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialEmblems';
 import { PageShell } from '../components/PageShell';
 import { CLASS_LEVELS } from '../data/curriculum';
 import {
+  buildCaBreakdownForRatio,
   EVALUATION_TERMS,
   getEvaluationSchemasForClass,
   normalizeTermName,
+  PI_LEVEL_SPECS,
   resolveSubjectDetail2026,
 } from '../data/evaluationSchema2026';
 import { useLocalStorage } from '../hooks/useLocalStorage';

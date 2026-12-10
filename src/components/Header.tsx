@@ -113,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
         {[
           { route: 'home' as RouteKey, label: 'ড্যাশবোর্ড', fullLabel: 'ড্যাশবোর্ড', icon: Home },
           { route: 'continuous_attendance' as RouteKey, label: 'হাজিরা', fullLabel: 'ধারাবাহিক মূল্যায়ন হাজিরা', icon: UserCheck },
-          { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন', fullLabel: 'ধারাবাহিক মূল্যায়ন রেকর্ড', icon: ClipboardCheck },
+          { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন', fullLabel: 'মূল্যায়ন, রেজাল্ট ও মার্কশিট', icon: ClipboardCheck },
           { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN', fullLabel: 'মাসিক FLN', icon: ClipboardList },
           { route: 'students' as RouteKey, label: 'শিক্ষার্থী', fullLabel: 'শিক্ষার্থী প্রোফাইল', icon: Users },
         ].map((tab) => {
