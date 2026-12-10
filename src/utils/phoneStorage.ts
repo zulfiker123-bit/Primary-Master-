@@ -1,7 +1,4 @@
-import { INITIAL_LESSON_PLANS, INITIAL_QUESTIONS } from '../data/curriculum';
 import { downloadJsonFile } from './bangla';
-import { countMergedLessonPlans } from './lessonPlanDelta';
-import { countMergedQuestions } from './questionBankDelta';
 
 const DB_NAME = 'PrimaryTeacherOfflineDB';
 const DB_VERSION = 1;
@@ -50,11 +47,7 @@ export interface LocalDatabaseSummary {
   students: number;
   evaluations: number;
   notices: number;
-  lessonPlans: number;
-  questions: number;
-  bookNotes: number;
-  forumPosts: number;
-  videos: number;
+  attendanceDays: number;
   portals: number;
   flnRecords: number;
   hasProfile: boolean;
@@ -71,8 +64,6 @@ export interface BackupFilePreview {
   studentsCount: number;
   evaluationsCount: number;
   noticesCount: number;
-  lessonPlansCount: number;
-  questionsCount: number;
 }
 
 export interface PhoneStorageStatus {
@@ -354,16 +345,20 @@ export function getLocalDatabaseSummary(): LocalDatabaseSummary {
     }
   }
 
+  const attendanceObj = safeReadJson('continuous_attendance_records_v1') as {
+    days?: Record<string, unknown>;
+  } | null;
+  const attendanceDays =
+    attendanceObj && attendanceObj.days && typeof attendanceObj.days === 'object'
+      ? Object.keys(attendanceObj.days).length
+      : 0;
+
   const lastBackupRaw = safeReadJson(LAST_BACKUP_STORAGE_KEY);
   return {
     students: safeArrayCount('students_list_v1'),
     evaluations: safeArrayCount('evaluation_records_v1'),
     notices: safeArrayCount('app_notices_v1'),
-    lessonPlans: countMergedLessonPlans(),
-    questions: countMergedQuestions(),
-    bookNotes: safeArrayCount('custom_book_notes_v1'),
-    forumPosts: safeArrayCount('teacher_forum_v1'),
-    videos: safeArrayCount('edu_videos_v1'),
+    attendanceDays,
     portals: safeArrayCount('custom_portals_v1'),
     flnRecords: safeArrayCount('monthly_fln_records_v1'),
     hasProfile: Boolean(safeReadJson('teacher_profile_data')),
@@ -464,12 +459,6 @@ export function inspectBackupFile(rawText: string): BackupFilePreview {
     studentsCount: Array.isArray(parsed.students) ? parsed.students.length : 0,
     evaluationsCount: Array.isArray(parsed.evaluations) ? parsed.evaluations.length : 0,
     noticesCount: Array.isArray(parsed.notices) ? parsed.notices.length : 0,
-    lessonPlansCount: Array.isArray(parsed.lessonPlans)
-      ? Math.max(parsed.lessonPlans.length, INITIAL_LESSON_PLANS.length)
-      : INITIAL_LESSON_PLANS.length,
-    questionsCount: Array.isArray(parsed.questions)
-      ? Math.max(parsed.questions.length, INITIAL_QUESTIONS.length)
-      : INITIAL_QUESTIONS.length,
   };
 }
 

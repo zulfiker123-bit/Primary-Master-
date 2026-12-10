@@ -11,7 +11,7 @@ import {
 import {
   EvaluationRecord,
   QualityRating,
-  QuestionItem,
+  QuestionTypeTag,
   Student,
   SubjectAssessmentDetail,
   TeacherProfile,
@@ -195,7 +195,7 @@ export function buildDetailFromCaAndSa2026(
   }
 
   const saPartScores: Record<string, number> = {};
-  const saSections: Partial<Record<QuestionItem['type'], number>> = {};
+  const saSections: Partial<Record<QuestionTypeTag, number>> = {};
   if (schema.saMax > 0 && schema.saParts.length > 0) {
     let saAllocated = 0;
     schema.saParts.forEach((part, idx) => {

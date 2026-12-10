@@ -41,8 +41,7 @@ import {
   STUDENT_RELIGIONS,
   TeacherProfile,
 } from '../types';
-import { toBanglaDigit } from '../utils/bangla';
-import { getLocalIsoDate } from '../utils/lessonReminders';
+import { getLocalIsoDate, toBanglaDigit } from '../utils/bangla';
 import { exportElementToA4Pdf } from '../utils/pdfExport';
 import { triggerSmartPrint } from '../utils/printHelper';
 import { normalizeClassLevel } from '../utils/studentExcel';

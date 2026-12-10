@@ -13,8 +13,6 @@ import {
   Calendar,
   BookOpen,
   AlertTriangle,
-  FileText,
-  EyeOff,
 } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialEmblems';
@@ -30,7 +28,6 @@ import {
   getMonthTargetForClass,
   MONTH_FLN_MILESTONES,
 } from '../data/flnFramework';
-import { getMonthlyFlnQuestionSet } from '../data/flnMonthlyAssessments';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { RouteKey, Student, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
@@ -49,7 +46,7 @@ interface MonthlyFlnPageProps {
   onNavigate: (route: RouteKey) => void;
 }
 
-type FlnTab = 'assess' | 'questions' | 'matrix' | 'preview';
+type FlnTab = 'assess' | 'matrix' | 'preview';
 
 const LEVEL_ORDER: FlnLevel[] = ['mastered', 'developing', 'remedial'];
 
@@ -70,14 +67,11 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
   const [selectedMonth, setSelectedMonth] = useState<number>(() => new Date().getMonth());
   const [domainFilter, setDomainFilter] = useState<'সব' | FlnDomain>('সব');
   const [activeTab, setActiveTab] = useState<FlnTab>('assess');
-  const [questionSubjectFilter, setQuestionSubjectFilter] = useState<'সব' | 'বাংলা' | 'English' | 'গণিত'>('সব');
-  const [showQuestionAnswers, setShowQuestionAnswers] = useState(true);
   const [newRoll, setNewRoll] = useState('');
   const [newName, setNewName] = useState('');
   const [exportingPdf, setExportingPdf] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
   const reportRef = useRef<HTMLDivElement>(null);
-  const questionSheetRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => {
     setStatusNotice(msg);
@@ -111,10 +105,6 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
   const monthTarget = useMemo(
     () => getMonthTargetForClass(selectedMonth, selectedClass),
     [selectedMonth, selectedClass]
-  );
-  const currentQuestionSet = useMemo(
-    () => getMonthlyFlnQuestionSet(selectedClass, selectedMonth),
-    [selectedClass, selectedMonth]
   );
 
   // Automatically keep all registered students (`students_list_v1`) synced into FLN records
@@ -283,21 +273,6 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
 
   const handleExportPdf = async () => {
     if (exportingPdf) return;
-    if (activeTab === 'questions') {
-      if (!questionSheetRef.current) return;
-      setExportingPdf(true);
-      try {
-        await exportElementToA4Pdf(
-          questionSheetRef.current,
-          `fln-question-${selectedClass}-${currentMilestone.monthName}`.replace(/\s+/g, '-'),
-          { orientation: 'portrait' }
-        );
-      } finally {
-        setExportingPdf(false);
-      }
-      return;
-    }
-
     setActiveTab('preview');
     setExportingPdf(true);
     setTimeout(async () => {
@@ -316,15 +291,6 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
   };
 
   const handlePrint = () => {
-    if (activeTab === 'questions') {
-      triggerSmartPrint({
-        element: questionSheetRef.current,
-        filename: `fln-question-${selectedClass}-${currentMilestone.monthName}`,
-        orientation: 'portrait',
-      });
-      return;
-    }
-
     setActiveTab('preview');
     setTimeout(() => {
       triggerSmartPrint({
@@ -342,14 +308,14 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
 
   return (
     <PageShell
-      title="মাসিক FLN, যাচাই অনুচ্ছেদ ও প্রান্তিক যোগ্যতা (১২ মাস)"
-      subtitle="প্রান্তিক যোগ্যতার ভিত্তিতে ৩য়, ৪র্থ ও ৫ম শ্রেণিসহ সকল শ্রেণির ১২ মাসের FLN যাচাই অনুচ্ছেদ, প্রশ্নপত্র ও প্রতিবেদন"
+      title="মাসিক FLN যাচাই ও প্রশাসনিক প্রতিবেদন (১২ মাস)"
+      subtitle="৩য়, ৪র্থ ও ৫ম শ্রেণিসহ সকল শ্রেণির ১২ মাসের প্রান্তিক যোগ্যতাভিত্তিক FLN মূল্যায়ন রেকর্ড ও A4 প্রতিবেদন"
       onNavigate={onNavigate}
       onPrint={handlePrint}
-      printLabel={activeTab === 'questions' ? 'FLN প্রশ্ন প্রিন্ট (A4)' : 'FLN প্রতিবেদন প্রিন্ট (A4)'}
+      printLabel="FLN প্রতিবেদন প্রিন্ট (A4)"
       onExportPdf={handleExportPdf}
       exportingPdf={exportingPdf}
-      pdfLabel={activeTab === 'questions' ? 'প্রশ্ন PDF (A4)' : 'PDF সংরক্ষণ (A4)'}
+      pdfLabel="PDF সংরক্ষণ (A4)"
       actions={
         <button
           type="button"
@@ -407,7 +373,6 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
           <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-100 rounded-xl self-start">
             {[
               { id: 'assess' as FlnTab, label: 'মাসিক যাচাই এন্ট্রি', icon: ClipboardCheck },
-              { id: 'questions' as FlnTab, label: 'মাসিক FLN প্রশ্ন ও অনুচ্ছেদ', icon: FileText },
               { id: 'matrix' as FlnTab, label: '১২ মাসের বার্ষিক ছক', icon: Calendar },
               { id: 'preview' as FlnTab, label: 'A4 প্রতিবেদন প্রিভিউ', icon: Eye },
             ].map((tab) => {
@@ -869,291 +834,6 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* TAB 1.5: Month-wise FLN Passages & Question Paper (Printable A4 Portrait Narrow Margin) */}
-      {activeTab === 'questions' && (
-        <div className="space-y-4">
-          {/* Control Strip */}
-          <div className="no-print rounded-2xl bg-white border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(['সব', 'বাংলা', 'English', 'গণিত'] as const).map((sub) => (
-                <button
-                  key={sub}
-                  type="button"
-                  onClick={() => setQuestionSubjectFilter(sub)}
-                  className={`h-9 rounded-xl px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                    questionSubjectFilter === sub
-                      ? 'bg-[#102A23] text-white'
-                      : 'bg-stone-100 text-slate-700 hover:bg-stone-200'
-                  }`}
-                >
-                  {sub === 'সব' ? 'সকল বিষয় (পূর্ণ সেট)' : sub}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowQuestionAnswers((v) => !v)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  showQuestionAnswers
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                    : 'border-amber-300 bg-amber-50 text-amber-900'
-                }`}
-              >
-                {showQuestionAnswers ? (
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>
-                  {showQuestionAnswers ? 'শিক্ষক কপি (উত্তরসহ)' : 'শিক্ষার্থী কপি (উত্তর ছাড়া)'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportPdf}
-                disabled={exportingPdf}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 whitespace-nowrap"
-              >
-                {exportingPdf ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{exportingPdf ? 'PDF হচ্ছে...' : 'প্রশ্ন PDF (A4)'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#102A23] px-3.5 text-xs font-semibold text-white hover:bg-emerald-950 whitespace-nowrap"
-              >
-                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>প্রিন্ট (A4 মার্জিনবিহীন)</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Printable A4 Portrait Sheet (Narrow Margin 12.7mm) */}
-          <div
-            ref={questionSheetRef}
-            className="relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-stone-200 p-5 sm:p-7 text-slate-900 max-w-[900px] mx-auto"
-          >
-            <OfficialWatermark opacityClass="opacity-[0.04]" />
-
-            <div className="relative z-10 space-y-4">
-              <OfficialA4Letterhead
-                schoolName={profile.school || '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়'}
-                addressLine={`${profile.villagePost ? profile.villagePost + ', ' : ''}${profile.upazila || 'আশাশুনি'}, ${profile.district || 'সাতক্ষীরা'}`}
-                documentTitle={currentQuestionSet.title}
-                subtitle={`লক্ষ্য পঠন গতি: ${toBanglaDigit(currentQuestionSet.targetWpm)}+ শব্দ/মিনিট · প্রান্তিক যোগ্যতা ভিত্তিক মাসিক FLN যাচাই (${showQuestionAnswers ? 'শিক্ষক নির্দেশিকা ও উত্তরসহ' : 'শিক্ষার্থী মূল্যায়ন কপি'})`}
-                compact
-              />
-
-              {/* Student Test Header Line */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border border-slate-500 rounded-md px-3 py-2 text-xs bg-slate-50/70">
-                <div>
-                  <strong>শিক্ষার্থীর নাম:</strong> ..............................
-                </div>
-                <div>
-                  <strong>শ্রেণি ও রোল:</strong> {selectedClass}, .........
-                </div>
-                <div>
-                  <strong>মাস:</strong> {currentQuestionSet.monthName} ২০২৬
-                </div>
-                <div>
-                  <strong>তারিখ:</strong> ............................
-                </div>
-              </div>
-
-              {/* BANGLA PASSAGE & QUESTIONS */}
-              {(questionSubjectFilter === 'সব' || questionSubjectFilter === 'বাংলা') && (
-                <section
-                  style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                  className="border border-slate-400 rounded-lg p-3.5 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-1.5">
-                    <h3 className="text-sm font-extrabold text-emerald-950">
-                      ক) বাংলা সাবলীল পঠন (ORF) অনুচ্ছেদ ও বোধগম্যতা যাচাই
-                    </h3>
-                    <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
-                      অনুচ্ছেদ শব্দসংখ্যা: {toBanglaDigit(currentQuestionSet.bangla.wordCount)} শব্দ · লক্ষ্য: ১ মিনিটে {toBanglaDigit(currentQuestionSet.targetWpm)}+ শব্দ
-                    </span>
-                  </div>
-
-                  <div className="rounded-md bg-emerald-50/40 border border-emerald-200 p-3">
-                    <p className="text-xs font-bold text-slate-800 mb-1">
-                      পাঠ শিরোনাম: {currentQuestionSet.bangla.passageTitle}
-                    </p>
-                    <p className="text-[14px] leading-[1.75] text-slate-950 font-medium">
-                      {currentQuestionSet.bangla.passageText}
-                    </p>
-                  </div>
-
-                  <div className="text-xs text-slate-700">
-                    <strong>যুক্তবর্ণ / ধ্বনি যাচাই: </strong>
-                    {currentQuestionSet.bangla.juktobornoPractice.join(' · ')}
-                  </div>
-
-                  <div className="space-y-1.5 text-xs pt-1">
-                    <p className="font-bold text-slate-900">বোধগম্যতা ও লিখন প্রশ্নোত্তর:</p>
-                    {currentQuestionSet.bangla.questions.map((item, idx) => (
-                      <div key={idx} className="pl-2 space-y-0.5">
-                        <p className="font-semibold text-slate-900">
-                          {toBanglaDigit(idx + 1)}। {item.q}
-                        </p>
-                        {showQuestionAnswers ? (
-                          <p className="text-emerald-900 font-medium pl-3">
-                            উত্তর: {item.a}
-                          </p>
-                        ) : (
-                          <p className="text-slate-400 pl-3">
-                            উত্তর: .................................................................................................................................
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* ENGLISH PASSAGE & QUESTIONS */}
-              {(questionSubjectFilter === 'সব' || questionSubjectFilter === 'English') && (
-                <section
-                  style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                  className="border border-slate-400 rounded-lg p-3.5 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-1.5">
-                    <h3 className="text-sm font-extrabold text-sky-950">
-                      খ) English Reading Fluency &amp; Comprehension Verification
-                    </h3>
-                    <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
-                      Words: {toBanglaDigit(currentQuestionSet.english.wordCount)} · Key Words:{' '}
-                      {currentQuestionSet.english.vocabulary.join(', ')}
-                    </span>
-                  </div>
-
-                  <div className="rounded-md bg-sky-50/40 border border-sky-200 p-3">
-                    <p className="text-xs font-bold text-slate-800 mb-1">
-                      Title: {currentQuestionSet.english.passageTitle}
-                    </p>
-                    <p className="text-[13.5px] leading-[1.65] text-slate-950 font-medium">
-                      {currentQuestionSet.english.passageText}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs pt-1">
-                    <p className="font-bold text-slate-900">Short WH-Questions:</p>
-                    {currentQuestionSet.english.questions.map((item, idx) => (
-                      <div key={idx} className="pl-2 space-y-0.5">
-                        <p className="font-semibold text-slate-900">
-                          {idx + 1}. {item.q}
-                        </p>
-                        {showQuestionAnswers ? (
-                          <p className="text-sky-900 font-medium pl-3">Ans: {item.a}</p>
-                        ) : (
-                          <p className="text-slate-400 pl-3">
-                            Ans: .................................................................................................................................
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* MATH NUMERACY & WORD PROBLEMS */}
-              {(questionSubjectFilter === 'সব' || questionSubjectFilter === 'গণিত') && (
-                <section
-                  style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                  className="border border-slate-400 rounded-lg p-3.5 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-1.5">
-                    <h3 className="text-sm font-extrabold text-amber-950">
-                      গ) গণিত সংখ্যাবোধ, মানসাঙ্ক ও কথার অঙ্ক যাচাই
-                    </h3>
-                    <span className="text-[11px] font-semibold text-slate-600">
-                      মূল বিষয়বস্তু: {currentQuestionSet.math.topicFocus}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    {currentQuestionSet.math.mentalMath.map((m, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded border border-amber-200 bg-amber-50/40 p-2 space-y-1"
-                      >
-                        <p className="font-semibold text-slate-900">
-                          {toBanglaDigit(idx + 1)}) {m.q}
-                        </p>
-                        {showQuestionAnswers ? (
-                          <p className="text-amber-950 font-bold">উত্তর: {m.a}</p>
-                        ) : (
-                          <p className="text-slate-400">উত্তর: .................</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-1.5 text-xs pt-1">
-                    <p className="font-bold text-slate-900">কাঠামোবদ্ধ / কথার অঙ্ক সমাধান:</p>
-                    {currentQuestionSet.math.wordProblems.map((wp, idx) => (
-                      <div key={idx} className="pl-2 space-y-0.5">
-                        <p className="font-semibold text-slate-900">
-                          {toBanglaDigit(idx + 1)}। {wp.q}
-                        </p>
-                        {showQuestionAnswers ? (
-                          <p className="text-emerald-900 font-semibold pl-3">
-                            সমাধান: {wp.a}
-                          </p>
-                        ) : (
-                          <div className="pl-3 pt-2 pb-1 border-b border-dotted border-slate-400 text-[11px] text-slate-400">
-                            সমাধানের স্থান:
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* Oral & WPM Assessment Rubric Box */}
-              <div
-                style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                className="border border-slate-700 rounded-md p-3 bg-slate-50/80 text-xs space-y-2"
-              >
-                <p className="font-bold text-slate-900">
-                  শিক্ষকের তাৎক্ষণিক FLN মূল্যায়ন রেকর্ড ({currentQuestionSet.monthName}):
-                </p>
-                <p className="text-[11px] text-slate-600">
-                  <strong>যাচাই নির্দেশনা: </strong>
-                  {currentQuestionSet.oralCheckNote}
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] font-semibold">
-                  <div className="border border-slate-300 bg-white px-2 py-1.5 rounded">
-                    বাংলা পঠন গতি: ........ / {toBanglaDigit(currentQuestionSet.targetWpm)} WPM
-                  </div>
-                  <div className="border border-slate-300 bg-white px-2 py-1.5 rounded">
-                    গণিত প্রাপ্ত নম্বর: .......... / ১০০
-                  </div>
-                  <div className="border border-slate-300 bg-white px-2 py-1.5 rounded col-span-2">
-                    অর্জন স্তর: [ ] ● অর্জিত &nbsp;&nbsp; [ ] ◐ অগ্রসরমান &nbsp;&nbsp; [ ] ▲ নিরাময়
-                  </div>
-                </div>
-                <div className="pt-5 flex items-end justify-between text-[11px]">
-                  <span className="text-slate-600">তারিখ: {getFormattedBanglaDate()}</span>
-                  <span className="border-t border-slate-700 pt-1 px-4 font-bold">
-                    মূল্যায়নকারী শিক্ষকের স্বাক্ষর ({profile.name || 'জুলফিকার রহমান'})
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

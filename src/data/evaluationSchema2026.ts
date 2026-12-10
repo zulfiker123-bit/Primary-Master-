@@ -1,4 +1,4 @@
-import { EvaluationRecord, QuestionItem, SubjectAssessmentDetail } from '../types';
+import { EvaluationRecord, QuestionTypeTag, SubjectAssessmentDetail } from '../types';
 
 export type CaPartKey = 'textbookWork' | 'classActivity' | 'comprehension' | 'classTest';
 
@@ -13,7 +13,7 @@ export interface CaPartSchema {
 export interface SaPartSchema {
   id: string;
   title: string;
-  questionType: QuestionItem['type'];
+  questionType: QuestionTypeTag;
   maxMarks: number;
   competencyNote: string;
 }
@@ -669,7 +669,7 @@ export function buildDetailForSchema2026(
   }
 
   const saPartScores: Record<string, number> = {};
-  const saSections: Partial<Record<QuestionItem['type'], number>> = {};
+  const saSections: Partial<Record<QuestionTypeTag, number>> = {};
   if (schema.saMax > 0 && schema.saParts.length > 0) {
     let saAllocated = 0;
     schema.saParts.forEach((part, idx) => {

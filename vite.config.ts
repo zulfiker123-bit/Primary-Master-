@@ -109,7 +109,7 @@ export default defineConfig(() => {
           name: 'প্রাইমারি মাস্টার',
           short_name: 'প্রাইমারি',
           description:
-            'প্রাইমারি মাস্টার — অফলাইন ও ক্লাউড-সিঙ্কড প্রাথমিক শিক্ষক সহায়িকা: পাঠ পরিকল্পনা, প্রশ্ন-উত্তর, মাসকাবারি (M.R), মূল্যায়ন রেকর্ড, আবেদন, সনদ ও শিক্ষার্থীর তথ্য।',
+            'প্রাইমারি মাস্টার — অফলাইন ও ক্লাউড-সিঙ্কড প্রাথমিক বিদ্যালয় প্রশাসনিক ব্যবস্থাপনা: ধারাবাহিক মূল্যায়ন হাজিরা, মূল্যায়ন রেকর্ড, মাসিক FLN প্রতিবেদন, শিক্ষার্থীর তথ্য, ক্লাস রুটিন, দাপ্তরিক আবেদন ও সনদপত্র।',
           theme_color: '#0F2922',
           background_color: '#F6F7F4',
           display: 'standalone',
@@ -212,20 +212,6 @@ export default defineConfig(() => {
               if (id.includes('/lucide-react/') || id.includes('/motion/')) {
                 return 'vendor-ui';
               }
-            }
-            if (
-              id.includes('/src/data/annualPlans') ||
-              id.includes('/src/data/annualLessonPlans') ||
-              id.includes('/src/data/sessionLessonPlans') ||
-              id.includes('/src/data/dateWiseAnnualPlans')
-            ) {
-              return 'data-lesson-plans';
-            }
-            if (
-              id.includes('/src/data/questionBank') ||
-              id.includes('/src/data/richQuestionBank')
-            ) {
-              return 'data-question-bank';
             }
             return undefined;
           },

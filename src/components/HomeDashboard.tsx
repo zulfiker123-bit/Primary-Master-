@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  BookMarked,
-  BookOpen,
-  FileText,
   FilePenLine,
   ClipboardList,
   ClipboardCheck,
@@ -16,32 +13,20 @@ import {
   Monitor,
   UserCheck,
   Bell,
-  Target,
   X,
-  BookOpenText,
-  Gamepad2,
-  Shield,
-  Volume2,
-  Layers,
   CalendarDays,
   Building2,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { countMergedLessonPlans } from '../utils/lessonPlanDelta';
-import { countMergedQuestions } from '../utils/questionBankDelta';
 import { FeatureSettings, ManagedModuleKey, NoticeItem, RouteKey, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
-import { DateReminderSummary, LessonReminderEntry } from '../utils/lessonReminders';
-import { LessonTeacherGuideInput } from '../utils/teacherGuideLookup';
 import { GOVT_MONOGRAM_SRC, DPE_LOGO_SRC } from './OfficialEmblems';
-import { TeacherGuideModal } from './TeacherGuideModal';
 
 interface HomeDashboardProps {
   profile: TeacherProfile;
   notices: NoticeItem[];
   featureSettings: FeatureSettings;
-  todayReminderSummary?: DateReminderSummary;
   onNavigate: (route: RouteKey) => void;
   onPrefetch: (route: RouteKey) => void;
   onOpenProfile: () => void;
@@ -50,7 +35,7 @@ interface HomeDashboardProps {
   onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
-type ServiceCategory = 'সব' | 'পাঠ ও পরীক্ষা' | 'দাপ্তরিক ও নথি' | 'শিক্ষার্থী ও সহপাঠ';
+type ServiceCategory = 'সব' | 'শিক্ষার্থী ও হাজিরা' | 'মূল্যায়ন ও রিপোর্ট' | 'দাপ্তরিক ও পোর্টাল';
 
 interface WorkspaceModuleDef {
   route: RouteKey;
@@ -64,156 +49,84 @@ interface WorkspaceModuleDef {
 
 const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
   {
-    route: 'lesson_plan',
-    indexNo: '০১',
-    title: 'দৈনিক পাঠ পরিকল্পনা',
-    subtitle: 'দৈনিক ও বার্ষিক পাঠ পরিকল্পনা, NCTB পাঠ্যপুস্তক ও শিক্ষক সহায়িকা (TG)',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: BookOpen,
-    toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
-  },
-  {
-    route: 'textbooks',
-    indexNo: '০২',
-    title: 'পাঠ্যবই (NCTB মূল বই)',
-    subtitle: 'সকল শ্রেণির সূচিপত্র অনুযায়ী পৃষ্ঠাভিত্তিক বই ও NCTB PDF থেকে টেক্সট যুক্তকরণ',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: BookMarked,
-    toneClass: 'bg-amber-50 text-amber-900 border-amber-200/80',
-  },
-  {
-    route: 'suggestions',
-    indexNo: '০৩',
-    title: 'প্রশ্নপত্র ও সাজেশন',
-    subtitle: 'অধ্যায়ভিত্তিক প্রশ্নোত্তর ভান্ডার, NCTB প্রশ্নকাঠামো, সাজেশন ও ১-ক্লিক A4 প্রশ্নপত্র',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: FileText,
-    toneClass: 'bg-teal-50 text-teal-800 border-teal-200/80',
-  },
-  {
-    route: 'question_structure',
-    indexNo: '০৩খ',
-    title: 'প্রশ্ন কাঠামো (২০২৬)',
-    subtitle: '১ম–৫ম শ্রেণির সকল বিষয়ের সরকারি NCTB প্রশ্ন কাঠামো ও ৫ সেট করে নমুনা প্রশ্ন',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: Layers,
-    toneClass: 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
-  },
-  {
-    route: 'evaluation',
-    indexNo: '০৪',
-    title: 'ধারাবাহিক মূল্যায়ন রেকর্ড',
-    subtitle: 'শিক্ষার্থীর মূল্যায়ন, নম্বরপত্র ও প্রগতি রিপোর্ট সংরক্ষণ',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: ClipboardCheck,
-    toneClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
-  },
-  {
     route: 'continuous_attendance',
-    indexNo: '০৪খ',
+    indexNo: '০১',
     title: 'ধারাবাহিক মূল্যায়ন হাজিরা',
     subtitle: 'শ্রেণিভিত্তিক দৈনিক হাজিরা, PI যাচাই, বাড়ির কাজ ও ৮৫% উপস্থিতি খাতা',
-    category: 'শিক্ষার্থী ও সহপাঠ',
+    category: 'শিক্ষার্থী ও হাজিরা',
     icon: UserCheck,
     toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
   },
   {
-    route: 'school_routine',
-    indexNo: '০৪গ',
-    title: 'ক্লাস রুটিন ও শিক্ষাপঞ্জি',
-    subtitle: 'সাপ্তাহিক শ্রেণি রুটিন, পরীক্ষার সময়সূচি ও ২০২৬ সরকারি ছুটির তালিকা',
-    category: 'দাপ্তরিক ও নথি',
-    icon: CalendarDays,
-    toneClass: 'bg-amber-50 text-amber-900 border-amber-200/80',
-  },
-  {
-    route: 'school_portal',
-    indexNo: '০৪ঘ',
-    title: 'বিদ্যালয় পোর্টাল (ভর্তি ও কর্নার)',
-    subtitle: 'প্রতিষ্ঠান পরিচিতি, অনলাইন ভর্তি, ফলাফল কর্নার, শিক্ষক-এসএমসি ও গ্যালারি',
-    category: 'দাপ্তরিক ও নথি',
-    icon: Building2,
-    toneClass: 'bg-sky-50 text-sky-900 border-sky-200/80',
+    route: 'evaluation',
+    indexNo: '০২',
+    title: 'ধারাবাহিক মূল্যায়ন রেকর্ড',
+    subtitle: 'শিক্ষার্থীর মূল্যায়ন, নম্বরপত্র ও প্রগতি রিপোর্ট সংরক্ষণ',
+    category: 'মূল্যায়ন ও রিপোর্ট',
+    icon: ClipboardCheck,
+    toneClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
   },
   {
     route: 'monthly_fln',
-    indexNo: '০৫',
+    indexNo: '০৩',
     title: 'মাসিক FLN (১২ মাস)',
-    subtitle: '৩য়–৫ম শ্রেণিসহ সকল শ্রেণির প্রান্তিক যোগ্যতাভিত্তিক FLN যাচাই',
-    category: 'পাঠ ও পরীক্ষা',
+    subtitle: '৩য়–৫ম শ্রেণিসহ সকল শ্রেণির প্রান্তিক যোগ্যতাভিত্তিক FLN যাচাই ও প্রতিবেদন',
+    category: 'মূল্যায়ন ও রিপোর্ট',
     icon: ClipboardList,
     toneClass: 'bg-orange-50 text-orange-800 border-orange-200/80',
   },
   {
-    route: 'terminal_competencies',
-    indexNo: '০৬',
-    title: 'প্রান্তিক যোগ্যতা',
-    subtitle: 'প্রাক–৫ম শ্রেণির মাসভিত্তিক অর্জিতব্য প্রান্তিক যোগ্যতা',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: Target,
-    toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+    route: 'students',
+    indexNo: '০৪',
+    title: 'শিক্ষার্থীর তথ্য ও হাজিরা খাতা',
+    subtitle: 'শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, আইডি কার্ড, প্রবেশপত্র ও প্রিন্ট',
+    category: 'শিক্ষার্থী ও হাজিরা',
+    icon: Users,
+    toneClass: 'bg-cyan-50 text-cyan-800 border-cyan-200/80',
+  },
+  {
+    route: 'school_routine',
+    indexNo: '০৫',
+    title: 'ক্লাস রুটিন ও শিক্ষাপঞ্জি',
+    subtitle: 'সাপ্তাহিক শ্রেণি রুটিন, পরীক্ষার সময়সূচি ও ২০২৬ সরকারি ছুটির তালিকা',
+    category: 'দাপ্তরিক ও পোর্টাল',
+    icon: CalendarDays,
+    toneClass: 'bg-amber-50 text-amber-900 border-amber-200/80',
   },
   {
     route: 'applications',
-    indexNo: '০৭',
-    title: 'দাপ্তরিক রিপোর্ট',
+    indexNo: '০৬',
+    title: 'দাপ্তরিক রিপোর্ট ও আবেদন',
     subtitle: 'শিশু জরিপ, হোম ভিজিট, FLN রিপোর্ট ও ছুটির আবেদনপত্র প্রিন্ট',
-    category: 'দাপ্তরিক ও নথি',
+    category: 'মূল্যায়ন ও রিপোর্ট',
     icon: FilePenLine,
     toneClass: 'bg-sky-50 text-sky-800 border-sky-200/80',
   },
   {
     route: 'certificates',
-    indexNo: '০৮',
+    indexNo: '০৭',
     title: 'সনদ ও প্রত্যয়নপত্র',
     subtitle: 'প্রশংসাপত্র, ছাড়পত্র (TC) ও অধ্যয়ন সনদ PDF তৈরি',
-    category: 'দাপ্তরিক ও নথি',
+    category: 'দাপ্তরিক ও পোর্টাল',
     icon: Award,
     toneClass: 'bg-slate-100 text-slate-800 border-slate-200/90',
   },
   {
-    route: 'students',
-    indexNo: '০৯',
-    title: 'শিক্ষার্থীর তথ্য ও হাজিরা খাতা',
-    subtitle: 'শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, প্রোফাইল কার্ড ও প্রিন্ট',
-    category: 'শিক্ষার্থী ও সহপাঠ',
-    icon: Users,
-    toneClass: 'bg-cyan-50 text-cyan-800 border-cyan-200/80',
-  },
-  {
-    route: 'daily_stories',
-    indexNo: '১০',
-    title: 'দৈনিক নৈতিক ও ঐতিহাসিক গল্প',
-    subtitle: 'পাঠ পরিকল্পনার মতো প্রতিদিন ১টি ইতিহাসভিত্তিক ছোট গল্প (২১০+ গল্প)',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: BookOpenText,
-    toneClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
-  },
-  {
-    route: 'cocurricular',
-    indexNo: '১১',
-    title: 'সহপাঠ্যক্রমিক কার্যক্রম',
-    subtitle: 'খেলা, কুইজ প্রশ্ন, ধাঁধা, বুদ্ধি ও বাস্তব সমস্যা সমাধান',
-    category: 'শিক্ষার্থী ও সহপাঠ',
-    icon: Gamepad2,
-    toneClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
-  },
-  {
-    route: 'english_learning',
-    indexNo: '১২',
-    title: 'ইংরেজি শব্দ শিখি',
-    subtitle: '৫০০ ক্যাটাগরিভিত্তিক শব্দ ও ১০০ মৌলিক ইংরেজি বাক্য (অডিও উচ্চারণ)',
-    category: 'পাঠ ও পরীক্ষা',
-    icon: Volume2,
-    toneClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
+    route: 'school_portal',
+    indexNo: '০৮',
+    title: 'বিদ্যালয় পোর্টাল (ভর্তি ও কর্নার)',
+    subtitle: 'প্রতিষ্ঠান পরিচিতি, অনলাইন ভর্তি, ফলাফল কর্নার, শিক্ষক-এসএমসি ও গ্যালারি',
+    category: 'দাপ্তরিক ও পোর্টাল',
+    icon: Building2,
+    toneClass: 'bg-indigo-50 text-indigo-900 border-indigo-200/80',
   },
 ];
 
 const CATEGORIES: ServiceCategory[] = [
   'সব',
-  'পাঠ ও পরীক্ষা',
-  'দাপ্তরিক ও নথি',
-  'শিক্ষার্থী ও সহপাঠ',
+  'শিক্ষার্থী ও হাজিরা',
+  'মূল্যায়ন ও রিপোর্ট',
+  'দাপ্তরিক ও পোর্টাল',
 ];
 
 function safeCount(storageKey: string, fallbackCount: number): number {
@@ -231,7 +144,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   profile,
   notices,
   featureSettings,
-  todayReminderSummary,
   onNavigate,
   onPrefetch,
   onOpenProfile,
@@ -245,41 +157,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<ServiceCategory>('সব');
   const [searchQuery, setSearchQuery] = useState('');
   const [storageTick, setStorageTick] = useState(0);
-  const [activeGuideLesson, setActiveGuideLesson] = useState<LessonReminderEntry | null>(null);
-
-  const activeGuideInput = useMemo<LessonTeacherGuideInput | null>(() => {
-    if (!activeGuideLesson) return null;
-    return {
-      classLevel: activeGuideLesson.classLevel,
-      subject: activeGuideLesson.subject,
-      term: activeGuideLesson.term,
-      dateBn: activeGuideLesson.dateBn,
-      weekdayBn: activeGuideLesson.weekdayBn,
-      sessionLabel: activeGuideLesson.sessionLabel,
-      chapterTitle: activeGuideLesson.chapterTitle || activeGuideLesson.subject,
-      topicDetail: activeGuideLesson.topicDetail,
-      pageNumber: activeGuideLesson.pageNumber,
-      durationMinutes: activeGuideLesson.durationMinutes,
-      isoDate: activeGuideLesson.isoDate,
-    };
-  }, [activeGuideLesson]);
-
-  const handleOpenLessonInPlan = (lesson: LessonTeacherGuideInput) => {
-    try {
-      window.sessionStorage.setItem(
-        'lp_jump_target',
-        JSON.stringify({
-          classLevel: lesson.classLevel,
-          subject: lesson.subject,
-          isoDate: lesson.isoDate || todayReminderSummary?.resolvedIso,
-        })
-      );
-    } catch {
-      // ignore storage failure
-    }
-    setActiveGuideLesson(null);
-    onNavigate('lesson_plan');
-  };
 
   useEffect(() => {
     const onSync = () => setStorageTick((t) => t + 1);
@@ -295,9 +172,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const counts = useMemo(
     () => ({
-      lessonPlans: countMergedLessonPlans(),
-      questions: countMergedQuestions(),
       students: safeCount('students_list_v1', 2),
+      evaluations: safeCount('evaluation_records_v1', 0),
+      flnRecords: safeCount('monthly_fln_records_v1', 0),
       notices: activeNotices.length,
     }),
     [activeNotices.length, storageTick]
@@ -322,7 +199,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 pb-20 md:pb-12 space-y-8">
       {/* SECTION 1: Architectural Dark Ink Teacher Command Desk + Live School Ledger */}
       <section
-        aria-label="শিক্ষক কর্মক্ষেত্র ও বিদ্যালয় সারসংক্ষেপ"
+        aria-label="প্রশাসনিক কর্মক্ষেত্র ও বিদ্যালয় সারসংক্ষেপ"
         className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
       >
         {/* Left: Dark Botanical Charcoal Command Masthead */}
@@ -339,7 +216,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <span>
                 {!user
                   ? isOnline
-                    ? 'অফলাইন বিদ্যালয় ব্যবস্থাপনা'
+                    ? 'অফলাইন বিদ্যালয় প্রশাসন'
                     : 'অফলাইন মোড (ফোনে সংরক্ষিত)'
                   : !isOnline || syncState === 'offline'
                     ? pendingSyncCount > 0
@@ -434,10 +311,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
 
-        {/* Right: Live Local Database Ledger & Latest Notice */}
+        {/* Right: Live Local Administrative Ledger & Latest Notice */}
         <div className="lg:col-span-4 rounded-3xl bg-white border border-stone-200/90 p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-slate-900">বিদ্যালয়ের রেকর্ড ও তথ্য</h2>
+            <h2 className="text-sm font-bold text-slate-900">বিদ্যালয়ের প্রশাসনিক রেকর্ড</h2>
             <button
               type="button"
               onClick={() => onNavigate('notices')}
@@ -452,28 +329,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="grid grid-cols-2 border border-stone-200/80 rounded-2xl overflow-hidden divide-x divide-y divide-stone-200/80">
             <button
               type="button"
-              onClick={() => onNavigate('lesson_plan')}
-              onMouseEnter={() => onPrefetch('lesson_plan')}
-              className="p-3.5 text-left hover:bg-stone-50 transition-colors"
-            >
-              <p className="text-xs text-slate-500">দৈনিক পাঠ পরিকল্পনা</p>
-              <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
-                {toBanglaDigit(counts.lessonPlans)}
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('suggestions')}
-              onMouseEnter={() => onPrefetch('suggestions')}
-              className="p-3.5 text-left hover:bg-stone-50 transition-colors"
-            >
-              <p className="text-xs text-slate-500">প্রশ্নপত্র ও সাজেশন</p>
-              <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
-                {toBanglaDigit(counts.questions)}
-              </p>
-            </button>
-            <button
-              type="button"
               onClick={() => onNavigate('students')}
               onMouseEnter={() => onPrefetch('students')}
               className="p-3.5 text-left hover:bg-stone-50 transition-colors"
@@ -481,6 +336,28 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <p className="text-xs text-slate-500">নিবন্ধিত শিক্ষার্থী</p>
               <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
                 {toBanglaDigit(counts.students)}
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('evaluation')}
+              onMouseEnter={() => onPrefetch('evaluation')}
+              className="p-3.5 text-left hover:bg-stone-50 transition-colors"
+            >
+              <p className="text-xs text-slate-500">মূল্যায়ন রেকর্ড</p>
+              <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                {toBanglaDigit(counts.evaluations)}
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('monthly_fln')}
+              onMouseEnter={() => onPrefetch('monthly_fln')}
+              className="p-3.5 text-left hover:bg-stone-50 transition-colors"
+            >
+              <p className="text-xs text-slate-500">মাসিক FLN রেকর্ড</p>
+              <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                {toBanglaDigit(counts.flnRecords)}
               </p>
             </button>
             <button
@@ -496,81 +373,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </button>
           </div>
 
-          {/* Today's Lesson Plan Reminder Preview (Click any today's lesson for Teacher's Guide) */}
-          {todayReminderSummary && (
-            <div className="w-full border-t border-stone-100 pt-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 min-w-0">
-                  <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>আজকের পাঠ পরিকল্পনা</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-slate-500 font-normal truncate">
-                    {todayReminderSummary.dateBn}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('notices')}
-                  onMouseEnter={() => onPrefetch('notices')}
-                  className="text-[11px] font-semibold text-emerald-800 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
-                >
-                  রিমাইন্ডার সেটিংস
-                </button>
-              </div>
-
-              {todayReminderSummary.scheduledLessons.length > 0 ? (
-                <div className="space-y-1.5">
-                  {todayReminderSummary.scheduledLessons.slice(0, 3).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveGuideLesson(item)}
-                      className="group w-full rounded-xl border border-stone-200/80 bg-stone-50/70 px-3 py-2 text-left hover:border-emerald-700/60 hover:bg-emerald-50/50 transition-colors flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-900">
-                          {item.classLevel} · {item.subject}
-                        </p>
-                        <p className="text-[11px] text-slate-600 truncate mt-0.5">
-                          {item.topicDetail}
-                        </p>
-                      </div>
-                      <span className="text-[11px] font-semibold text-emerald-800 whitespace-nowrap shrink-0 inline-flex items-center gap-0.5">
-                        <span>সহায়িকা</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
-                    </button>
-                  ))}
-                  {todayReminderSummary.scheduledLessons.length > 3 && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('notices')}
-                      className="text-[11px] font-semibold text-blue-700 hover:underline pl-1"
-                    >
-                      আরও {toBanglaDigit(todayReminderSummary.scheduledLessons.length - 3)}টি আজকের পাঠ দেখুন →
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('notices')}
-                  onMouseEnter={() => onPrefetch('notices')}
-                  className="group w-full text-left flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 hover:text-emerald-800"
-                >
-                  <span className="line-clamp-2">
-                    {todayReminderSummary.totalConfiguredSubjects === 0
-                      ? 'আপনার শ্রেণি ও বিষয় নির্বাচন করে দৈনিক পাঠ রিমাইন্ডার চালু করুন'
-                      : todayReminderSummary.holidayOrExamBanner ||
-                        'নির্বাচিত বিষয়গুলোর আজ নির্ধারিত পাঠ নেই'}
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Latest Notice Preview (clickable row instead of ticker strip) */}
+          {/* Latest Notice Preview */}
           {featureSettings.showNoticeTicker !== false && latestNotice && (
             <button
               type="button"
@@ -598,7 +401,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </section>
 
-      {/* SECTION 2: Categorized Horizontal Utility Module Directory */}
+      {/* SECTION 2: Categorized Administrative Module Directory */}
       <section aria-labelledby="workspace-modules-heading" className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stone-200 pb-4">
           <div>
@@ -606,10 +409,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               id="workspace-modules-heading"
               className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight"
             >
-              প্রধান সেবাসমূহ
+              প্রশাসনিক সেবাসমূহ
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              শ্রেণিকক্ষের পাঠ, পরীক্ষা ও দাপ্তরিক কাজের সব সেবা বাটন আকারে
+              বিদ্যালয়ের হাজিরা, মূল্যায়ন, শিক্ষার্থী ও দাপ্তরিক প্রশাসনিক কার্যক্রম এক জায়গায়
             </p>
           </div>
 
@@ -623,7 +426,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="মডিউল খুঁজুন (যেমন: পাঠ, প্রশ্ন, ছুটি)..."
+              placeholder="সেবা খুঁজুন (যেমন: হাজিরা, মূল্যায়ন, ছুটি, সনদ)..."
               className="w-full h-11 rounded-xl border border-stone-200 bg-white pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none"
             />
             {searchQuery && (
@@ -660,7 +463,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           })}
         </div>
 
-        {/* Medium-Size Service Action Buttons Grid */}
+        {/* Administrative Module Action Grid */}
         {visibleModules.length === 0 ? (
           <div className="rounded-2xl bg-white border border-stone-200 p-8 text-center space-y-3">
             <p className="text-sm text-slate-600">
@@ -716,19 +519,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         )}
       </section>
 
-      {/* SECTION 3: Two-Column Quick Shortcut Strip */}
-      <section aria-label="দৈনন্দিন দ্রুত কার্যক্রম" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* SECTION 3: Two-Column Administrative Quick Shortcut Strip */}
+      <section aria-label="দৈনন্দিন দ্রুত প্রশাসনিক কার্যক্রম" className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-2xl bg-white border border-stone-200/90 p-5 space-y-3.5">
           <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-            <h2 className="text-sm font-bold text-slate-900">শ্রেণিকক্ষ ও মূল্যায়ন শর্টকাট</h2>
+            <h2 className="text-sm font-bold text-slate-900">হাজিরা, মূল্যায়ন ও শিক্ষার্থী</h2>
             <span className="text-xs text-slate-500">প্রাক–৫ম শ্রেণি</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {[
               { route: 'continuous_attendance' as RouteKey, label: 'দৈনিক মূল্যায়ন হাজিরা' },
-              { route: 'school_routine' as RouteKey, label: 'ক্লাস রুটিন ও শিক্ষাপঞ্জি' },
-              { route: 'lesson_plan' as RouteKey, label: 'দৈনিক পাঠ পরিকল্পনা' },
-              { route: 'daily_stories' as RouteKey, label: 'আজকের নৈতিক গল্প (২১০+)' },
+              { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন রেকর্ড ও রেজাল্ট' },
+              { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN যাচাই (১২ মাস)' },
+              { route: 'students' as RouteKey, label: 'শিক্ষার্থী প্রোফাইল ও আইডি' },
             ].map((item) => (
               <button
                 key={item.route}
@@ -746,15 +549,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         <div className="rounded-2xl bg-white border border-stone-200/90 p-5 space-y-3.5">
           <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
-            <h2 className="text-sm font-bold text-slate-900">অফিসিয়াল কাগজপত্র ও প্রিন্ট</h2>
+            <h2 className="text-sm font-bold text-slate-900">দাপ্তরিক নথি, রুটিন ও পোর্টাল</h2>
             <span className="text-xs text-slate-500">A4 রেডি ফরম্যাট</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {[
-              { route: 'school_portal' as RouteKey, label: 'বিদ্যালয় পোর্টাল ও ভর্তি' },
-              { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN যাচাই (১২ মাস)' },
+              { route: 'school_routine' as RouteKey, label: 'ক্লাস রুটিন ও শিক্ষাপঞ্জি' },
               { route: 'applications' as RouteKey, label: 'দাপ্তরিক রিপোর্ট ও আবেদন' },
-              { route: 'students' as RouteKey, label: 'শিক্ষার্থী প্রোফাইল ও আইডি' },
+              { route: 'certificates' as RouteKey, label: 'প্রশংসাপত্র ও ছাড়পত্র (TC)' },
+              { route: 'school_portal' as RouteKey, label: 'বিদ্যালয় পোর্টাল ও ভর্তি' },
             ].map((item) => (
               <button
                 key={item.route}
@@ -787,7 +590,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              © ২০২৬ · সম্পূর্ণ অফলাইন ও স্থানীয় ফোন স্টোরেজে সুরক্ষিত
+              © ২০২৬ · প্রাথমিক বিদ্যালয়ের প্রশাসনিক ও দাপ্তরিক ব্যবস্থাপনা প্ল্যাটফর্ম
             </p>
           </div>
 
@@ -861,11 +664,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       </footer>
-      <TeacherGuideModal
-        lesson={activeGuideInput}
-        onClose={() => setActiveGuideLesson(null)}
-        onOpenInLessonPlan={handleOpenLessonInPlan}
-      />
     </div>
   );
 };

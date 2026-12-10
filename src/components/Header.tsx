@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, BookOpen, Home, ClipboardList, ClipboardCheck, Users, UserCheck } from 'lucide-react';
+import { Bell, Home, ClipboardList, ClipboardCheck, Users, UserCheck } from 'lucide-react';
 import { RouteKey } from '../types';
 import { toBanglaDigit } from '../utils/bangla';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -15,11 +15,11 @@ interface HeaderProps {
 
 const NAV_LINKS: { route: RouteKey; label: string }[] = [
   { route: 'home', label: 'ড্যাশবোর্ড' },
-  { route: 'lesson_plan', label: 'পাঠ পরিকল্পনা' },
-  { route: 'continuous_attendance', label: 'হাজিরা ও মূল্যায়ন' },
+  { route: 'continuous_attendance', label: 'হাজিরা খাতা' },
+  { route: 'evaluation', label: 'মূল্যায়ন' },
+  { route: 'monthly_fln', label: 'মাসিক FLN' },
   { route: 'school_routine', label: 'রুটিন' },
-  { route: 'question_structure', label: 'প্রশ্ন কাঠামো' },
-  { route: 'evaluation', label: 'রেজাল্ট' },
+  { route: 'applications', label: 'দাপ্তরিক রিপোর্ট' },
   { route: 'students', label: 'শিক্ষার্থী' },
   { route: 'school_portal', label: 'পোর্টাল' },
 ];
@@ -55,9 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="প্রধান নেভিগেশন"
           >
             {NAV_LINKS.map((item) => {
-              const active =
-                currentRoute === item.route ||
-                (item.route === 'suggestions' && currentRoute === 'questions');
+              const active = currentRoute === item.route;
               return (
                 <button
                   key={item.route}
@@ -114,8 +112,8 @@ export const Header: React.FC<HeaderProps> = ({
       >
         {[
           { route: 'home' as RouteKey, label: 'ড্যাশবোর্ড', fullLabel: 'ড্যাশবোর্ড', icon: Home },
-          { route: 'lesson_plan' as RouteKey, label: 'পাঠ', fullLabel: 'দৈনিক পাঠ পরিকল্পনা', icon: BookOpen },
-          { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন', fullLabel: 'ধারাবাহিক মূল্যায়ন', icon: ClipboardCheck },
+          { route: 'continuous_attendance' as RouteKey, label: 'হাজিরা', fullLabel: 'ধারাবাহিক মূল্যায়ন হাজিরা', icon: UserCheck },
+          { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন', fullLabel: 'ধারাবাহিক মূল্যায়ন রেকর্ড', icon: ClipboardCheck },
           { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN', fullLabel: 'মাসিক FLN', icon: ClipboardList },
           { route: 'students' as RouteKey, label: 'শিক্ষার্থী', fullLabel: 'শিক্ষার্থী প্রোফাইল', icon: Users },
         ].map((tab) => {

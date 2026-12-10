@@ -179,7 +179,7 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
         </div>
 
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          আপনার বিদ্যালয়ের সকল তথ্য (প্রোফাইল, শিক্ষার্থী, মূল্যায়ন, মাসিক FLN, পাঠ পরিকল্পনা, প্রশ্নব্যাংক ও নোটিশ) এক ক্লিকে নিরাপদ JSON ফাইল হিসেবে ফোনে ডাউনলোড করে সংরক্ষণ করুন এবং প্রয়োজনে যেকোনো সময় রিস্টোর করুন।
+          আপনার বিদ্যালয়ের সকল প্রশাসনিক তথ্য (প্রোফাইল, শিক্ষার্থী, দৈনিক হাজিরা, মূল্যায়ন, মাসিক FLN, রুটিন, পোর্টাল ও নোটিশ) এক ক্লিকে নিরাপদ JSON ফাইল হিসেবে ফোনে ডাউনলোড করে সংরক্ষণ করুন এবং প্রয়োজনে যেকোনো সময় রিস্টোর করুন।
         </p>
 
         {feedback && (
@@ -223,20 +223,20 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
                 <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.evaluations)}</strong>
               </div>
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">পাঠ পরিকল্পনা</span>
-                <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.lessonPlans)}</strong>
+                <span className="text-slate-600">দৈনিক হাজিরা</span>
+                <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.attendanceDays)} দিন</strong>
               </div>
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">প্রশ্নব্যাংক</span>
-                <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.questions)}</strong>
+                <span className="text-slate-600">মাসিক FLN</span>
+                <strong className="text-emerald-700 tabular-nums">{toBanglaDigit(summary.flnRecords)}</strong>
               </div>
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
                 <span className="text-slate-600">নোটিশ</span>
                 <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.notices)}</strong>
               </div>
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">মাসিক FLN</span>
-                <strong className="text-emerald-700 tabular-nums">{toBanglaDigit(summary.flnRecords)}</strong>
+                <span className="text-slate-600">প্রোফাইল</span>
+                <strong className="text-emerald-700">{summary.hasProfile ? 'সংরক্ষিত' : 'নেই'}</strong>
               </div>
             </div>
 

@@ -55,8 +55,8 @@ export default function PortfolioPage({ onNavigate }: PortfolioPageProps) {
             </p>
             <p className="text-sm text-slate-700 leading-relaxed">
               {lang === 'bn'
-                ? 'শিক্ষাব্যবস্থাকে ডিজিটাল ও সহজতর করার লক্ষ্যে এবং প্রাথমিক বিদ্যালয়ের শিক্ষকদের দৈনন্দিন পাঠ পরিকল্পনা, মাসিক FLN যাচাই, মূল্যায়ন রেকর্ড ও দাপ্তরিক কাজ দ্রুত সম্পন্ন করতে "প্রাইমারি মাস্টার" প্ল্যাটফর্মটি সাজানো হয়েছে, যাতে শিক্ষকগণ শ্রেণিকক্ষের পাঠদানে আরও বেশি মনোযোগ দিতে পারেন।'
-                : 'Dedicated to modernizing primary education and empowering teachers with offline-first digital tools for annual lesson plans, monthly FLN competency tracking, student evaluation records, and school administration.'}
+                ? 'শিক্ষাব্যবস্থাকে ডিজিটাল ও সহজতর করার লক্ষ্যে এবং প্রাথমিক বিদ্যালয়ের দৈনন্দিন ধারাবাহিক মূল্যায়ন হাজিরা, মাসিক FLN প্রতিবেদন, মূল্যায়ন রেকর্ড, শিক্ষার্থীর আইডি ও প্রবেশপত্র এবং দাপ্তরিক প্রশাসনিক কাজ দ্রুত সম্পন্ন করতে "প্রাইমারি মাস্টার" প্ল্যাটফর্মটি সাজানো হয়েছে।'
+                : 'Dedicated to modernizing primary school administration with offline-first digital tools for continuous assessment attendance, monthly FLN competency reports, student evaluation records, ID/admit cards, and official workflows.'}
             </p>
             <div className="flex flex-wrap gap-4 pt-2 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1.5">

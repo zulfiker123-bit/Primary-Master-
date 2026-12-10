@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useCallback, useEffect, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { DashboardLoginGate } from './components/DashboardLoginGate';
 import { Header } from './components/Header';
@@ -12,35 +12,16 @@ import { DEFAULT_PROFILE, INITIAL_NOTICES } from './data/curriculum';
 import { DEFAULT_FEATURE_SETTINGS } from './data/featureSettings';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { FeatureSettings, NoticeItem, RouteKey, TeacherProfile } from './types';
-import {
-  DATEWISE_LP_OVERRIDES_KEY,
-  DateRowOverrideLike,
-  DEFAULT_LESSON_REMINDER_PREFS,
-  getLessonRemindersForDate,
-  getLocalIsoDate,
-  LAST_SEEN_REMINDER_DATE_KEY,
-  LESSON_REMINDER_PREFS_KEY,
-  LessonReminderPrefs,
-} from './utils/lessonReminders';
 
-// Lazy-loaded feature chunks for ultra-fast initial load speed
-const loadLessonPlan = () => import('./pages/LessonPlanPage');
-const loadTextbooks = () => import('./pages/TextbooksPage');
-const loadSuggestions = () => import('./pages/SuggestionsPage');
-const loadQuestionStructure = () => import('./pages/QuestionStructurePage');
+// Lazy-loaded administrative feature chunks for ultra-fast initial load speed
 const loadApplications = () => import('./pages/ApplicationsPage');
 const loadMonthlyFln = () => import('./pages/MonthlyFlnPage');
-const loadTerminalCompetencies = () => import('./pages/TerminalCompetenciesPage');
 const loadEvaluation = () => import('./pages/EvaluationPage');
 const loadContinuousAttendance = () => import('./pages/ContinuousAttendancePage');
 const loadSchoolRoutine = () => import('./pages/SchoolRoutinePage');
 const loadSchoolPortal = () => import('./pages/SchoolPortalPage');
 const loadCertificates = () => import('./pages/CertificatesPage');
 const loadStudents = () => import('./pages/StudentsPage');
-const loadDailyStories = () => import('./pages/DailyStoriesPage');
-const loadCoCurricular = () => import('./pages/CoCurricularPage');
-const loadClubManagement = () => import('./pages/ClubManagementPage');
-const loadEnglishLearning = () => import('./pages/EnglishLearningPage');
 const loadNotices = () => import('./pages/NoticesPage');
 const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
 const loadPortfolio = () => import('./pages/PortfolioPage');
@@ -94,47 +75,28 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
   });
 }
 
-const LessonPlanPage = lazyWithRetry(loadLessonPlan);
-const TextbooksPage = lazyWithRetry(loadTextbooks);
-const SuggestionsPage = lazyWithRetry(loadSuggestions);
-const QuestionStructurePage = lazyWithRetry(loadQuestionStructure);
 const ApplicationsPage = lazyWithRetry(loadApplications);
 const MonthlyFlnPage = lazyWithRetry(loadMonthlyFln);
-const TerminalCompetenciesPage = lazyWithRetry(loadTerminalCompetencies);
 const EvaluationPage = lazyWithRetry(loadEvaluation);
 const ContinuousAttendancePage = lazyWithRetry(loadContinuousAttendance);
 const SchoolRoutinePage = lazyWithRetry(loadSchoolRoutine);
 const SchoolPortalPage = lazyWithRetry(loadSchoolPortal);
 const CertificatesPage = lazyWithRetry(loadCertificates);
 const StudentsPage = lazyWithRetry(loadStudents);
-const DailyStoriesPage = lazyWithRetry(loadDailyStories);
-const CoCurricularPage = lazyWithRetry(loadCoCurricular);
-const ClubManagementPage = lazyWithRetry(loadClubManagement);
-const EnglishLearningPage = lazyWithRetry(loadEnglishLearning);
 const NoticesPage = lazyWithRetry(loadNotices);
 const AdminDashboardPage = lazyWithRetry(loadAdminDashboard);
 const PortfolioPage = lazyWithRetry(loadPortfolio);
 const InfoPages = lazyWithRetry(loadInfoPages);
 
 const PREFETCH_MAP: Partial<Record<RouteKey, () => Promise<unknown>>> = {
-  lesson_plan: loadLessonPlan,
-  textbooks: loadTextbooks,
-  questions: loadSuggestions,
-  question_structure: loadQuestionStructure,
-  suggestions: loadSuggestions,
   applications: loadApplications,
   monthly_fln: loadMonthlyFln,
-  terminal_competencies: loadTerminalCompetencies,
   evaluation: loadEvaluation,
   continuous_attendance: loadContinuousAttendance,
   school_routine: loadSchoolRoutine,
   school_portal: loadSchoolPortal,
   certificates: loadCertificates,
   students: loadStudents,
-  daily_stories: loadDailyStories,
-  cocurricular: loadCoCurricular,
-  club_management: loadClubManagement,
-  english_learning: loadEnglishLearning,
   notices: loadNotices,
   admin_dashboard: loadAdminDashboard,
   portfolio: loadPortfolio,
@@ -157,12 +119,9 @@ function RouteSkeleton() {
 }
 
 export default function App() {
-  const [lpInitialMode, setLpInitialMode] = useState<'daily' | 'textbooks' | undefined>(undefined);
   const [route, setRoute] = useState<RouteKey>(() => {
-    const raw = window.location.hash.replace('#', '');
-    if (raw === 'books') return 'textbooks';
-    const hash = raw as RouteKey;
-    return hash && (hash === 'home' || PREFETCH_MAP[hash]) ? hash : 'home';
+    const raw = window.location.hash.replace('#', '') as RouteKey;
+    return raw && (raw === 'home' || PREFETCH_MAP[raw]) ? raw : 'home';
   });
 
   const [profile, setProfile] = useLocalStorage<TeacherProfile>(
@@ -181,18 +140,6 @@ export default function App() {
     'last_seen_notices_count',
     0
   );
-  const [reminderPrefs, setReminderPrefs] = useLocalStorage<LessonReminderPrefs>(
-    LESSON_REMINDER_PREFS_KEY,
-    DEFAULT_LESSON_REMINDER_PREFS
-  );
-  const [lastSeenReminderDate, setLastSeenReminderDate] = useLocalStorage<string>(
-    LAST_SEEN_REMINDER_DATE_KEY,
-    ''
-  );
-  const [dateOverrides] = useLocalStorage<Record<string, DateRowOverrideLike>>(
-    DATEWISE_LP_OVERRIDES_KEY,
-    {}
-  );
 
   const { user, authReady, syncProfileMeta } = useAuth();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -202,17 +149,8 @@ export default function App() {
   const [desktopModalOpen, setDesktopModalOpen] = useState(false);
   const [printReady, setPrintReady] = useState(false);
 
-  const todayIso = getLocalIsoDate();
-  const todayReminderSummary = useMemo(
-    () => getLessonRemindersForDate(todayIso, reminderPrefs, dateOverrides),
-    [todayIso, reminderPrefs, dateOverrides]
-  );
-
   const activeNoticesCount = notices.filter((n) => n.isActive !== false).length;
   const unreadNotices = Math.max(0, activeNoticesCount - seenNoticesCount);
-  const unreadLessonReminders =
-    lastSeenReminderDate === todayIso ? 0 : todayReminderSummary.scheduledLessons.length;
-  const totalUnreadBellCount = unreadNotices + unreadLessonReminders;
 
   const handleSaveProfile = useCallback(
     (nextProfile: TeacherProfile) => {
@@ -261,18 +199,12 @@ export default function App() {
     } catch {
       // Ignore storage errors safely
     }
-  }, [profile, setProfile]);
+  }, [profile, setProfile, user]);
 
   useEffect(() => {
     const onHashChange = () => {
-      const raw = window.location.hash.replace('#', '');
-      setLpInitialMode(undefined);
-      if (raw === 'books') {
-        setRoute('textbooks');
-      } else {
-        const hash = raw as RouteKey;
-        setRoute(hash && (hash === 'home' || PREFETCH_MAP[hash]) ? hash : 'home');
-      }
+      const raw = window.location.hash.replace('#', '') as RouteKey;
+      setRoute(raw && (raw === 'home' || PREFETCH_MAP[raw]) ? raw : 'home');
       setPrintReady(false);
     };
     window.addEventListener('hashchange', onHashChange);
@@ -299,7 +231,6 @@ export default function App() {
 
   const handleNavigate = useCallback((nextRoute: RouteKey) => {
     setPrintReady(false);
-    setLpInitialMode(undefined);
     setRoute(nextRoute);
     window.location.hash = nextRoute === 'home' ? '' : nextRoute;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -314,8 +245,7 @@ export default function App() {
 
   const handleMarkAllRead = useCallback(() => {
     setSeenNoticesCount(activeNoticesCount);
-    setLastSeenReminderDate(todayIso);
-  }, [activeNoticesCount, setLastSeenReminderDate, setSeenNoticesCount, todayIso]);
+  }, [activeNoticesCount, setSeenNoticesCount]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F7F4] text-slate-900">
@@ -324,7 +254,7 @@ export default function App() {
           currentRoute={route}
           onNavigate={handleNavigate}
           onPrefetch={handlePrefetch}
-          unreadNotices={totalUnreadBellCount}
+          unreadNotices={unreadNotices}
           onOpenProfile={() => setProfileModalOpen(true)}
         />
       )}
@@ -335,7 +265,6 @@ export default function App() {
             profile={profile}
             notices={notices}
             featureSettings={featureSettings}
-            todayReminderSummary={todayReminderSummary}
             onNavigate={handleNavigate}
             onPrefetch={handlePrefetch}
             onOpenProfile={() => setProfileModalOpen(true)}
@@ -348,36 +277,11 @@ export default function App() {
           />
         ) : (
           <Suspense fallback={<RouteSkeleton />}>
-            {route === 'lesson_plan' && (
-              <LessonPlanPage
-                profile={profile}
-                onNavigate={handleNavigate}
-                printReady={printReady}
-                onTogglePrintReady={() => setPrintReady((v) => !v)}
-                initialViewMode={lpInitialMode}
-              />
-            )}
-            {route === 'textbooks' && (
-              <TextbooksPage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {(route === 'questions' || route === 'suggestions') && (
-              <SuggestionsPage
-                profile={profile}
-                onNavigate={handleNavigate}
-                initialTab="bank"
-              />
-            )}
-            {route === 'question_structure' && (
-              <QuestionStructurePage profile={profile} onNavigate={handleNavigate} />
-            )}
             {route === 'applications' && (
               <ApplicationsPage profile={profile} onNavigate={handleNavigate} />
             )}
             {route === 'monthly_fln' && (
               <MonthlyFlnPage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {route === 'terminal_competencies' && (
-              <TerminalCompetenciesPage profile={profile} onNavigate={handleNavigate} />
             )}
             {route === 'evaluation' && (
               <EvaluationPage profile={profile} onNavigate={handleNavigate} />
@@ -402,46 +306,11 @@ export default function App() {
             {route === 'students' && (
               <StudentsPage profile={profile} onNavigate={handleNavigate} />
             )}
-            {route === 'daily_stories' && (
-              <DailyStoriesPage
-                profile={profile}
-                onNavigate={handleNavigate}
-                printReady={printReady}
-                onTogglePrintReady={() => setPrintReady((v) => !v)}
-              />
-            )}
-            {route === 'cocurricular' && (
-              <CoCurricularPage
-                profile={profile}
-                onNavigate={handleNavigate}
-                printReady={printReady}
-                onTogglePrintReady={() => setPrintReady((v) => !v)}
-              />
-            )}
-            {route === 'club_management' && (
-              <ClubManagementPage
-                profile={profile}
-                onNavigate={handleNavigate}
-                printReady={printReady}
-                onTogglePrintReady={() => setPrintReady((v) => !v)}
-              />
-            )}
-            {route === 'english_learning' && (
-              <EnglishLearningPage
-                profile={profile}
-                onNavigate={handleNavigate}
-                printReady={printReady}
-                onTogglePrintReady={() => setPrintReady((v) => !v)}
-              />
-            )}
             {route === 'notices' && (
               <NoticesPage
                 notices={notices}
                 onNavigate={handleNavigate}
                 onMarkAllRead={handleMarkAllRead}
-                reminderPrefs={reminderPrefs}
-                onUpdateReminderPrefs={setReminderPrefs}
-                dateOverrides={dateOverrides}
               />
             )}
             {route === 'admin_dashboard' && (

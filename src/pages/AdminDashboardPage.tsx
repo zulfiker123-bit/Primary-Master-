@@ -319,7 +319,7 @@ export default function AdminDashboardPage({
     }));
     setStatusBanner({
       type: 'success',
-      message: 'প্রধান ১২টি মডিউল পুনরায় সক্রিয় করা হয়েছে।',
+      message: 'সকল প্রশাসনিক মডিউল পুনরায় সক্রিয় করা হয়েছে।',
     });
   };
 
@@ -462,7 +462,7 @@ export default function AdminDashboardPage({
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">মূল্যায়ন ও ফোরাম</p>
+          <p className="text-xs font-medium text-slate-500">মূল্যায়ন রেকর্ড</p>
           <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
             {toBanglaDigit(stats.recordsCount)}
             <span className="ml-1 text-xs font-normal text-slate-500">টি এন্ট্রি</span>
@@ -989,7 +989,7 @@ export default function AdminDashboardPage({
             </div>
           </section>
 
-          {/* 12 Service Modules Activation Grid */}
+          {/* Administrative Service Modules Activation Grid */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
@@ -1082,7 +1082,7 @@ export default function AdminDashboardPage({
             <div className="border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">বিদ্যালয় ও শিক্ষক প্রোফাইল</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                এখানে আপডেট করা তথ্য সকল আবেদন, মাসিক FLN, পাঠ পরিকল্পনা ও সনদপত্রে স্বয়ংক্রিয়ভাবে যুক্ত হবে।
+                এখানে আপডেট করা তথ্য সকল আবেদন, মাসিক FLN, মূল্যায়ন ও সনদপত্রে স্বয়ংক্রিয়ভাবে যুক্ত হবে।
               </p>
             </div>
 
@@ -1310,13 +1310,14 @@ export default function AdminDashboardPage({
                     setCachingOffline(true);
                     try {
                       await Promise.all([
-                        import('./LessonPlanPage'),
-                        import('./SuggestionsPage'),
-                        import('./ApplicationsPage'),
-                        import('./MonthlyFlnPage'),
+                        import('./ContinuousAttendancePage'),
                         import('./EvaluationPage'),
+                        import('./MonthlyFlnPage'),
+                        import('./SchoolRoutinePage'),
+                        import('./ApplicationsPage'),
                         import('./CertificatesPage'),
                         import('./StudentsPage'),
+                        import('./SchoolPortalPage'),
                         import('./NoticesPage'),
                         import('./PortfolioPage'),
                         import('./InfoPages'),

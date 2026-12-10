@@ -52,7 +52,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage';
 import {
   EvaluationRecord,
   QualityRating,
-  QuestionItem,
+  QuestionTypeTag,
   RouteKey,
   Student,
   SubjectAssessmentDetail,
@@ -671,7 +671,7 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
     const clamped = Math.max(0, Math.min(maxVal, Math.round(safeNum)));
 
     const nextPartScores: Record<string, number> = {};
-    const nextSections: Partial<Record<QuestionItem['type'], number>> = {};
+    const nextSections: Partial<Record<QuestionTypeTag, number>> = {};
     let allocated = 0;
 
     if (editingSchema.saMax > 0 && editingSchema.saParts.length > 0) {
