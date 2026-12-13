@@ -74,9 +74,6 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       // Defer cross-component storage sync events outside React's state updater/render phase
       queueMicrotask(() => {
         window.dispatchEvent(new CustomEvent('local-storage-sync', { detail: { key } }));
-        window.dispatchEvent(
-          new CustomEvent('cloud-sync-dirty', { detail: { key, value: nextValue } })
-        );
       });
     },
     [key]

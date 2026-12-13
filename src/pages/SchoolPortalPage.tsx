@@ -425,7 +425,7 @@ export default function SchoolPortalPage({
     e.preventDefault();
     if (!galleryForm.title.trim() || !galleryForm.imageDataUrl) return;
     if (galleryList.length >= 16) {
-      setStatusBanner('ক্লাউড সিঙ্ক সীমার জন্য গ্যালারিতে সর্বোচ্চ ১৬টি ছবি সংরক্ষণ করা যাবে।');
+      setStatusBanner('ডিভাইসের স্টোরেজ সুরক্ষার জন্য গ্যালারিতে সর্বোচ্চ ১৬টি ছবি সংরক্ষণ করা যাবে।');
       return;
     }
     const item: GalleryPhotoItem = {

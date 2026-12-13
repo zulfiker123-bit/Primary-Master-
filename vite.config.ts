@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const ROOT_DIR = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = '4.2.0';
+const APP_VERSION = '5.0.0';
 const BUILD_ID = `${APP_VERSION}-${Date.now().toString(36)}`;
 
 function emitVersionJsonPlugin(): Plugin {
@@ -109,7 +109,7 @@ export default defineConfig(() => {
           name: 'প্রাইমারি মাস্টার',
           short_name: 'প্রাইমারি',
           description:
-            'প্রাইমারি মাস্টার — অফলাইন ও ক্লাউড-সিঙ্কড প্রাথমিক বিদ্যালয় প্রশাসনিক ব্যবস্থাপনা: ধারাবাহিক মূল্যায়ন হাজিরা, মূল্যায়ন রেকর্ড, মাসিক FLN প্রতিবেদন, শিক্ষার্থীর তথ্য, ক্লাস রুটিন, দাপ্তরিক আবেদন ও সনদপত্র।',
+            'প্রাইমারি মাস্টার — সম্পূর্ণ অফলাইন প্রাথমিক বিদ্যালয় প্রশাসনিক ব্যবস্থাপনা: ধারাবাহিক মূল্যায়ন হাজিরা, মূল্যায়ন রেকর্ড, মাসিক FLN প্রতিবেদন, শিক্ষার্থীর তথ্য, ক্লাস রুটিন, দাপ্তরিক আবেদন ও সনদপত্র।',
           theme_color: '#0F2922',
           background_color: '#F6F7F4',
           display: 'standalone',
@@ -143,21 +143,13 @@ export default defineConfig(() => {
           globIgnores: ['**/version.json', '**/assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/__\/auth/, /^\/__\/firebase/, /^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
             {
               urlPattern: /\/version\.json(\?.*)?$/i,
-              handler: 'NetworkOnly',
-            },
-            {
-              urlPattern: /^https:\/\/(identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|apis\.google\.com|accounts\.google\.com)\/.*/i,
-              handler: 'NetworkOnly',
-            },
-            {
-              urlPattern: /^https:\/\/[^/]+\.firebaseapp\.com\/__\/.*/i,
               handler: 'NetworkOnly',
             },
             {
@@ -203,9 +195,6 @@ export default defineConfig(() => {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              if (id.includes('/firebase/') || id.includes('/@firebase/')) {
-                return 'vendor-firebase';
-              }
               if (id.includes('/react/') || id.includes('/react-dom/')) {
                 return 'vendor-react';
               }

@@ -221,7 +221,7 @@ export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose 
         </div>
 
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          নিচের লিংকটি কপি করে আপনার ল্যাপটপ বা ডেস্কটপ ব্রাউজারে খুলুন। বড় পর্দায় মাসিক FLN, মূল্যায়ন রেজিস্টার ও সনদপত্র প্রিন্ট করা আরও সহজ।
+          নিচের লিংকটি আপনার ল্যাপটপ বা পিসির ব্রাউজারে খুলে পিসিতেও অফলাইনে ব্যবহার করতে পারেন। ফোনের তথ্য পিসিতে (বা পিসির তথ্য ফোনে) নিতে হোমপেজের <strong>ডাটা ব্যাকআপ ও রিস্টোর</strong> থেকে <code className="font-mono text-xs">.json</code> ফাইল নিয়ে রিস্টোর করুন।
         </p>
 
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 mb-5">

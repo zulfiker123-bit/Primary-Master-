@@ -1,8 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.2.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '5.0.0';
 export const APP_BUILD_ID = typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
 
 export type AppUpdateStatus = 'idle' | 'checking' | 'updating' | 'up_to_date';
@@ -218,49 +216,4 @@ export function initAppAutoUpdater(): void {
   window.addEventListener('online', () => {
     void checkForAppUpdateNow(false);
   });
-
-  // Listen to Firestore release signal (/appMeta/release) only when online
-  let releaseUnsubscribe: (() => void) | null = null;
-  const attachReleaseListener = () => {
-    if (releaseUnsubscribe || !navigator.onLine) return;
-    try {
-      releaseUnsubscribe = onSnapshot(
-        doc(db, 'appMeta', 'release'),
-        (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data() as {
-            buildId?: string;
-            version?: string;
-            forceReload?: boolean;
-          };
-          if (
-            import.meta.env.PROD &&
-            data?.buildId &&
-            data.buildId !== APP_BUILD_ID &&
-            data.forceReload
-          ) {
-            void clearRuntimeCachesAndReload(
-              `নতুন আপডেট (${data.version || APP_VERSION}) প্রকাশিত হয়েছে — আপডেট হচ্ছে...`
-            );
-          }
-        },
-        () => {
-          // Non-fatal if offline or document not created yet
-        }
-      );
-    } catch {
-      // ignore
-    }
-  };
-
-  const detachReleaseListener = () => {
-    if (releaseUnsubscribe) {
-      releaseUnsubscribe();
-      releaseUnsubscribe = null;
-    }
-  };
-
-  attachReleaseListener();
-  window.addEventListener('online', attachReleaseListener);
-  window.addEventListener('offline', detachReleaseListener);
 }

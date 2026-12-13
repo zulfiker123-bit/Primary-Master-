@@ -14,7 +14,7 @@ interface HeaderProps {
 }
 
 const NAV_LINKS: { route: RouteKey; label: string }[] = [
-  { route: 'home', label: 'ড্যাশবোর্ড' },
+  { route: 'home', label: 'মূল পাতা' },
   { route: 'continuous_attendance', label: 'হাজিরা খাতা' },
   { route: 'evaluation', label: 'মূল্যায়ন' },
   { route: 'monthly_fln', label: 'মাসিক FLN' },
@@ -111,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
         className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 h-12 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-5 items-center px-1"
       >
         {[
-          { route: 'home' as RouteKey, label: 'ড্যাশবোর্ড', fullLabel: 'ড্যাশবোর্ড', icon: Home },
+          { route: 'home' as RouteKey, label: 'মূল পাতা', fullLabel: 'মূল পাতা', icon: Home },
           { route: 'continuous_attendance' as RouteKey, label: 'হাজিরা', fullLabel: 'ধারাবাহিক মূল্যায়ন হাজিরা', icon: UserCheck },
           { route: 'evaluation' as RouteKey, label: 'মূল্যায়ন', fullLabel: 'মূল্যায়ন, রেজাল্ট ও মার্কশিট', icon: ClipboardCheck },
           { route: 'monthly_fln' as RouteKey, label: 'মাসিক FLN', fullLabel: 'মাসিক FLN', icon: ClipboardList },

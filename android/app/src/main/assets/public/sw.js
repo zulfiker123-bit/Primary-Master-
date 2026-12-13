@@ -87,7 +87,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "a1a518fd40cedd9e5c12ad0783be6336"
   }, {
     "url": "index.html",
-    "revision": "5870c81c4a71182eda7a0681db22f5e0"
+    "revision": "e9dde5206979263a5de6e7b5648b2ad0"
   }, {
     "url": "icon.svg",
     "revision": "c04efdb684d5a76520ee39fcdff42396"
@@ -104,22 +104,19 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/xlsx-zHa97828.js",
     "revision": null
   }, {
-    "url": "assets/vendor-ui-C0ITNMgY.js",
+    "url": "assets/vendor-ui-BC_YECDz.js",
     "revision": null
   }, {
     "url": "assets/vendor-react-gyrkq9Qh.js",
     "revision": null
   }, {
-    "url": "assets/vendor-firebase-7XmrQkd5.js",
-    "revision": null
-  }, {
     "url": "assets/types-BXSAMhVu.js",
     "revision": null
   }, {
-    "url": "assets/studentExcel-ip3sBl2p.js",
+    "url": "assets/studentExcel-DbNrfIiR.js",
     "revision": null
   }, {
-    "url": "assets/schoolDefaults-B7uHJ0wn.js",
+    "url": "assets/schoolDefaults-CGMU80VS.js",
     "revision": null
   }, {
     "url": "assets/rolldown-runtime-XKyaHtl9.js",
@@ -128,19 +125,19 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/purify.es-Dzkdzyfv.js",
     "revision": null
   }, {
-    "url": "assets/printHelper-DrjHScob.js",
+    "url": "assets/printHelper-CLRA9KzY.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-ClSUyz0t.js",
+    "url": "assets/jspdf.es.min-MsAxpC-G.js",
     "revision": null
   }, {
-    "url": "assets/index.es-DBcgP91v.js",
+    "url": "assets/index.es-BBQ5kibA.js",
     "revision": null
   }, {
-    "url": "assets/index-j3jXuGHS.css",
+    "url": "assets/index-Bo3e2ODl.js",
     "revision": null
   }, {
-    "url": "assets/index-0nbCldbq.js",
+    "url": "assets/index-4kAdsqwN.css",
     "revision": null
   }, {
     "url": "assets/html2canvas-Bw0OShmD.js",
@@ -155,43 +152,40 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/digital_studio_desk_1794703906737-ktIJ7BBC.jpg",
     "revision": null
   }, {
-    "url": "assets/StudentsPage-DLGGKJBE.js",
+    "url": "assets/StudentsPage-CjphdiUW.js",
     "revision": null
   }, {
-    "url": "assets/SchoolRoutinePage-DREKglYo.js",
+    "url": "assets/SchoolRoutinePage-BZrlkAbP.js",
     "revision": null
   }, {
-    "url": "assets/SchoolPortalPage-Bj6mr0Qn.js",
+    "url": "assets/SchoolPortalPage-CxKqFwgV.js",
     "revision": null
   }, {
-    "url": "assets/PortfolioPage-Cmn1_Jgp.js",
+    "url": "assets/PortfolioPage-DPjPOmW5.js",
     "revision": null
   }, {
-    "url": "assets/PageShell-B_klQnbF.js",
+    "url": "assets/PageShell-QkO9q3y3.js",
     "revision": null
   }, {
-    "url": "assets/NoticesPage-Du3X2HZw.js",
+    "url": "assets/NoticesPage-s2UrFHjO.js",
     "revision": null
   }, {
-    "url": "assets/MonthlyFlnPage-CR20Pw-S.js",
+    "url": "assets/MonthlyFlnPage-0suvgP4X.js",
     "revision": null
   }, {
-    "url": "assets/InfoPages-DrbRdwP-.js",
+    "url": "assets/InfoPages-BS-4-VSq.js",
     "revision": null
   }, {
-    "url": "assets/EvaluationPage-Bv7P4hNy.js",
+    "url": "assets/EvaluationPage-ysYVRGoU.js",
     "revision": null
   }, {
-    "url": "assets/ContinuousAttendancePage-xkQMuxCu.js",
+    "url": "assets/ContinuousAttendancePage-Cd_TlCAX.js",
     "revision": null
   }, {
-    "url": "assets/CertificatesPage-DJ2hEi-D.js",
+    "url": "assets/CertificatesPage-BBGi9yXJ.js",
     "revision": null
   }, {
-    "url": "assets/ApplicationsPage-CKXQCCiJ.js",
-    "revision": null
-  }, {
-    "url": "assets/AdminDashboardPage-CM6Npvhd.js",
+    "url": "assets/ApplicationsPage-DBdxbsQ5.js",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",
@@ -213,15 +207,13 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "384f994169f80c89f4d633776edda53e"
   }, {
     "url": "manifest.webmanifest",
-    "revision": "d315c0035426e95b84a6ce56ff55daee"
+    "revision": "0becfe7ee8095907daedb10ee4f6f373"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
-    denylist: [/^\/__\/auth/, /^\/__\/firebase/, /^\/api\//]
+    denylist: [/^\/api\//]
   }));
   workbox.registerRoute(/\/version\.json(\?.*)?$/i, new workbox.NetworkOnly(), 'GET');
-  workbox.registerRoute(/^https:\/\/(identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|apis\.google\.com|accounts\.google\.com)\/.*/i, new workbox.NetworkOnly(), 'GET');
-  workbox.registerRoute(/^https:\/\/[^/]+\.firebaseapp\.com\/__\/.*/i, new workbox.NetworkOnly(), 'GET');
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
     "cacheName": "google-fonts-cache",
     plugins: [new workbox.ExpirationPlugin({
