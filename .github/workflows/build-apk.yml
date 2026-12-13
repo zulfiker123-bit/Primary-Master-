@@ -13,22 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
       - name: Install dependencies & build web bundle
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npm run build
           npx cap sync android
 
@@ -37,13 +37,13 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Prepare named APK copy
         run: cp android/app/build/outputs/apk/debug/app-debug.apk primary-master.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: primary-master-apk
           path: primary-master.apk
@@ -52,8 +52,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v2.6.0-build-${{ github.run_number }}"
-          gh release create "$TAG" primary-master.apk \
-            --title "প্রাইমারি মাস্টার Android APK ($TAG)" \
-            --notes "অফিশিয়াল অ্যান্ড্রয়েড APK বিল্ড। সরাসরি ডাউনলোড লিংক (সর্বশেষ): https://github.com/${{ github.repository }}/releases/latest/download/primary-master.apk" \
-            --latest
+          TAG="v4.2.0-build-${{ github.run_number }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" primary-master.apk --clobber
+          else
+            gh release create "$TAG" primary-master.apk \
+              --title "প্রাইমারি মাস্টার Android APK ($TAG)" \
+              --notes "অফিশিয়াল অ্যান্ড্রয়েড APK বিল্ড। সরাসরি ডাউনলোড লিংক (সর্বশেষ): https://github.com/${{ github.repository }}/releases/latest/download/primary-master.apk" \
+              --latest
+          fi
