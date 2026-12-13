@@ -9,6 +9,7 @@ export type RouteKey =
   | 'certificates'
   | 'school_portal'
   | 'notices'
+  | 'admin_dashboard'
   | 'portfolio'
   | 'about'
   | 'contact'

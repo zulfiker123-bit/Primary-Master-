@@ -170,21 +170,11 @@ interface DesktopModalProps {
 
 const DESKTOP_SHARE_URL = 'https://ais-pre-spns32kfyqexhk5yxrw4vb-391577587547.asia-east1.run.app';
 
-function getDesktopShareUrl(): string {
-  if (typeof window === 'undefined') return DESKTOP_SHARE_URL;
-  const { protocol, hostname, origin } = window.location;
-  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-  if ((protocol === 'https:' || protocol === 'http:') && !isLocal && origin) {
-    return origin;
-  }
-  return DESKTOP_SHARE_URL;
-}
-
 export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
   if (!isOpen) return null;
 
-  const shareUrl = getDesktopShareUrl();
+  const shareUrl = DESKTOP_SHARE_URL;
 
   const handleCopy = async () => {
     try {
@@ -231,7 +221,7 @@ export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose 
         </div>
 
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          নিচের লিংকটি আপনার ল্যাপটপ বা পিসির ব্রাউজারে খুলে পিসিতেও অফলাইনে ব্যবহার করতে পারেন। ফোনের তথ্য পিসিতে (বা পিসির তথ্য ফোনে) নিতে হোমপেজের <strong>ডাটা ব্যাকআপ ও রিস্টোর</strong> থেকে <code className="font-mono text-xs">.json</code> ফাইল নিয়ে রিস্টোর করুন।
+          নিচের লিংকটি কপি করে আপনার ল্যাপটপ বা ডেস্কটপ ব্রাউজারে খুলুন। বড় পর্দায় মাসিক FLN, মূল্যায়ন রেজিস্টার ও সনদপত্র প্রিন্ট করা আরও সহজ।
         </p>
 
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 mb-5">

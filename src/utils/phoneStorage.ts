@@ -1,6 +1,3 @@
-import { DEFAULT_PROFILE, INITIAL_NOTICES } from '../data/curriculum';
-import { DEFAULT_FEATURE_SETTINGS } from '../data/featureSettings';
-import { FeatureSettings, ManagedModuleKey, NoticeItem, TeacherProfile } from '../types';
 import { downloadJsonFile } from './bangla';
 
 const DB_NAME = 'PrimaryTeacherOfflineDB';
@@ -20,16 +17,6 @@ export const APP_STORAGE_KEYS = [
   'students_list_v1',
   'evaluation_records_v1',
   'monthly_fln_records_v1',
-  'custom_portals_v1',
-  'print_preferences_v1',
-  'app_print_preferences_v1',
-  'continuous_attendance_records_v1',
-  'school_routine_data_v1',
-  'school_portal_data_v1',
-  LAST_BACKUP_STORAGE_KEY,
-] as const;
-
-const LEGACY_REMOVED_KEYS = [
   'teacher_forum_v1',
   'custom_lesson_plans_v1',
   'custom_lesson_plans_deleted_v1',
@@ -37,22 +24,23 @@ const LEGACY_REMOVED_KEYS = [
   'custom_questions_deleted_v1',
   'custom_book_notes_v1',
   'edu_videos_v1',
+  'custom_portals_v1',
   'nctb_completed_parts_v1',
   'datewise_lp_overrides_v1',
   'annual_lp_selected_year_v1',
   'lesson_reminder_prefs_v1',
   'last_seen_lesson_reminder_date_v1',
+  'print_preferences_v1',
   'custom_daily_stories_v1',
   'read_daily_stories_v1',
   'cocurricular_progress_v1',
   'school_club_members_v1',
   'school_club_activity_logs_v1',
   'english_learning_learned_v1',
-  'pm_active_sync_uid',
-  'annual_lp_seeded_v3',
-  'lp_sessions_4435_compacted_v1',
-  'rich_qb_seeded_v4',
-  'rich_qb_compacted_v5',
+  'continuous_attendance_records_v1',
+  'school_routine_data_v1',
+  'school_portal_data_v1',
+  LAST_BACKUP_STORAGE_KEY,
 ] as const;
 
 export interface LocalDatabaseSummary {
@@ -400,7 +388,7 @@ export function collectFullOfflineBundle(): Record<string, unknown> {
   return {
     app: 'primary-teacher-assistant',
     exportedAt: new Date().toISOString(),
-    version: 5,
+    version: 3,
     profile: safeReadJson('teacher_profile_data'),
     notices: safeReadJson('app_notices_v1'),
     featureSettings: safeReadJson('app_feature_settings_v1'),
@@ -408,6 +396,11 @@ export function collectFullOfflineBundle(): Record<string, unknown> {
     students: safeReadJson('students_list_v1'),
     evaluations: safeReadJson('evaluation_records_v1'),
     flnRecords: safeReadJson('monthly_fln_records_v1'),
+    forumPosts: safeReadJson('teacher_forum_v1'),
+    lessonPlans: safeReadJson('custom_lesson_plans_v1'),
+    questions: safeReadJson('custom_questions_v1'),
+    bookNotes: safeReadJson('custom_book_notes_v1'),
+    videos: safeReadJson('edu_videos_v1'),
     portals: safeReadJson('custom_portals_v1'),
     continuousAttendance: safeReadJson('continuous_attendance_records_v1'),
     schoolRoutine: safeReadJson('school_routine_data_v1'),
@@ -511,6 +504,21 @@ export async function restoreFullDatabaseBundle(parsed: Record<string, unknown>)
   if (Array.isArray(parsed.flnRecords)) {
     writeKey('monthly_fln_records_v1', parsed.flnRecords);
   }
+  if (Array.isArray(parsed.forumPosts)) {
+    writeKey('teacher_forum_v1', parsed.forumPosts);
+  }
+  if (Array.isArray(parsed.lessonPlans)) {
+    writeKey('custom_lesson_plans_v1', parsed.lessonPlans);
+  }
+  if (Array.isArray(parsed.questions)) {
+    writeKey('custom_questions_v1', parsed.questions);
+  }
+  if (Array.isArray(parsed.bookNotes)) {
+    writeKey('custom_book_notes_v1', parsed.bookNotes);
+  }
+  if (Array.isArray(parsed.videos)) {
+    writeKey('edu_videos_v1', parsed.videos);
+  }
   if (Array.isArray(parsed.portals)) {
     writeKey('custom_portals_v1', parsed.portals);
   }
@@ -536,163 +544,7 @@ export async function restoreFullDatabaseBundle(parsed: Record<string, unknown>)
     }
   }
 
-  await migrateOfflineWorkspaceData();
   await syncAllKeysToIndexedDB();
-}
-
-const OBSOLETE_NOTICE_KEYWORDS = [
-  'পাঠ পরিকল্পনা',
-  'প্রশ্ন ব্যাংক',
-  'প্রশ্ন সাজেশন',
-  'প্রশ্নপত্র',
-  'দৈনিক গল্প',
-  'গল্প ও সৃজনশীল',
-  'সহপাঠ্যক্রম',
-  'ক্লাব কার্যক্রম',
-  'পাঠ্যবই নোট',
-  'ইংরেজি শিখি',
-  'ভিডিও ক্লাস',
-  'ক্লাউড',
-  'ড্যাশবোর্ড',
-  'v2.6',
-  'v3.',
-];
-
-function isObsoleteNotice(notice: Partial<NoticeItem>): boolean {
-  const combined = `${notice.title || ''} ${notice.summary || ''} ${notice.body || ''}`;
-  if (OBSOLETE_NOTICE_KEYWORDS.some((kw) => combined.includes(kw))) {
-    return true;
-  }
-  const dateText = notice.date || '';
-  return dateText.includes('২০২৪') || dateText.includes('২০২৫');
-}
-
-function writeMigratedKey(key: string, value: unknown): void {
-  const serialized = JSON.stringify(value);
-  try {
-    window.localStorage.setItem(key, serialized);
-  } catch {
-    // ignore
-  }
-  void idbSetItem(key, serialized);
-  window.dispatchEvent(new CustomEvent('local-storage-sync', { detail: { key } }));
-}
-
-export async function migrateOfflineWorkspaceData(): Promise<void> {
-  if (typeof window === 'undefined') return;
-
-  for (const oldKey of LEGACY_REMOVED_KEYS) {
-    try {
-      window.localStorage.removeItem(oldKey);
-    } catch {
-      // ignore
-    }
-  }
-  await idbDeleteItems([...LEGACY_REMOVED_KEYS]).catch(() => {});
-
-  const rawFeatures = safeReadJson('app_feature_settings_v1');
-  if (rawFeatures && typeof rawFeatures === 'object' && !Array.isArray(rawFeatures)) {
-    const parsed = rawFeatures as Partial<FeatureSettings> & {
-      enabledModules?: Record<string, unknown>;
-    };
-    const rawEnabled: Record<string, unknown> =
-      parsed.enabledModules && typeof parsed.enabledModules === 'object'
-        ? (parsed.enabledModules as Record<string, unknown>)
-        : {};
-    const validKeys = Object.keys(DEFAULT_FEATURE_SETTINGS.enabledModules) as ManagedModuleKey[];
-    const cleanedModules = { ...DEFAULT_FEATURE_SETTINGS.enabledModules };
-    let changed = false;
-
-    for (const k of validKeys) {
-      if (typeof rawEnabled[k] === 'boolean') {
-        cleanedModules[k] = rawEnabled[k] as boolean;
-      } else {
-        changed = true;
-      }
-    }
-    for (const existingKey of Object.keys(rawEnabled)) {
-      if (!(existingKey in DEFAULT_FEATURE_SETTINGS.enabledModules)) {
-        changed = true;
-      }
-    }
-    if (parsed.showHeroVisual !== false) {
-      changed = true;
-    }
-
-    if (changed) {
-      const nextSettings: FeatureSettings = {
-        showNoticeTicker: parsed.showNoticeTicker !== false,
-        tickerLabel:
-          typeof parsed.tickerLabel === 'string' && parsed.tickerLabel.trim()
-            ? parsed.tickerLabel
-            : DEFAULT_FEATURE_SETTINGS.tickerLabel,
-        showHeroVisual: false,
-        showDeveloperSpotlight: parsed.showDeveloperSpotlight !== false,
-        apkDownloadUrl: typeof parsed.apkDownloadUrl === 'string' ? parsed.apkDownloadUrl : '',
-        enabledModules: cleanedModules,
-      };
-      writeMigratedKey('app_feature_settings_v1', nextSettings);
-    }
-  }
-
-  const rawNotices = safeReadJson('app_notices_v1');
-  if (Array.isArray(rawNotices)) {
-    const seedById = new Map(INITIAL_NOTICES.map((n) => [n.id, n]));
-    let changed = false;
-    const nextNotices: NoticeItem[] = [];
-
-    for (const item of rawNotices) {
-      if (!item || typeof item !== 'object') {
-        changed = true;
-        continue;
-      }
-      const notice = item as NoticeItem;
-      const seedMatch = seedById.get(notice.id);
-      if (seedMatch) {
-        if (isObsoleteNotice(notice) && notice.title !== seedMatch.title) {
-          changed = true;
-          nextNotices.push(seedMatch);
-        } else {
-          nextNotices.push(notice);
-        }
-      } else if (isObsoleteNotice(notice)) {
-        changed = true;
-      } else {
-        nextNotices.push(notice);
-      }
-    }
-
-    if (changed) {
-      const presentIds = new Set(nextNotices.map((n) => n.id));
-      for (const seed of INITIAL_NOTICES) {
-        if (!presentIds.has(seed.id)) {
-          nextNotices.push(seed);
-        }
-      }
-      writeMigratedKey('app_notices_v1', nextNotices);
-    }
-  }
-
-  const rawProfile = safeReadJson('teacher_profile_data');
-  if (rawProfile && typeof rawProfile === 'object' && !Array.isArray(rawProfile)) {
-    const prof = rawProfile as Partial<TeacherProfile>;
-    const isOldSample =
-      (prof.name || '').includes('আখতার হোসেন') ||
-      prof.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
-      prof.upazila === 'সেনবাগ' ||
-      prof.district === 'নোয়াখালী' ||
-      prof.phone === '01700000000';
-
-    if (isOldSample) {
-      writeMigratedKey('teacher_profile_data', DEFAULT_PROFILE);
-    } else if (!prof.villagePost) {
-      writeMigratedKey('teacher_profile_data', {
-        ...DEFAULT_PROFILE,
-        ...prof,
-        villagePost: DEFAULT_PROFILE.villagePost,
-      });
-    }
-  }
 }
 
 async function writeBundleToDirectoryHandle(dirHandle: DirectoryHandleLike): Promise<boolean> {

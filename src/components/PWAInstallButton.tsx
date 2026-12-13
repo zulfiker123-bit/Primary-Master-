@@ -61,8 +61,7 @@ export const PWAInstallButton: React.FC = () => {
       ? `intent://${window.location.host}/?autoinstall=1#Intent;scheme=https;package=com.android.chrome;end`
       : directChromeUrl;
   const pwabuilderUrl = `https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(publicOrigin)}`;
-  const rawApkUrl = (featureSettings?.apkDownloadUrl || '').trim();
-  const customApkUrl = /^https?:\/\//i.test(rawApkUrl) ? rawApkUrl : '';
+  const customApkUrl = (featureSettings.apkDownloadUrl || '').trim();
 
   const handleCopyUrl = async () => {
     try {

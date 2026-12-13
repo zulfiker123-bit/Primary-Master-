@@ -177,7 +177,6 @@ export default function CertificatesPage({
   const handleExportWord = async () => {
     if (!certRef.current || exportingWord) return;
     setExportingWord(true);
-    setPdfError('');
     try {
       const safeName = `certificate-${certType}-${studentName || 'student'}`.replace(/\s+/g, '-');
       await smartExportWord({
@@ -186,8 +185,6 @@ export default function CertificatesPage({
         orientation: 'landscape',
         preserveColors: true,
       });
-    } catch {
-      setPdfError('MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
     } finally {
       setExportingWord(false);
     }

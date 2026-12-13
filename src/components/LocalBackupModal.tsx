@@ -9,7 +9,6 @@ import {
   FolderSync,
   Clock,
   FileJson,
-  ShieldCheck,
 } from 'lucide-react';
 import { toBanglaDigit } from '../utils/bangla';
 import {
@@ -17,11 +16,8 @@ import {
   downloadFullDatabaseBackup,
   formatStorageBytes,
   getLocalDatabaseSummary,
-  getPhoneStorageStatus,
   inspectBackupFile,
   LocalDatabaseSummary,
-  PhoneStorageStatus,
-  requestPersistentPhoneStorage,
   restoreFullDatabaseBundle,
   saveToPhoneDefaultFolder,
 } from '../utils/phoneStorage';
@@ -33,7 +29,6 @@ interface LocalBackupModalProps {
 
 export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onClose }) => {
   const [summary, setSummary] = useState<LocalDatabaseSummary | null>(null);
-  const [storageStatus, setStorageStatus] = useState<PhoneStorageStatus | null>(null);
   const [pendingPreview, setPendingPreview] = useState<BackupFilePreview | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
@@ -43,7 +38,6 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
 
   const refreshSummary = () => {
     setSummary(getLocalDatabaseSummary());
-    void getPhoneStorageStatus().then(setStorageStatus).catch(() => {});
   };
 
   useEffect(() => {
@@ -134,13 +128,6 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
         });
       }
     };
-    reader.onerror = () => {
-      setPendingPreview(null);
-      setFeedback({
-        type: 'error',
-        message: 'ফাইলটি পড়তে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-      });
-    };
     reader.readAsText(file);
   };
 
@@ -192,33 +179,8 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
         </div>
 
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          আপনার সকল তথ্য (প্রোফাইল, শিক্ষার্থী, দৈনিক হাজিরা, মূল্যায়ন, মাসিক FLN, রুটিন, পোর্টাল ও নোটিশ) সম্পূর্ণ অফলাইনে আপনার ফোন বা পিসিতে সংরক্ষিত থাকে। অন্য ডিভাইসে ডাটা নিতে নিচে থেকে <strong className="text-slate-800">.json</strong> ব্যাকআপ ডাউনলোড করে সেই ডিভাইসে রিস্টোর করুন।
+          আপনার বিদ্যালয়ের সকল প্রশাসনিক তথ্য (প্রোফাইল, শিক্ষার্থী, দৈনিক হাজিরা, মূল্যায়ন, মাসিক FLN, রুটিন, পোর্টাল ও নোটিশ) এক ক্লিকে নিরাপদ JSON ফাইল হিসেবে ফোনে ডাউনলোড করে সংরক্ষণ করুন এবং প্রয়োজনে যেকোনো সময় রিস্টোর করুন।
         </p>
-
-        {storageStatus && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-950">
-              <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
-              <span>
-                {storageStatus.persisted
-                  ? 'ডিভাইস স্টোরেজ লকড (তথ্য ফোন/পিসিতে স্থায়ীভাবে সংরক্ষিত)'
-                  : 'অফলাইন ডিভাইস স্টোরেজ সক্রিয় (IndexedDB)'}
-              </span>
-            </span>
-            {!storageStatus.persisted && (
-              <button
-                type="button"
-                onClick={async () => {
-                  await requestPersistentPhoneStorage();
-                  refreshSummary();
-                }}
-                className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
-              >
-                স্টোরেজ সুরক্ষিত করুন
-              </button>
-            )}
-          </div>
-        )}
 
         {feedback && (
           <div
@@ -294,7 +256,7 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-700 transition-colors disabled:opacity-60"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>ব্যাকআপ ডাউনলোড (.json)</span>
+            <span>JSON ব্যাকআপ ডাউনলোড</span>
           </button>
           <button
             type="button"
@@ -303,7 +265,7 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-blue-800 hover:bg-blue-100 transition-colors disabled:opacity-60"
           >
             <FolderSync className="h-4 w-4" aria-hidden="true" />
-            <span>ফোন/পিসি ফোল্ডারে সেভ</span>
+            <span>ফোন ফোল্ডারে সেভ করুন</span>
           </button>
         </div>
 

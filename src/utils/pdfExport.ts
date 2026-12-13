@@ -12,7 +12,7 @@ export const A4_NARROW_MARGIN_MM = 0;
 
 let colorCanvasCtx: CanvasRenderingContext2D | null = null;
 
-const UNSUPPORTED_COLOR_FN_RE = /(oklch|oklab|color-mix|light-dark|\bcolor|\blab|\blch|\bhwb)\s*\(/i;
+const UNSUPPORTED_COLOR_FN_RE = /(oklch|oklab|color-mix|light-dark|\bcolor)\s*\(/i;
 
 function isUnsupportedColorStr(val: string | null | undefined): boolean {
   return Boolean(val && UNSUPPORTED_COLOR_FN_RE.test(val));
@@ -89,7 +89,7 @@ function sanitizeCssTextColors(
 ): string {
   if (!cssText || !isUnsupportedColorStr(cssText)) return cssText;
 
-  const fnNames = ['color-mix(', 'light-dark(', 'oklch(', 'oklab(', 'color(', 'lch(', 'lab(', 'hwb('];
+  const fnNames = ['color-mix(', 'light-dark(', 'oklch(', 'oklab(', 'color('];
   let out = '';
   let i = 0;
 

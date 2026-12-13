@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, Calendar } from 'lucide-react';
+import { Bell, Calendar, SlidersHorizontal } from 'lucide-react';
 import { PageShell } from '../components/PageShell';
 import { NoticeItem, RouteKey } from '../types';
 
@@ -30,6 +30,16 @@ export default function NoticesPage({
       title="অফিসিয়াল নোটিশ বোর্ড"
       subtitle="বিদ্যালয়ের প্রশাসনিক বিজ্ঞপ্তি, নির্দেশনা ও অফিসিয়াল নোটিশ"
       onNavigate={onNavigate}
+      actions={
+        <button
+          type="button"
+          onClick={() => onNavigate('admin_dashboard')}
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          <span>নোটিশ পরিচালনা</span>
+        </button>
+      }
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold text-slate-900">প্রকাশিত নোটিশসমূহ</h2>
@@ -56,6 +66,14 @@ export default function NoticesPage({
           <p className="text-sm text-slate-500">
             এই বিভাগে বর্তমানে কোনো প্রকাশিত নোটিশ নেই।
           </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('admin_dashboard')}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>ড্যাশবোর্ড থেকে নতুন নোটিশ যোগ করুন</span>
+          </button>
         </div>
       ) : (
         <div className="space-y-4">

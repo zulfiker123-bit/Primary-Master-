@@ -16,15 +16,17 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import {
+  buildCaBreakdownForRatio,
+  PI_LEVEL_SPECS,
+} from '../components/ContinuousAssessmentPanel';
 import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialEmblems';
 import { PageShell } from '../components/PageShell';
 import { CLASS_LEVELS } from '../data/curriculum';
 import {
-  buildCaBreakdownForRatio,
   EVALUATION_TERMS,
   getEvaluationSchemasForClass,
   normalizeTermName,
-  PI_LEVEL_SPECS,
   resolveSubjectDetail2026,
 } from '../data/evaluationSchema2026';
 import { useLocalStorage } from '../hooks/useLocalStorage';
@@ -176,8 +178,7 @@ export default function ContinuousAttendancePage({
   }, [students, selectedClass]);
 
   const dayKey = `${selectedClass}::${selectedDate}`;
-  const daysMap = store?.days || {};
-  const currentDayRecord = daysMap[dayKey];
+  const currentDayRecord = store.days[dayKey];
 
   const [selectedYear, selectedMonth0] = useMemo(() => {
     const parts = selectedDate.split('-');
@@ -227,13 +228,12 @@ export default function ContinuousAttendancePage({
     patch: Partial<DailyAttendanceStudentEntry>
   ) => {
     setStore((prev) => {
-      const prevDays = prev?.days || {};
-      const prevDay = prevDays[dayKey] || {
+      const prevDay = prev.days[dayKey] || {
         date: selectedDate,
         classLevel: selectedClass,
         entries: {},
       };
-      const prevEntry: DailyAttendanceStudentEntry = prevDay.entries?.[studentKey] || {
+      const prevEntry: DailyAttendanceStudentEntry = prevDay.entries[studentKey] || {
         status: 'P',
       };
       const nextEntry: DailyAttendanceStudentEntry = {
@@ -244,12 +244,12 @@ export default function ContinuousAttendancePage({
       return {
         ...prev,
         days: {
-          ...prevDays,
+          ...prev.days,
           [dayKey]: {
             ...prevDay,
             isHoliday: false,
             entries: {
-              ...(prevDay.entries || {}),
+              ...prevDay.entries,
               [studentKey]: nextEntry,
             },
           },
@@ -261,14 +261,13 @@ export default function ContinuousAttendancePage({
   const markAllStatus = (status: DailyAttendanceStatus) => {
     if (allClassStudents.length === 0) return;
     setStore((prev) => {
-      const prevDays = prev?.days || {};
-      const prevDay = prevDays[dayKey] || {
+      const prevDay = prev.days[dayKey] || {
         date: selectedDate,
         classLevel: selectedClass,
         entries: {},
       };
       const nextEntries: Record<string, DailyAttendanceStudentEntry> = {
-        ...(prevDay.entries || {}),
+        ...prevDay.entries,
       };
       allClassStudents.forEach((st) => {
         const k = getStudentIdentityKey(st);
@@ -281,7 +280,7 @@ export default function ContinuousAttendancePage({
       return {
         ...prev,
         days: {
-          ...prevDays,
+          ...prev.days,
           [dayKey]: {
             ...prevDay,
             isHoliday: false,
@@ -299,8 +298,7 @@ export default function ContinuousAttendancePage({
 
   const toggleHolidayDay = () => {
     setStore((prev) => {
-      const prevDays = prev?.days || {};
-      const prevDay = prevDays[dayKey] || {
+      const prevDay = prev.days[dayKey] || {
         date: selectedDate,
         classLevel: selectedClass,
         entries: {},
@@ -309,7 +307,7 @@ export default function ContinuousAttendancePage({
       return {
         ...prev,
         days: {
-          ...prevDays,
+          ...prev.days,
           [dayKey]: {
             ...prevDay,
             isHoliday: nextHoliday,
@@ -322,7 +320,7 @@ export default function ContinuousAttendancePage({
 
   const clearCurrentDay = () => {
     setStore((prev) => {
-      const nextDays = { ...(prev?.days || {}) };
+      const nextDays = { ...prev.days };
       delete nextDays[dayKey];
       return { ...prev, days: nextDays };
     });
@@ -363,11 +361,10 @@ export default function ContinuousAttendancePage({
 
   // Monthly computed statistics per student
   const monthlyStats = useMemo(() => {
-    const safeDays = store?.days || {};
     const monthPrefix = `${selectedYear}-${String(selectedMonth0 + 1).padStart(2, '0')}-`;
     const activeMonthDays = dayNumbers.filter((d) => {
       const iso = `${monthPrefix}${String(d).padStart(2, '0')}`;
-      const rec = safeDays[`${selectedClass}::${iso}`];
+      const rec = store.days[`${selectedClass}::${iso}`];
       return rec && !rec.isHoliday && Object.keys(rec.entries || {}).length > 0;
     });
 
@@ -381,7 +378,7 @@ export default function ContinuousAttendancePage({
       const dayStatuses: Record<number, DailyAttendanceStudentEntry | undefined> = {};
       dayNumbers.forEach((d) => {
         const iso = `${monthPrefix}${String(d).padStart(2, '0')}`;
-        const rec = safeDays[`${selectedClass}::${iso}`];
+        const rec = store.days[`${selectedClass}::${iso}`];
         const entry = rec && !rec.isHoliday ? rec.entries?.[k] : undefined;
         dayStatuses[d] = entry;
         if (entry) {
@@ -423,7 +420,7 @@ export default function ContinuousAttendancePage({
       workingDaysCount: activeMonthDays.length,
       rows,
     };
-  }, [allClassStudents, dayNumbers, selectedClass, selectedMonth0, selectedYear, store?.days]);
+  }, [allClassStudents, dayNumbers, selectedClass, selectedMonth0, selectedYear, store.days]);
 
   // Sync monthly attendance & optional PI score directly into EvaluationPage records
   const handleSyncToEvaluation = (includePiMarks: boolean) => {
@@ -432,13 +429,12 @@ export default function ContinuousAttendancePage({
       return;
     }
 
-    const safeDays = store?.days || {};
     // Aggregate across ALL recorded days for this class (not only current month) for cumulative working days
-    const classDayKeys = Object.keys(safeDays).filter((k) =>
+    const classDayKeys = Object.keys(store.days).filter((k) =>
       k.startsWith(`${selectedClass}::`)
     );
     const activeDayRecords = classDayKeys
-      .map((k) => safeDays[k])
+      .map((k) => store.days[k])
       .filter((r) => r && !r.isHoliday && Object.keys(r.entries || {}).length > 0);
 
     if (activeDayRecords.length === 0) {
@@ -565,16 +561,6 @@ export default function ContinuousAttendancePage({
       await exportElementToA4Pdf(el, activeFilename, {
         orientation: activeTab === 'monthly' ? 'landscape' : 'portrait',
       });
-    } catch {
-      setStatusBanner('PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
-      window.dispatchEvent(
-        new CustomEvent('app-print-status', {
-          detail: {
-            state: 'error',
-            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-          },
-        })
-      );
     } finally {
       setExportingPdf(false);
     }
@@ -590,16 +576,6 @@ export default function ContinuousAttendancePage({
         filename: activeFilename,
         orientation: activeTab === 'monthly' ? 'landscape' : 'portrait',
       });
-    } catch {
-      setStatusBanner('MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
-      window.dispatchEvent(
-        new CustomEvent('app-print-status', {
-          detail: {
-            state: 'error',
-            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-          },
-        })
-      );
     } finally {
       setExportingWord(false);
     }
@@ -645,8 +621,6 @@ export default function ContinuousAttendancePage({
         )
       );
       setStatusBanner('মাসিক হাজিরা ও ধারাবাহিক মূল্যায়ন Excel (.xlsx) ডাউনলোড হয়েছে।');
-    } catch {
-      setStatusBanner('Excel ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
     } finally {
       setExportingExcel(false);
     }

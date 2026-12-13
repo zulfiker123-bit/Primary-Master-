@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { markPwaInstalledInAnalytics } from '../services/installAnalytics';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -37,6 +38,9 @@ export function usePWAInstall() {
   useEffect(() => {
     const standalone = detectStandaloneMode();
     setIsInstalled(standalone);
+    if (standalone) {
+      void markPwaInstalledInAnalytics();
+    }
 
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
@@ -73,12 +77,16 @@ export function usePWAInstall() {
       setIsInstalled(true);
       setDeferredPrompt(null);
       setInstallOutcome('accepted');
+      void markPwaInstalledInAnalytics();
     };
 
     const standaloneQuery = window.matchMedia('(display-mode: standalone)');
     const handleDisplayModeChange = () => {
       const nowStandalone = detectStandaloneMode();
       setIsInstalled(nowStandalone);
+      if (nowStandalone) {
+        void markPwaInstalledInAnalytics();
+      }
     };
 
     window.addEventListener('pwa-prompt-ready', syncFromWindow);
@@ -112,6 +120,7 @@ export function usePWAInstall() {
       if (outcome === 'accepted') {
         setIsInstalled(true);
         setInstallOutcome('accepted');
+        void markPwaInstalledInAnalytics();
         return 'accepted';
       }
       setInstallOutcome('dismissed');

@@ -1,14 +1,16 @@
 import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
+import { AuthModal } from './components/AuthModal';
+import { DashboardLoginGate } from './components/DashboardLoginGate';
 import { Header } from './components/Header';
 import { HomeDashboard } from './components/HomeDashboard';
 import { DesktopLinkModal, ProfileModal } from './components/Modals';
 import { LocalBackupModal } from './components/LocalBackupModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdateBanner } from './components/UpdateBanner';
+import { useAuth } from './contexts/AuthContext';
 import { DEFAULT_PROFILE, INITIAL_NOTICES } from './data/curriculum';
 import { DEFAULT_FEATURE_SETTINGS } from './data/featureSettings';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { migrateOfflineWorkspaceData } from './utils/phoneStorage';
 import { FeatureSettings, NoticeItem, RouteKey, TeacherProfile } from './types';
 
 // Lazy-loaded administrative feature chunks for ultra-fast initial load speed
@@ -21,6 +23,7 @@ const loadSchoolPortal = () => import('./pages/SchoolPortalPage');
 const loadCertificates = () => import('./pages/CertificatesPage');
 const loadStudents = () => import('./pages/StudentsPage');
 const loadNotices = () => import('./pages/NoticesPage');
+const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
 const loadPortfolio = () => import('./pages/PortfolioPage');
 const loadInfoPages = () => import('./pages/InfoPages');
 
@@ -81,6 +84,7 @@ const SchoolPortalPage = lazyWithRetry(loadSchoolPortal);
 const CertificatesPage = lazyWithRetry(loadCertificates);
 const StudentsPage = lazyWithRetry(loadStudents);
 const NoticesPage = lazyWithRetry(loadNotices);
+const AdminDashboardPage = lazyWithRetry(loadAdminDashboard);
 const PortfolioPage = lazyWithRetry(loadPortfolio);
 const InfoPages = lazyWithRetry(loadInfoPages);
 
@@ -94,6 +98,7 @@ const PREFETCH_MAP: Partial<Record<RouteKey, () => Promise<unknown>>> = {
   certificates: loadCertificates,
   students: loadStudents,
   notices: loadNotices,
+  admin_dashboard: loadAdminDashboard,
   portfolio: loadPortfolio,
   about: loadInfoPages,
   contact: loadInfoPages,
@@ -123,11 +128,11 @@ export default function App() {
     'teacher_profile_data',
     DEFAULT_PROFILE
   );
-  const [notices] = useLocalStorage<NoticeItem[]>(
+  const [notices, setNotices] = useLocalStorage<NoticeItem[]>(
     'app_notices_v1',
     INITIAL_NOTICES
   );
-  const [featureSettings] = useLocalStorage<FeatureSettings>(
+  const [featureSettings, setFeatureSettings] = useLocalStorage<FeatureSettings>(
     'app_feature_settings_v1',
     DEFAULT_FEATURE_SETTINGS
   );
@@ -136,41 +141,45 @@ export default function App() {
     0
   );
 
+  const { user, authReady, syncProfileMeta } = useAuth();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [desktopModalOpen, setDesktopModalOpen] = useState(false);
   const [printReady, setPrintReady] = useState(false);
 
-  const safeNotices = Array.isArray(notices) ? notices : INITIAL_NOTICES;
-  const activeNoticesCount = safeNotices.filter((n) => n && n.isActive !== false).length;
+  const activeNoticesCount = notices.filter((n) => n.isActive !== false).length;
   const unreadNotices = Math.max(0, activeNoticesCount - seenNoticesCount);
 
   const handleSaveProfile = useCallback(
     (nextProfile: TeacherProfile) => {
       setProfile(nextProfile);
+      if (user) {
+        void syncProfileMeta(nextProfile).catch(() => {});
+      }
     },
-    [setProfile]
+    [setProfile, syncProfileMeta, user]
   );
 
-  // One-time safe migration: replace previous sample defaults & legacy keys in localStorage
+  // One-time safe migration: replace previous sample defaults in localStorage with new defaults
   useEffect(() => {
-    void migrateOfflineWorkspaceData();
+    if (user) return;
     try {
       const migrated = window.localStorage.getItem('default_profile_zulfikar_v1');
       if (migrated) return;
 
-      const currentName = profile?.name || '';
       const isOldProfile =
-        currentName.includes('আখতার হোসেন') ||
-        profile?.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
-        profile?.upazila === 'সেনবাগ' ||
-        profile?.district === 'নোয়াখালী' ||
-        profile?.phone === '01700000000';
+        profile.name.includes('আখতার হোসেন') ||
+        profile.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
+        profile.upazila === 'সেনবাগ' ||
+        profile.district === 'নোয়াখালী' ||
+        profile.phone === '01700000000';
 
       if (isOldProfile) {
         setProfile(DEFAULT_PROFILE);
-      } else if (!profile?.villagePost) {
-        setProfile({ ...DEFAULT_PROFILE, ...profile, villagePost: DEFAULT_PROFILE.villagePost });
+      } else if (!profile.villagePost) {
+        setProfile({ ...profile, villagePost: DEFAULT_PROFILE.villagePost });
       }
 
       const rawStudents = window.localStorage.getItem('students_list_v1');
@@ -190,7 +199,7 @@ export default function App() {
     } catch {
       // Ignore storage errors safely
     }
-  }, [profile, setProfile]);
+  }, [profile, setProfile, user]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -254,13 +263,17 @@ export default function App() {
         {route === 'home' ? (
           <HomeDashboard
             profile={profile}
-            notices={safeNotices}
+            notices={notices}
             featureSettings={featureSettings}
             onNavigate={handleNavigate}
             onPrefetch={handlePrefetch}
             onOpenProfile={() => setProfileModalOpen(true)}
             onOpenBackup={() => setBackupModalOpen(true)}
             onOpenDesktop={() => setDesktopModalOpen(true)}
+            onOpenAuth={(mode = 'login') => {
+              setAuthModalMode(mode);
+              setAuthModalOpen(true);
+            }}
           />
         ) : (
           <Suspense fallback={<RouteSkeleton />}>
@@ -295,10 +308,31 @@ export default function App() {
             )}
             {route === 'notices' && (
               <NoticesPage
-                notices={safeNotices}
+                notices={notices}
                 onNavigate={handleNavigate}
                 onMarkAllRead={handleMarkAllRead}
               />
+            )}
+            {route === 'admin_dashboard' && (
+              !authReady ? (
+                <RouteSkeleton />
+              ) : !user ? (
+                <DashboardLoginGate onBackHome={() => handleNavigate('home')} />
+              ) : (
+                <AdminDashboardPage
+                  profile={profile}
+                  onSaveProfile={handleSaveProfile}
+                  notices={notices}
+                  onUpdateNotices={setNotices}
+                  featureSettings={featureSettings}
+                  onUpdateFeatureSettings={setFeatureSettings}
+                  onNavigate={handleNavigate}
+                  onOpenAuth={(mode = 'login') => {
+                    setAuthModalMode(mode);
+                    setAuthModalOpen(true);
+                  }}
+                />
+              )
             )}
             {route === 'portfolio' && <PortfolioPage onNavigate={handleNavigate} />}
             {(route === 'about' ||
@@ -317,6 +351,13 @@ export default function App() {
         onClose={() => setProfileModalOpen(false)}
         profile={profile}
         onSave={handleSaveProfile}
+      />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        initialMode={authModalMode}
+        onOpenDashboard={() => handleNavigate('admin_dashboard')}
       />
 
       <LocalBackupModal

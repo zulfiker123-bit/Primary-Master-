@@ -139,8 +139,7 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
     setRecords((prev) =>
       prev.map((rec) => {
         if (rec.id !== studentId) return rec;
-        const monthsMap = rec.months || {};
-        const currentEntry: FlnMonthlyCheckEntry = monthsMap[key] || {
+        const currentEntry: FlnMonthlyCheckEntry = rec.months[key] || {
           readingWpm: monthTarget.readingWpmGoal,
           mathScore: computeSuggestedMathScore({}, selectedClass),
           mathScoreManual: false,
@@ -150,7 +149,7 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
         return {
           ...rec,
           months: {
-            ...monthsMap,
+            ...rec.months,
             [key]: updater(currentEntry),
           },
         };
@@ -285,16 +284,6 @@ export default function MonthlyFlnPage({ profile, onNavigate }: MonthlyFlnPagePr
             { orientation: 'landscape' }
           );
         }
-      } catch {
-        showToast('PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
-        window.dispatchEvent(
-          new CustomEvent('app-print-status', {
-            detail: {
-              state: 'error',
-              message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-            },
-          })
-        );
       } finally {
         setExportingPdf(false);
       }

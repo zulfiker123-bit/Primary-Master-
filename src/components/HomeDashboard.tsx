@@ -8,6 +8,8 @@ import {
   ArrowUpRight,
   Search,
   Database,
+  SlidersHorizontal,
+  ShieldCheck,
   Monitor,
   UserCheck,
   Bell,
@@ -15,6 +17,7 @@ import {
   CalendarDays,
   Building2,
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { FeatureSettings, ManagedModuleKey, NoticeItem, RouteKey, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
@@ -29,6 +32,7 @@ interface HomeDashboardProps {
   onOpenProfile: () => void;
   onOpenBackup: () => void;
   onOpenDesktop: () => void;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
 type ServiceCategory = 'সব' | 'শিক্ষার্থী ও হাজিরা' | 'মূল্যায়ন ও রিপোর্ট' | 'দাপ্তরিক ও পোর্টাল';
@@ -56,8 +60,8 @@ const WORKSPACE_MODULES: WorkspaceModuleDef[] = [
   {
     route: 'evaluation',
     indexNo: '০২',
-    title: 'মূল্যায়ন, রেজাল্ট ও মার্কশিট',
-    subtitle: 'রেজাল্ট শিট ও মার্কশিটে ধারাবাহিক ও সামষ্টিক নম্বর এন্ট্রি, মেধাক্রম ও প্রগতি রিপোর্ট',
+    title: 'ধারাবাহিক মূল্যায়ন রেকর্ড',
+    subtitle: 'শিক্ষার্থীর মূল্যায়ন, নম্বরপত্র ও প্রগতি রিপোর্ট সংরক্ষণ',
     category: 'মূল্যায়ন ও রিপোর্ট',
     icon: ClipboardCheck,
     toneClass: 'bg-rose-50 text-rose-800 border-rose-200/80',
@@ -145,7 +149,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenProfile,
   onOpenBackup,
   onOpenDesktop,
+  onOpenAuth,
 }) => {
+  const { user, accountMeta, syncState, pendingSyncCount } = useAuth();
   const isOnline = useOnlineStatus();
   const todayBangla = getFormattedBanglaDate();
   const [selectedCategory, setSelectedCategory] = useState<ServiceCategory>('সব');
@@ -159,7 +165,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   }, []);
 
   const activeNotices = useMemo(
-    () => (Array.isArray(notices) ? notices.filter((n) => n && n.isActive !== false) : []),
+    () => notices.filter((n) => n.isActive !== false),
     [notices]
   );
   const latestNotice = activeNotices[0] || null;
@@ -176,9 +182,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const visibleModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const enabledModules = featureSettings?.enabledModules || {};
     return WORKSPACE_MODULES.filter((mod) => {
-      const enabled = enabledModules[mod.route as ManagedModuleKey] !== false;
+      const enabled = featureSettings.enabledModules[mod.route as ManagedModuleKey] !== false;
       if (!enabled) return false;
       const matchesCat = selectedCategory === 'সব' || mod.category === selectedCategory;
       const matchesSearch =
@@ -188,7 +193,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         mod.category.toLowerCase().includes(q);
       return matchesCat && matchesSearch;
     });
-  }, [featureSettings?.enabledModules, selectedCategory, searchQuery]);
+  }, [featureSettings.enabledModules, selectedCategory, searchQuery]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 pb-20 md:pb-12 space-y-8">
@@ -209,9 +214,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                {isOnline
-                  ? 'সম্পূর্ণ অফলাইন অ্যাপ · ফোন ও পিসিতে সংরক্ষিত'
-                  : 'অফলাইন মোড · ডিভাইসে সংরক্ষিত'}
+                {!user
+                  ? isOnline
+                    ? 'অফলাইন বিদ্যালয় প্রশাসন'
+                    : 'অফলাইন মোড (ফোনে সংরক্ষিত)'
+                  : !isOnline || syncState === 'offline'
+                    ? pendingSyncCount > 0
+                      ? `অফলাইন (${toBanglaDigit(pendingSyncCount)}টি পরিবর্তন নেট পেলে আপডেট হবে)`
+                      : `অফলাইন মোড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`
+                    : syncState === 'syncing'
+                      ? 'ক্লাউডে আপডেট হচ্ছে...'
+                      : `ক্লাউড সিঙ্কড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`}
               </span>
             </div>
 
@@ -265,11 +278,35 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => onNavigate('admin_dashboard')}
+              onMouseEnter={() => onPrefetch('admin_dashboard')}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+              <span>ড্যাশবোর্ড</span>
+            </button>
+            <button
+              type="button"
               onClick={onOpenDesktop}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-100 hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
             >
               <Monitor className="h-4 w-4 text-emerald-300" aria-hidden="true" />
               <span>পিসি লিংক</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAuth('login')}
+              aria-label="লগিন ও অ্যাকাউন্ট পরিচালনা"
+              title={user ? `লগিনকৃত: ${accountMeta?.loginId || 'অ্যাকাউন্ট'}` : 'লগিন ও নতুন ইউজার রেজিস্ট্রেশন'}
+              className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-white/10 px-3 text-amber-300 hover:bg-white/20 transition-colors shrink-0"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {user && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 right-2 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#102A23]"
+                />
+              )}
             </button>
           </div>
         </div>
@@ -337,7 +374,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
 
           {/* Latest Notice Preview */}
-          {featureSettings?.showNoticeTicker !== false && latestNotice && (
+          {featureSettings.showNoticeTicker !== false && latestNotice && (
             <button
               type="button"
               onClick={() => onNavigate('notices')}
@@ -347,7 +384,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800">
                   <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{featureSettings?.tickerLabel || 'সাম্প্রতিক নোটিশ'}</span>
+                  <span>{featureSettings.tickerLabel || 'সাম্প্রতিক নোটিশ'}</span>
                   <span aria-hidden="true">·</span>
                   <span className="text-slate-500 font-normal">{latestNotice.date}</span>
                 </div>
@@ -565,7 +602,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 { route: 'about' as RouteKey, label: 'আমাদের সম্পর্কে' },
                 { route: 'contact' as RouteKey, label: 'যোগাযোগ করুন' },
                 { route: 'privacy_policy' as RouteKey, label: 'গোপনীয়তা ও নীতি' },
-                ...(featureSettings?.showDeveloperSpotlight
+                ...(featureSettings.showDeveloperSpotlight
                   ? [{ route: 'portfolio' as RouteKey, label: 'ডেভেলপার পরিচিতি' }]
                   : []),
               ].map((link) => (
