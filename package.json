@@ -13,7 +13,7 @@
     "apk:sync": "vite build && npx cap sync android"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
