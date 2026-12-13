@@ -12,8 +12,10 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
-import { TeacherProfile } from '../types';
+import { DEFAULT_PROFILE, INITIAL_NOTICES } from '../data/curriculum';
+import { DEFAULT_FEATURE_SETTINGS } from '../data/featureSettings';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { FeatureSettings, ManagedModuleKey, NoticeItem, TeacherProfile } from '../types';
 import { idbDeleteItems, idbGetItem, idbSetItem } from '../utils/phoneStorage';
 
 export const SYNCED_DATASET_KEYS = [
@@ -24,24 +26,8 @@ export const SYNCED_DATASET_KEYS = [
   'students_list_v1',
   'evaluation_records_v1',
   'monthly_fln_records_v1',
-  'teacher_forum_v1',
-  'custom_lesson_plans_v1',
-  'custom_questions_v1',
-  'custom_book_notes_v1',
-  'edu_videos_v1',
   'custom_portals_v1',
-  'nctb_completed_parts_v1',
-  'datewise_lp_overrides_v1',
-  'annual_lp_selected_year_v1',
-  'lesson_reminder_prefs_v1',
-  'last_seen_lesson_reminder_date_v1',
   'print_preferences_v1',
-  'custom_daily_stories_v1',
-  'read_daily_stories_v1',
-  'cocurricular_progress_v1',
-  'school_club_members_v1',
-  'school_club_activity_logs_v1',
-  'english_learning_learned_v1',
   'continuous_attendance_records_v1',
   'school_routine_data_v1',
   'school_portal_data_v1',
@@ -49,6 +35,27 @@ export const SYNCED_DATASET_KEYS = [
 ] as const;
 
 export type SyncedDatasetKey = (typeof SYNCED_DATASET_KEYS)[number];
+
+const LEGACY_REMOVED_DATASET_KEYS = [
+  'teacher_forum_v1',
+  'custom_lesson_plans_v1',
+  'custom_lesson_plans_deleted_v1',
+  'custom_questions_v1',
+  'custom_questions_deleted_v1',
+  'custom_book_notes_v1',
+  'edu_videos_v1',
+  'nctb_completed_parts_v1',
+  'datewise_lp_overrides_v1',
+  'annual_lp_selected_year_v1',
+  'lesson_reminder_prefs_v1',
+  'last_seen_lesson_reminder_date_v1',
+  'custom_daily_stories_v1',
+  'read_daily_stories_v1',
+  'cocurricular_progress_v1',
+  'school_club_members_v1',
+  'school_club_activity_logs_v1',
+  'english_learning_learned_v1',
+] as const;
 
 const TRANSIENT_SEED_FLAGS = [
   'annual_lp_seeded_v3',
@@ -58,6 +65,7 @@ const TRANSIENT_SEED_FLAGS = [
   'rich_qb_compacted_v5',
   'custom_questions_deleted_v1',
   'default_profile_zulfikar_v1',
+  ...LEGACY_REMOVED_DATASET_KEYS,
 ];
 
 const ACTIVE_UID_STORAGE_KEY = 'pm_active_sync_uid';
@@ -130,6 +138,20 @@ function isTransientNetworkError(error: unknown): boolean {
   );
 }
 
+function logFirestoreIssue(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): void {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    userId: auth.currentUser?.uid || null,
+  };
+  console.error('Firestore Sync Error: ', JSON.stringify(errInfo));
+}
+
 /**
  * Recursively strips `undefined` so Firestore writes never fail on optional properties.
  */
@@ -159,29 +181,6 @@ function prepareCloudPayload(key: SyncedDatasetKey, rawValue: unknown): unknown 
   const bytes = getUtf8ByteSize(clean);
   if (bytes <= MAX_FIRESTORE_PAYLOAD_BYTES) {
     return clean;
-  }
-
-  // If custom_lesson_plans_v1 or custom_questions_v1 exceeds safe Firestore doc size,
-  // keep only user-created / customized entries or recent tail that fits cleanly under 780KB.
-  if (Array.isArray(clean)) {
-    if (key === 'custom_questions_v1' || key === 'custom_lesson_plans_v1') {
-      const customEntries = clean.filter((item) => {
-        const id =
-          typeof (item as { id?: unknown })?.id === 'string'
-            ? (item as { id: string }).id
-            : '';
-        return (
-          id.startsWith('custom-') ||
-          id.startsWith('lp-custom-') ||
-          id.startsWith('q-custom-')
-        );
-      });
-      if (customEntries.length > 0 && getUtf8ByteSize(customEntries) <= MAX_FIRESTORE_PAYLOAD_BYTES) {
-        return { __customOnly: true, items: customEntries };
-      }
-      // If no custom items yet, skip syncing static seed bank to save bandwidth & stay under 1MB
-      return { __customOnly: true, items: [] };
-    }
   }
 
   return null;
@@ -296,7 +295,7 @@ function saveCachedAccountMeta(meta: UserAccountMeta): void {
   void idbSetItem(key, serialized);
 }
 
-async function readCachedAccountMeta(user: User): Promise<UserAccountMeta> {
+export async function readCachedAccountMeta(user: User): Promise<UserAccountMeta> {
   const key = getAccountMetaStorageKey(user.uid);
   try {
     const raw = window.localStorage.getItem(key) || (await idbGetItem(key));
@@ -451,9 +450,47 @@ function applyRemoteDatasetToLocal(key: SyncedDatasetKey, remoteData: unknown): 
   }
 
   const serialized = JSON.stringify(finalValue);
-  const currentRaw = window.localStorage.getItem(key);
-  if (currentRaw === serialized) return;
+  try {
+    const currentRaw = window.localStorage.getItem(key);
+    if (currentRaw === serialized) return;
+    window.localStorage.setItem(key, serialized);
+  } catch {
+    // ignore quota error
+  }
+  void idbSetItem(key, serialized);
+  window.dispatchEvent(new CustomEvent('local-storage-sync', { detail: { key } }));
+}
 
+const OBSOLETE_NOTICE_KEYWORDS = [
+  'পাঠ পরিকল্পনা',
+  'প্রশ্ন ব্যাংক',
+  'প্রশ্ন সাজেশন',
+  'প্রশ্নপত্র',
+  'দৈনিক গল্প',
+  'গল্প ও সৃজনশীল',
+  'সহপাঠ্যক্রম',
+  'ক্লাব কার্যক্রম',
+  'পাঠ্যবই নোট',
+  'ইংরেজি শিখি',
+  'ভিডিও ক্লাস',
+  'v2.6',
+  'v3.',
+];
+
+function isObsoleteSeedNotice(notice: Partial<NoticeItem>): boolean {
+  const combined = `${notice.title || ''} ${notice.summary || ''} ${notice.body || ''}`;
+  if (OBSOLETE_NOTICE_KEYWORDS.some((kw) => combined.includes(kw))) {
+    return true;
+  }
+  const dateText = notice.date || '';
+  if (dateText.includes('২০২৪') || dateText.includes('২০২৫')) {
+    return true;
+  }
+  return false;
+}
+
+function writeMigratedLocalDataset(key: SyncedDatasetKey, value: unknown): void {
+  const serialized = JSON.stringify(value);
   try {
     window.localStorage.setItem(key, serialized);
   } catch {
@@ -461,6 +498,140 @@ function applyRemoteDatasetToLocal(key: SyncedDatasetKey, remoteData: unknown): 
   }
   void idbSetItem(key, serialized);
   window.dispatchEvent(new CustomEvent('local-storage-sync', { detail: { key } }));
+}
+
+/**
+ * Upgrades legacy account datasets (old feature toggles, obsolete default notices,
+ * old sample profile, and removed module keys) cleanly without touching real user data.
+ */
+export async function migrateLegacyWorkspaceData(pushUid?: string | null): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  // 1. Purge removed-feature keys from localStorage & IndexedDB
+  for (const oldKey of LEGACY_REMOVED_DATASET_KEYS) {
+    try {
+      window.localStorage.removeItem(oldKey);
+    } catch {
+      // ignore
+    }
+  }
+  await idbDeleteItems([...LEGACY_REMOVED_DATASET_KEYS]).catch(() => {});
+
+  // 2. Sanitize app_feature_settings_v1 so removed modules are dropped and new admin modules are active
+  const rawFeatures = readLocalJson('app_feature_settings_v1');
+  if (rawFeatures && typeof rawFeatures === 'object' && !Array.isArray(rawFeatures)) {
+    const parsed = rawFeatures as Partial<FeatureSettings> & {
+      enabledModules?: Record<string, unknown>;
+    };
+    const rawEnabled: Record<string, unknown> =
+      parsed.enabledModules && typeof parsed.enabledModules === 'object'
+        ? (parsed.enabledModules as Record<string, unknown>)
+        : {};
+    const validModuleKeys = Object.keys(
+      DEFAULT_FEATURE_SETTINGS.enabledModules
+    ) as ManagedModuleKey[];
+    const cleanedModules = { ...DEFAULT_FEATURE_SETTINGS.enabledModules };
+    let changed = false;
+
+    for (const k of validModuleKeys) {
+      if (typeof rawEnabled[k] === 'boolean') {
+        cleanedModules[k] = rawEnabled[k] as boolean;
+      } else {
+        changed = true;
+      }
+    }
+    for (const existingKey of Object.keys(rawEnabled)) {
+      if (!(existingKey in DEFAULT_FEATURE_SETTINGS.enabledModules)) {
+        changed = true;
+      }
+    }
+    if (parsed.showHeroVisual !== false) {
+      changed = true;
+    }
+
+    if (changed) {
+      const nextSettings: FeatureSettings = {
+        showNoticeTicker: parsed.showNoticeTicker !== false,
+        tickerLabel:
+          typeof parsed.tickerLabel === 'string' && parsed.tickerLabel.trim()
+            ? parsed.tickerLabel
+            : DEFAULT_FEATURE_SETTINGS.tickerLabel,
+        showHeroVisual: false,
+        showDeveloperSpotlight: parsed.showDeveloperSpotlight !== false,
+        apkDownloadUrl: typeof parsed.apkDownloadUrl === 'string' ? parsed.apkDownloadUrl : '',
+        enabledModules: cleanedModules,
+      };
+      writeMigratedLocalDataset('app_feature_settings_v1', nextSettings);
+      if (pushUid && pushUid !== 'guest') {
+        void pushDatasetToCloud(pushUid, 'app_feature_settings_v1', nextSettings);
+      }
+    }
+  }
+
+  // 3. Refresh legacy default notices (`n-1`..`n-4` or obsolete-module announcements) while keeping custom notices
+  const rawNotices = readLocalJson('app_notices_v1');
+  if (Array.isArray(rawNotices)) {
+    const seedById = new Map(INITIAL_NOTICES.map((n) => [n.id, n]));
+    let changed = false;
+    const cleanedCustom: NoticeItem[] = [];
+
+    for (const item of rawNotices) {
+      if (!item || typeof item !== 'object') {
+        changed = true;
+        continue;
+      }
+      const notice = item as NoticeItem;
+      const seedMatch = seedById.get(notice.id);
+      if (seedMatch) {
+        if (isObsoleteSeedNotice(notice) && notice.title !== seedMatch.title) {
+          changed = true;
+          cleanedCustom.push(seedMatch);
+        } else {
+          cleanedCustom.push(notice);
+        }
+      } else if (isObsoleteSeedNotice(notice)) {
+        changed = true;
+      } else {
+        cleanedCustom.push(notice);
+      }
+    }
+
+    // Ensure any missing current default notices exist if obsolete ones were removed
+    if (changed) {
+      const presentIds = new Set(cleanedCustom.map((n) => n.id));
+      for (const seed of INITIAL_NOTICES) {
+        if (!presentIds.has(seed.id)) {
+          cleanedCustom.push(seed);
+        }
+      }
+      writeMigratedLocalDataset('app_notices_v1', cleanedCustom);
+      if (pushUid && pushUid !== 'guest') {
+        void pushDatasetToCloud(pushUid, 'app_notices_v1', cleanedCustom);
+      }
+    }
+  }
+
+  // 4. Replace legacy sample profile if the account still had old placeholder values
+  const rawProfile = readLocalJson('teacher_profile_data');
+  if (rawProfile && typeof rawProfile === 'object' && !Array.isArray(rawProfile)) {
+    const prof = rawProfile as Partial<TeacherProfile>;
+    const isOldSample =
+      (prof.name || '').includes('আখতার হোসেন') ||
+      prof.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
+      prof.upazila === 'সেনবাগ' ||
+      prof.district === 'নোয়াখালী' ||
+      prof.phone === '01700000000';
+
+    if (isOldSample) {
+      writeMigratedLocalDataset('teacher_profile_data', DEFAULT_PROFILE);
+      if (pushUid && pushUid !== 'guest') {
+        void pushDatasetToCloud(pushUid, 'teacher_profile_data', DEFAULT_PROFILE);
+      }
+    } else if (!prof.villagePost) {
+      const patched = { ...DEFAULT_PROFILE, ...prof, villagePost: DEFAULT_PROFILE.villagePost };
+      writeMigratedLocalDataset('teacher_profile_data', patched);
+    }
+  }
 }
 
 // ==================== Firestore Account & Dataset Operations ====================
@@ -550,22 +721,55 @@ export async function updateUserAccountMetadata(
 ): Promise<void> {
   const userDocPath = `users/${uid}`;
   const userRef = doc(db, 'users', uid);
+  const safeDisplayName = ((profile.name || '').trim() || 'শিক্ষক').slice(0, 150);
+  const safeSchoolName = (profile.school || '').trim().slice(0, 200);
+  const safeDesignation = (profile.designation || 'সহকারী শিক্ষক').trim().slice(0, 100);
+  const safeLoginId = loginId && loginId.trim().length >= 2 ? loginId.trim().slice(0, 120) : undefined;
+
+  if (auth.currentUser?.uid === uid) {
+    saveCachedAccountMeta({
+      uid,
+      loginId: safeLoginId || auth.currentUser.email || uid,
+      displayName: safeDisplayName,
+      schoolName: safeSchoolName,
+      designation: safeDesignation,
+      role: 'teacher',
+    });
+  }
+
   try {
     const updatePayload: Record<string, unknown> = {
-      displayName: (profile.name || 'শিক্ষক').trim().slice(0, 150),
-      schoolName: (profile.school || '').trim().slice(0, 200),
-      designation: (profile.designation || 'সহকারী শিক্ষক').trim().slice(0, 100),
+      displayName: safeDisplayName,
+      schoolName: safeSchoolName,
+      designation: safeDesignation,
       updatedAt: serverTimestamp(),
     };
-    if (loginId && loginId.trim().length >= 2) {
-      updatePayload.loginId = loginId.trim().slice(0, 120);
+    if (safeLoginId) {
+      updatePayload.loginId = safeLoginId;
     }
     await updateDoc(userRef, updatePayload);
   } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    if (code === 'not-found' && auth.currentUser?.uid === uid) {
+      try {
+        await ensureUserAccountDoc(auth.currentUser, {
+          loginId: safeLoginId,
+          displayName: safeDisplayName,
+          schoolName: safeSchoolName,
+          designation: safeDesignation,
+        });
+      } catch (innerErr) {
+        logFirestoreIssue(innerErr, OperationType.WRITE, userDocPath);
+      }
+      return;
+    }
     if (isTransientNetworkError(error)) {
       return;
     }
-    handleFirestoreError(error, OperationType.UPDATE, userDocPath);
+    logFirestoreIssue(error, OperationType.UPDATE, userDocPath);
   }
 }
 
@@ -614,8 +818,16 @@ export async function pushDatasetToCloud(
       setCloudSyncState('offline');
       return false;
     }
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    if (code === 'permission-denied' || code === 'invalid-argument') {
+      clearPendingOutboxKey(uid, key);
+    }
+    logFirestoreIssue(error, OperationType.WRITE, docPath);
     setCloudSyncState('error');
-    handleFirestoreError(error, OperationType.WRITE, docPath);
+    return false;
   }
 }
 
@@ -734,6 +946,17 @@ export async function activateAuthenticatedWorkspace(
 ): Promise<UserAccountMeta> {
   const previousUid = getActiveSyncUid();
 
+  // 0. Snapshot current guest data BEFORE clearing or switching workspace keys
+  const guestImportSnapshot: Partial<Record<SyncedDatasetKey, unknown>> = {};
+  if (options?.importCurrentGuestData) {
+    for (const key of SYNCED_DATASET_KEYS) {
+      const val = await readLocalJsonWithIdbFallback(key);
+      if (val !== null) {
+        guestImportSnapshot[key] = val;
+      }
+    }
+  }
+
   // 1. If switching from another user/guest on this device, snapshot their local data first
   if (previousUid !== user.uid) {
     await flushPendingCloudSync();
@@ -744,6 +967,7 @@ export async function activateAuthenticatedWorkspace(
   if (previousUid !== user.uid) {
     await clearActiveWorkspaceKeys();
     await restoreUserLocalVault(user.uid);
+    await migrateLegacyWorkspaceData();
     setActiveSyncUid(user.uid);
   }
 
@@ -762,28 +986,24 @@ export async function activateAuthenticatedWorkspace(
   pendingBootstrapUser = null;
   pendingBootstrapOptions = undefined;
 
-  const accountMeta = await ensureUserAccountDoc(user, {
-    loginId: options?.loginId,
-    displayName: options?.initialProfileOverride?.name,
-    schoolName: options?.initialProfileOverride?.school,
-    designation: options?.initialProfileOverride?.designation,
-  });
-
-  // 5. Snapshot guest data before clearing if registering and user wants to import it
-  const guestImportSnapshot: Partial<Record<SyncedDatasetKey, unknown>> = {};
-  if (options?.importCurrentGuestData) {
-    for (const key of SYNCED_DATASET_KEYS) {
-      const val = readLocalJson(key);
-      if (val !== null) {
-        guestImportSnapshot[key] = val;
-      }
-    }
+  let accountMeta: UserAccountMeta;
+  try {
+    accountMeta = await ensureUserAccountDoc(user, {
+      loginId: options?.loginId,
+      displayName: options?.initialProfileOverride?.name,
+      schoolName: options?.initialProfileOverride?.school,
+      designation: options?.initialProfileOverride?.designation,
+    });
+  } catch (err) {
+    logFirestoreIssue(err, OperationType.WRITE, `users/${user.uid}`);
+    setCloudSyncState('error');
+    return readCachedAccountMeta(user);
   }
 
-  // 6. Push any pending offline edits from this device FIRST so they are never overwritten
+  // 5. Push any pending offline edits from this device FIRST so they are never overwritten
   await flushPendingOutboxForUid(user.uid);
 
-  // 7. Fetch all existing cloud datasets for this user
+  // 6. Fetch all existing cloud datasets for this user
   const datasetsColPath = `users/${user.uid}/datasets`;
   const q = query(
     collection(db, 'users', user.uid, 'datasets'),
@@ -803,6 +1023,7 @@ export async function activateAuthenticatedWorkspace(
         applyRemoteDatasetToLocal(key, data.payload.data);
       }
     });
+    await migrateLegacyWorkspaceData(user.uid);
     if (getPendingOfflineSyncCount(user.uid) === 0) {
       setCloudSyncState('synced', Date.now());
     }
@@ -813,11 +1034,12 @@ export async function activateAuthenticatedWorkspace(
       setCloudSyncState('offline');
       return accountMeta;
     }
+    logFirestoreIssue(error, OperationType.LIST, datasetsColPath);
     setCloudSyncState('error');
-    handleFirestoreError(error, OperationType.LIST, datasetsColPath);
+    return accountMeta;
   }
 
-  // 8. If brand new account OR cloud has zero datasets yet, seed initial profile & optional guest data
+  // 7. If brand new account OR cloud has zero datasets yet, seed initial profile & optional guest data
   if (cloudDocsCount === 0) {
     if (options?.importCurrentGuestData) {
       for (const [key, val] of Object.entries(guestImportSnapshot)) {
@@ -844,7 +1066,7 @@ export async function activateAuthenticatedWorkspace(
     }
   }
 
-  // 9. Attach real-time Firestore listener so edits on any device reflect immediately
+  // 8. Attach real-time Firestore listener so edits on any device reflect immediately
   if (unsubscribeDatasets) {
     unsubscribeDatasets();
   }
@@ -872,8 +1094,8 @@ export async function activateAuthenticatedWorkspace(
         setCloudSyncState('offline');
         return;
       }
+      logFirestoreIssue(error, OperationType.LIST, datasetsColPath);
       setCloudSyncState('error');
-      handleFirestoreError(error, OperationType.LIST, datasetsColPath);
     }
   );
 

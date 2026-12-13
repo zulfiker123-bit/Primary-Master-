@@ -128,6 +128,13 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
         });
       }
     };
+    reader.onerror = () => {
+      setPendingPreview(null);
+      setFeedback({
+        type: 'error',
+        message: 'ফাইলটি পড়তে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    };
     reader.readAsText(file);
   };
 

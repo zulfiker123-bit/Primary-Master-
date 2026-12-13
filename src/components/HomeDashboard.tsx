@@ -165,7 +165,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   }, []);
 
   const activeNotices = useMemo(
-    () => notices.filter((n) => n.isActive !== false),
+    () => (Array.isArray(notices) ? notices.filter((n) => n && n.isActive !== false) : []),
     [notices]
   );
   const latestNotice = activeNotices[0] || null;
@@ -182,8 +182,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const visibleModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const enabledModules = featureSettings?.enabledModules || {};
     return WORKSPACE_MODULES.filter((mod) => {
-      const enabled = featureSettings.enabledModules[mod.route as ManagedModuleKey] !== false;
+      const enabled = enabledModules[mod.route as ManagedModuleKey] !== false;
       if (!enabled) return false;
       const matchesCat = selectedCategory === 'সব' || mod.category === selectedCategory;
       const matchesSearch =
@@ -193,7 +194,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         mod.category.toLowerCase().includes(q);
       return matchesCat && matchesSearch;
     });
-  }, [featureSettings.enabledModules, selectedCategory, searchQuery]);
+  }, [featureSettings?.enabledModules, selectedCategory, searchQuery]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 pb-20 md:pb-12 space-y-8">
@@ -222,9 +223,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     ? pendingSyncCount > 0
                       ? `অফলাইন (${toBanglaDigit(pendingSyncCount)}টি পরিবর্তন নেট পেলে আপডেট হবে)`
                       : `অফলাইন মোড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`
-                    : syncState === 'syncing'
-                      ? 'ক্লাউডে আপডেট হচ্ছে...'
-                      : `ক্লাউড সিঙ্কড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`}
+                    : syncState === 'error'
+                      ? `ক্লাউড সিঙ্ক ত্রুটি (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`
+                      : syncState === 'syncing'
+                        ? 'ক্লাউডে আপডেট হচ্ছে...'
+                        : `ক্লাউড সিঙ্কড (${accountMeta?.loginId || user.displayName || 'লগিনকৃত'})`}
               </span>
             </div>
 
@@ -374,7 +377,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
 
           {/* Latest Notice Preview */}
-          {featureSettings.showNoticeTicker !== false && latestNotice && (
+          {featureSettings?.showNoticeTicker !== false && latestNotice && (
             <button
               type="button"
               onClick={() => onNavigate('notices')}
@@ -384,7 +387,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800">
                   <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{featureSettings.tickerLabel || 'সাম্প্রতিক নোটিশ'}</span>
+                  <span>{featureSettings?.tickerLabel || 'সাম্প্রতিক নোটিশ'}</span>
                   <span aria-hidden="true">·</span>
                   <span className="text-slate-500 font-normal">{latestNotice.date}</span>
                 </div>
@@ -602,7 +605,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 { route: 'about' as RouteKey, label: 'আমাদের সম্পর্কে' },
                 { route: 'contact' as RouteKey, label: 'যোগাযোগ করুন' },
                 { route: 'privacy_policy' as RouteKey, label: 'গোপনীয়তা ও নীতি' },
-                ...(featureSettings.showDeveloperSpotlight
+                ...(featureSettings?.showDeveloperSpotlight
                   ? [{ route: 'portfolio' as RouteKey, label: 'ডেভেলপার পরিচিতি' }]
                   : []),
               ].map((link) => (

@@ -85,36 +85,37 @@ export default function SchoolRoutinePage({
 
   const classSlotsMap = useMemo(() => {
     const map = new Map<string, ClassRoutineSlot>();
-    store.classSlots
+    (store?.classSlots || [])
       .filter((s) => s.classLevel === selectedClass)
       .forEach((s) => {
         map.set(`${s.day}::${s.period}`, s);
       });
     return map;
-  }, [store.classSlots, selectedClass]);
+  }, [store?.classSlots, selectedClass]);
 
   const filteredExamEntries = useMemo(() => {
-    return store.examEntries.filter(
+    return (store?.examEntries || []).filter(
       (e) =>
         e.term === selectedTerm &&
         (selectedClass === 'সকল শ্রেণি' || e.classLevel === selectedClass)
     );
-  }, [store.examEntries, selectedTerm, selectedClass]);
+  }, [store?.examEntries, selectedTerm, selectedClass]);
 
   const filteredHolidays = useMemo(() => {
-    return store.holidays.filter(
+    return (store?.holidays || []).filter(
       (h) => holidayTypeFilter === 'সকল' || h.type === holidayTypeFilter
     );
-  }, [store.holidays, holidayTypeFilter]);
+  }, [store?.holidays, holidayTypeFilter]);
 
   const handleSaveSlot = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSlot) return;
     setStore((prev) => {
-      const exists = prev.classSlots.some((s) => s.id === editingSlot.id);
+      const prevSlots = prev?.classSlots || [];
+      const exists = prevSlots.some((s) => s.id === editingSlot.id);
       const nextSlots = exists
-        ? prev.classSlots.map((s) => (s.id === editingSlot.id ? editingSlot : s))
-        : [...prev.classSlots, editingSlot];
+        ? prevSlots.map((s) => (s.id === editingSlot.id ? editingSlot : s))
+        : [...prevSlots, editingSlot];
       return { ...prev, classSlots: nextSlots };
     });
     setStatusBanner(
@@ -140,7 +141,7 @@ export default function SchoolRoutinePage({
     };
     setStore((prev) => ({
       ...prev,
-      examEntries: [...prev.examEntries, item],
+      examEntries: [...(prev?.examEntries || []), item],
     }));
     setStatusBanner(`${item.classLevel}-এর "${item.subject}" পরীক্ষার সময়সূচি যুক্ত হয়েছে।`);
   };
@@ -150,7 +151,7 @@ export default function SchoolRoutinePage({
     if (!holidayForm.title.trim() || !holidayForm.dateText.trim()) return;
     const nextItem: AcademicHolidayItem = {
       id: `hol-${Date.now()}`,
-      sl: toBanglaDigit(store.holidays.length + 1),
+      sl: toBanglaDigit((store?.holidays || []).length + 1),
       title: holidayForm.title.trim(),
       dateText: holidayForm.dateText.trim(),
       days: holidayForm.days.trim() || '১ দিন',
@@ -158,7 +159,7 @@ export default function SchoolRoutinePage({
     };
     setStore((prev) => ({
       ...prev,
-      holidays: [...prev.holidays, nextItem],
+      holidays: [...(prev?.holidays || []), nextItem],
     }));
     setHolidayForm({ title: '', dateText: '', days: '১ দিন', type: 'সরকারি ছুটি' });
     setStatusBanner(`"${nextItem.title}" ২০২৬ শিক্ষাপঞ্জিতে যুক্ত হয়েছে।`);
@@ -178,6 +179,16 @@ export default function SchoolRoutinePage({
       await exportElementToA4Pdf(sheetRef.current, activeFilename, {
         orientation: activeTab === 'class_routine' ? 'landscape' : 'portrait',
       });
+    } catch {
+      setStatusBanner('PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingPdf(false);
     }
@@ -192,6 +203,16 @@ export default function SchoolRoutinePage({
         filename: activeFilename,
         orientation: activeTab === 'class_routine' ? 'landscape' : 'portrait',
       });
+    } catch {
+      setStatusBanner('MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingWord(false);
     }
@@ -264,7 +285,7 @@ export default function SchoolRoutinePage({
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <Clock className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-            <span>সমাবেশ: {store.assemblyTime}</span>
+            <span>সমাবেশ: {store?.assemblyTime || defaultStore.assemblyTime}</span>
           </div>
         </div>
 
@@ -377,7 +398,7 @@ export default function SchoolRoutinePage({
               schoolName={profile.school || '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়'}
               addressLine={`${profile.villagePost ? `${profile.villagePost}, ` : ''}${profile.upazila || 'আশাশুনি'}, ${profile.district || 'সাতক্ষীরা'}`}
               documentTitle={`সাপ্তাহিক শ্রেণি রুটিন ২০২৬ — ${selectedClass}`}
-              subtitle={`প্রাত্যহিক সমাবেশ: ${store.assemblyTime} · টিফিন বিরতি: ${store.tiffinTime}`}
+              subtitle={`প্রাত্যহিক সমাবেশ: ${store?.assemblyTime || defaultStore.assemblyTime} · টিফিন বিরতি: ${store?.tiffinTime || defaultStore.tiffinTime}`}
             />
 
             <div className="overflow-x-auto">

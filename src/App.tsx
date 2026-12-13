@@ -11,6 +11,7 @@ import { useAuth } from './contexts/AuthContext';
 import { DEFAULT_PROFILE, INITIAL_NOTICES } from './data/curriculum';
 import { DEFAULT_FEATURE_SETTINGS } from './data/featureSettings';
 import { useLocalStorage } from './hooks/useLocalStorage';
+import { migrateLegacyWorkspaceData } from './services/cloudSync';
 import { FeatureSettings, NoticeItem, RouteKey, TeacherProfile } from './types';
 
 // Lazy-loaded administrative feature chunks for ultra-fast initial load speed
@@ -149,7 +150,8 @@ export default function App() {
   const [desktopModalOpen, setDesktopModalOpen] = useState(false);
   const [printReady, setPrintReady] = useState(false);
 
-  const activeNoticesCount = notices.filter((n) => n.isActive !== false).length;
+  const safeNotices = Array.isArray(notices) ? notices : INITIAL_NOTICES;
+  const activeNoticesCount = safeNotices.filter((n) => n && n.isActive !== false).length;
   const unreadNotices = Math.max(0, activeNoticesCount - seenNoticesCount);
 
   const handleSaveProfile = useCallback(
@@ -162,24 +164,26 @@ export default function App() {
     [setProfile, syncProfileMeta, user]
   );
 
-  // One-time safe migration: replace previous sample defaults in localStorage with new defaults
+  // One-time safe migration: replace previous sample defaults & legacy keys in localStorage
   useEffect(() => {
+    void migrateLegacyWorkspaceData();
     if (user) return;
     try {
       const migrated = window.localStorage.getItem('default_profile_zulfikar_v1');
       if (migrated) return;
 
+      const currentName = profile?.name || '';
       const isOldProfile =
-        profile.name.includes('আখতার হোসেন') ||
-        profile.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
-        profile.upazila === 'সেনবাগ' ||
-        profile.district === 'নোয়াখালী' ||
-        profile.phone === '01700000000';
+        currentName.includes('আখতার হোসেন') ||
+        profile?.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
+        profile?.upazila === 'সেনবাগ' ||
+        profile?.district === 'নোয়াখালী' ||
+        profile?.phone === '01700000000';
 
       if (isOldProfile) {
         setProfile(DEFAULT_PROFILE);
-      } else if (!profile.villagePost) {
-        setProfile({ ...profile, villagePost: DEFAULT_PROFILE.villagePost });
+      } else if (!profile?.villagePost) {
+        setProfile({ ...DEFAULT_PROFILE, ...profile, villagePost: DEFAULT_PROFILE.villagePost });
       }
 
       const rawStudents = window.localStorage.getItem('students_list_v1');
@@ -263,7 +267,7 @@ export default function App() {
         {route === 'home' ? (
           <HomeDashboard
             profile={profile}
-            notices={notices}
+            notices={safeNotices}
             featureSettings={featureSettings}
             onNavigate={handleNavigate}
             onPrefetch={handlePrefetch}
@@ -308,7 +312,7 @@ export default function App() {
             )}
             {route === 'notices' && (
               <NoticesPage
-                notices={notices}
+                notices={safeNotices}
                 onNavigate={handleNavigate}
                 onMarkAllRead={handleMarkAllRead}
               />
@@ -322,7 +326,7 @@ export default function App() {
                 <AdminDashboardPage
                   profile={profile}
                   onSaveProfile={handleSaveProfile}
-                  notices={notices}
+                  notices={safeNotices}
                   onUpdateNotices={setNotices}
                   featureSettings={featureSettings}
                   onUpdateFeatureSettings={setFeatureSettings}

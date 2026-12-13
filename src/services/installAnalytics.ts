@@ -227,6 +227,12 @@ export async function recordInstallOrHeartbeat(options?: {
     let alreadyRegistered = false;
     try {
       alreadyRegistered = window.localStorage.getItem(DOC_REGISTERED_KEY) === '1';
+      if (!alreadyRegistered) {
+        alreadyRegistered = (await idbGetItem(DOC_REGISTERED_KEY)) === '1';
+        if (alreadyRegistered) {
+          window.localStorage.setItem(DOC_REGISTERED_KEY, '1');
+        }
+      }
     } catch {
       alreadyRegistered = false;
     }
@@ -292,6 +298,7 @@ export async function recordInstallOrHeartbeat(options?: {
       try {
         window.localStorage.setItem(DOC_REGISTERED_KEY, '1');
         window.localStorage.setItem(LAST_HEARTBEAT_KEY, String(now));
+        void idbSetItem(DOC_REGISTERED_KEY, '1');
       } catch {
         // ignore
       }

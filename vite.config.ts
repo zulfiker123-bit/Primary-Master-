@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const ROOT_DIR = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = '4.1.5';
+const APP_VERSION = '4.2.0';
 const BUILD_ID = `${APP_VERSION}-${Date.now().toString(36)}`;
 
 function emitVersionJsonPlugin(): Plugin {

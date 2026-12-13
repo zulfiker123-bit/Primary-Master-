@@ -147,12 +147,13 @@ export default function AdminDashboardPage({
 
   // Live overview counters
   const stats = useMemo(() => {
-    const activeNotices = notices.filter((n) => n.isActive !== false).length;
-    const tickerNotices = notices.filter(
+    const safeNotices = Array.isArray(notices) ? notices : [];
+    const activeNotices = safeNotices.filter((n) => n.isActive !== false).length;
+    const tickerNotices = safeNotices.filter(
       (n) => n.isActive !== false && n.showInTicker !== false
     ).length;
     const enabledModuleCount = MANAGED_MODULES.filter(
-      (m) => featureSettings.enabledModules[m.key] !== false
+      (m) => featureSettings?.enabledModules?.[m.key] !== false
     ).length;
     const studentCount = readLocalArrayCount('students_list_v1');
     const evaluationCount = readLocalArrayCount('evaluation_records_v1');
@@ -160,7 +161,7 @@ export default function AdminDashboardPage({
     return {
       activeNotices,
       tickerNotices,
-      totalNotices: notices.length,
+      totalNotices: safeNotices.length,
       enabledModuleCount,
       totalModules: MANAGED_MODULES.length,
       studentCount,
@@ -169,14 +170,15 @@ export default function AdminDashboardPage({
   }, [notices, featureSettings]);
 
   const filteredNotices = useMemo(() => {
-    return notices.filter((n) => {
+    const safeNotices = Array.isArray(notices) ? notices : [];
+    return safeNotices.filter((n) => {
       const mCat = noticeCategoryFilter === 'সকল' || n.category === noticeCategoryFilter;
       const q = noticeSearch.trim().toLowerCase();
       const mSearch =
         !q ||
-        n.title.toLowerCase().includes(q) ||
-        n.summary.toLowerCase().includes(q) ||
-        n.body.toLowerCase().includes(q);
+        (n.title || '').toLowerCase().includes(q) ||
+        (n.summary || '').toLowerCase().includes(q) ||
+        (n.body || '').toLowerCase().includes(q);
       return mCat && mSearch;
     });
   }, [notices, noticeCategoryFilter, noticeSearch]);
@@ -306,8 +308,8 @@ export default function AdminDashboardPage({
     onUpdateFeatureSettings((prev) => ({
       ...prev,
       enabledModules: {
-        ...prev.enabledModules,
-        [key]: prev.enabledModules[key] === false,
+        ...(prev?.enabledModules || DEFAULT_FEATURE_SETTINGS.enabledModules),
+        [key]: prev?.enabledModules?.[key] === false,
       },
     }));
   };
@@ -333,12 +335,19 @@ export default function AdminDashboardPage({
   };
 
   const handleExportFullBackup = async () => {
-    const filename = await downloadFullDatabaseBackup();
-    await refreshStorageStatus();
-    setStatusBanner({
-      type: 'success',
-      message: `সম্পূর্ণ ডাটাবেজ ব্যাকআপ (${filename}) ডাউনলোড হয়েছে।`,
-    });
+    try {
+      const filename = await downloadFullDatabaseBackup();
+      await refreshStorageStatus();
+      setStatusBanner({
+        type: 'success',
+        message: `সম্পূর্ণ ডাটাবেজ ব্যাকআপ (${filename}) ডাউনলোড হয়েছে।`,
+      });
+    } catch {
+      setStatusBanner({
+        type: 'error',
+        message: 'ডাটাবেজ ব্যাকআপ ডাউনলোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    }
   };
 
   const handleRestoreFullBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -347,6 +356,12 @@ export default function AdminDashboardPage({
     if (!file) return;
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setStatusBanner({
+        type: 'error',
+        message: 'ব্যাকআপ ফাইলটি পড়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    };
     reader.onload = async () => {
       try {
         const preview = inspectBackupFile(String(reader.result));
@@ -1013,7 +1028,7 @@ export default function AdminDashboardPage({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {MANAGED_MODULES.map((mod) => {
-                const enabled = featureSettings.enabledModules[mod.key] !== false;
+                const enabled = featureSettings?.enabledModules?.[mod.key] !== false;
                 return (
                   <div
                     key={mod.key}
@@ -1327,6 +1342,11 @@ export default function AdminDashboardPage({
                       setStatusBanner({
                         type: 'success',
                         message: 'সকল মডিউল ও ডাটা ফোনে অফলাইনে ব্যবহারের জন্য ক্যাশ সম্পন্ন হয়েছে।',
+                      });
+                    } catch {
+                      setStatusBanner({
+                        type: 'error',
+                        message: 'কিছু মডিউল অফলাইন ক্যাশ করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
                       });
                     } finally {
                       setCachingOffline(false);

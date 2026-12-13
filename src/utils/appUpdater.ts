@@ -2,7 +2,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.6.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '4.2.0';
 export const APP_BUILD_ID = typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
 
 export type AppUpdateStatus = 'idle' | 'checking' | 'updating' | 'up_to_date';
@@ -34,10 +34,10 @@ export function subscribeAppUpdateStatus(
   };
 }
 
-function canSafelyReloadNow(): boolean {
+function canSafelyReloadNow(force = false): boolean {
   try {
     const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
-    if (Date.now() - last < 15000) {
+    if (!force && Date.now() - last < 15000) {
       return false;
     }
     window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
@@ -47,15 +47,18 @@ function canSafelyReloadNow(): boolean {
   }
 }
 
-async function clearRuntimeCachesAndReload(reason: string) {
+async function clearRuntimeCachesAndReload(reason: string, force = false) {
   if (reloadScheduled) return;
-  if (!canSafelyReloadNow()) return;
+  if (!canSafelyReloadNow(force)) return;
   reloadScheduled = true;
   notify('updating', reason);
 
   try {
     if (swRegistration) {
       await swRegistration.update();
+      if (swRegistration.waiting) {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
     }
   } catch {
     // ignore SW update error
@@ -72,7 +75,7 @@ async function clearRuntimeCachesAndReload(reason: string) {
 
   window.setTimeout(() => {
     window.location.reload();
-  }, 1100);
+  }, 900);
 }
 
 export async function checkForAppUpdateNow(manual = false): Promise<boolean> {
@@ -112,7 +115,8 @@ export async function checkForAppUpdateNow(manual = false): Promise<boolean> {
         if (remote?.buildId && remote.buildId !== APP_BUILD_ID) {
           updated = true;
           await clearRuntimeCachesAndReload(
-            `নতুন ভার্সন (${remote.version || APP_VERSION}) পাওয়া গেছে — স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে...`
+            `নতুন ভার্সন (${remote.version || APP_VERSION}) পাওয়া গেছে — স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে...`,
+            manual
           );
           return true;
         }
@@ -168,10 +172,24 @@ export function initAppAutoUpdater(): void {
       if (!registration) return;
       swRegistration = registration;
 
+      if (registration.waiting) {
+        registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+
+      registration.addEventListener('updatefound', () => {
+        const installing = registration.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+            installing.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      });
+
       // Immediate check on launch
       window.setTimeout(() => {
         void checkForAppUpdateNow(false);
-      }, 2500);
+      }, 400);
 
       // Periodic check while open
       window.setInterval(() => {
@@ -184,6 +202,11 @@ export function initAppAutoUpdater(): void {
       void clearRuntimeCachesAndReload('নতুন আপডেট পাওয়া গেছে — স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে...');
     },
   });
+
+  // Also check /version.json directly at startup in case an older SW delays registration
+  window.setTimeout(() => {
+    void checkForAppUpdateNow(false);
+  }, 600);
 
   // Check whenever user returns to app or regains internet
   document.addEventListener('visibilitychange', () => {

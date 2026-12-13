@@ -196,8 +196,13 @@ export default function SchoolPortalPage({
   const [exportingWord, setExportingWord] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  const schoolName = profile.school || '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়';
-  const pendingAdmissionsCount = store.admissions.filter(
+  const schoolName = profile?.school || '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়';
+  const schoolInfo = store?.schoolInfo || defaultStore.schoolInfo;
+  const admissionsList = store?.admissions || [];
+  const staffList = store?.staff || [];
+  const smcList = store?.smcMembers || [];
+  const galleryList = store?.gallery || [];
+  const pendingAdmissionsCount = admissionsList.filter(
     (a) => a.status === 'অপেক্ষমাণ'
   ).length;
 
@@ -238,7 +243,7 @@ export default function SchoolPortalPage({
     let presentDays = 0;
     if (matchedStudent) {
       const sk = matchedStudent.id || `${cornerClass}::${matchedStudent.roll}::${matchedStudent.name}`;
-      Object.values(attendanceStore.days || {}).forEach((dayRec) => {
+      Object.values(attendanceStore?.days || {}).forEach((dayRec) => {
         if (dayRec.classLevel !== cornerClass || dayRec.isHoliday) return;
         const e = dayRec.entries?.[sk];
         if (e) {
@@ -318,7 +323,7 @@ export default function SchoolPortalPage({
     };
     setStore((prev) => ({
       ...prev,
-      admissions: [item, ...prev.admissions],
+      admissions: [item, ...(prev?.admissions || [])],
     }));
     setAdmForm({
       ...admForm,
@@ -357,7 +362,7 @@ export default function SchoolPortalPage({
     setStudents((prev) => [...prev, newStudent]);
     setStore((prev) => ({
       ...prev,
-      admissions: prev.admissions.map((a) =>
+      admissions: (prev?.admissions || []).map((a) =>
         a.id === app.id ? { ...a, status: 'অনুমোদিত' } : a
       ),
     }));
@@ -377,7 +382,7 @@ export default function SchoolPortalPage({
       phone: staffForm.phone.trim() || '-',
       subjects: staffForm.subjects.trim() || '-',
     };
-    setStore((prev) => ({ ...prev, staff: [...prev.staff, member] }));
+    setStore((prev) => ({ ...prev, staff: [...(prev?.staff || []), member] }));
     setStaffForm({
       name: '',
       designation: 'সহকারী শিক্ষক',
@@ -398,7 +403,7 @@ export default function SchoolPortalPage({
       category: smcForm.category.trim() || 'অভিভাবক প্রতিনিধি',
       phone: smcForm.phone.trim() || '-',
     };
-    setStore((prev) => ({ ...prev, smcMembers: [...prev.smcMembers, member] }));
+    setStore((prev) => ({ ...prev, smcMembers: [...(prev?.smcMembers || []), member] }));
     setSmcForm({ name: '', role: 'অভিভাবক সদস্য', category: 'পরিচালনা পর্ষদ', phone: '' });
     setStatusBanner(`${member.name}-কে পরিচালনা কমিটিতে যুক্ত করা হয়েছে।`);
   };
@@ -419,7 +424,7 @@ export default function SchoolPortalPage({
   const handleAddGalleryItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!galleryForm.title.trim() || !galleryForm.imageDataUrl) return;
-    if (store.gallery.length >= 16) {
+    if (galleryList.length >= 16) {
       setStatusBanner('ক্লাউড সিঙ্ক সীমার জন্য গ্যালারিতে সর্বোচ্চ ১৬টি ছবি সংরক্ষণ করা যাবে।');
       return;
     }
@@ -431,7 +436,7 @@ export default function SchoolPortalPage({
       caption: galleryForm.caption.trim(),
       imageDataUrl: galleryForm.imageDataUrl,
     };
-    setStore((prev) => ({ ...prev, gallery: [item, ...prev.gallery] }));
+    setStore((prev) => ({ ...prev, gallery: [item, ...(prev?.gallery || [])] }));
     setGalleryForm({
       title: '',
       category: 'বিদ্যালয় কার্যক্রম',
@@ -459,16 +464,16 @@ export default function SchoolPortalPage({
   };
 
   const filteredAdmissions = useMemo(() => {
-    return store.admissions.filter(
+    return admissionsList.filter(
       (a) => admissionFilter === 'সকল' || a.status === admissionFilter
     );
-  }, [store.admissions, admissionFilter]);
+  }, [admissionsList, admissionFilter]);
 
   const filteredGallery = useMemo(() => {
-    return store.gallery.filter(
+    return galleryList.filter(
       (g) => galleryFilter === 'সব' || g.category === galleryFilter
     );
-  }, [store.gallery, galleryFilter]);
+  }, [galleryList, galleryFilter]);
 
   const allPortals = useMemo(
     () => [...customPortals, ...OFFICIAL_PORTALS],
@@ -480,6 +485,16 @@ export default function SchoolPortalPage({
     setExportingPdf(true);
     try {
       await exportElementToA4Pdf(sheetRef.current, `school-portal-${activeTab}`);
+    } catch {
+      setStatusBanner('PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingPdf(false);
     }
@@ -493,6 +508,16 @@ export default function SchoolPortalPage({
         element: sheetRef.current,
         filename: `school-portal-${activeTab}`,
       });
+    } catch {
+      setStatusBanner('MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingWord(false);
     }
@@ -598,14 +623,14 @@ export default function SchoolPortalPage({
                 />
                 <div>
                   <p className="text-xs text-emerald-200">
-                    স্থাপিত: {store.schoolInfo.establishedYear || '১৯৭৩'} ·{' '}
+                    স্থাপিত: {schoolInfo.establishedYear || '১৯৭৩'} ·{' '}
                     {profile.upazila || 'আশাশুনি'}, {profile.district || 'সাতক্ষীরা'}
                   </p>
                   <h2 className="text-xl sm:text-2xl font-bold tracking-tight mt-0.5">
                     {schoolName}
                   </h2>
                   <p className="text-xs sm:text-sm text-emerald-100/90 mt-1">
-                    {store.schoolInfo.motto}
+                    {schoolInfo.motto}
                   </p>
                 </div>
               </div>
@@ -635,19 +660,19 @@ export default function SchoolPortalPage({
               <div className="rounded-xl bg-white/10 p-3">
                 <p className="text-[11px] text-emerald-200">শিক্ষকমণ্ডলী</p>
                 <p className="text-xl font-bold mt-0.5">
-                  {toBanglaDigit(store.staff.length)} জন
+                  {toBanglaDigit(staffList.length)} জন
                 </p>
               </div>
               <div className="rounded-xl bg-white/10 p-3">
                 <p className="text-[11px] text-emerald-200">পরিচালনা কমিটি (SMC)</p>
                 <p className="text-xl font-bold mt-0.5">
-                  {toBanglaDigit(store.smcMembers.length)} জন
+                  {toBanglaDigit(smcList.length)} জন
                 </p>
               </div>
               <div className="rounded-xl bg-white/10 p-3">
                 <p className="text-[11px] text-emerald-200">ভর্তি আবেদন</p>
                 <p className="text-xl font-bold mt-0.5">
-                  {toBanglaDigit(store.admissions.length)} টি
+                  {toBanglaDigit(admissionsList.length)} টি
                 </p>
               </div>
             </div>
@@ -663,11 +688,11 @@ export default function SchoolPortalPage({
                   </label>
                   <input
                     type="text"
-                    value={store.schoolInfo.establishedYear}
+                    value={schoolInfo.establishedYear}
                     onChange={(e) =>
                       setStore((prev) => ({
                         ...prev,
-                        schoolInfo: { ...prev.schoolInfo, establishedYear: e.target.value },
+                        schoolInfo: { ...(prev?.schoolInfo || defaultStore.schoolInfo), establishedYear: e.target.value },
                       }))
                     }
                     className="w-full h-10 rounded-xl border border-stone-200 px-3 text-sm"
@@ -679,11 +704,11 @@ export default function SchoolPortalPage({
                   </label>
                   <input
                     type="text"
-                    value={store.schoolInfo.emisCode}
+                    value={schoolInfo.emisCode}
                     onChange={(e) =>
                       setStore((prev) => ({
                         ...prev,
-                        schoolInfo: { ...prev.schoolInfo, emisCode: e.target.value },
+                        schoolInfo: { ...(prev?.schoolInfo || defaultStore.schoolInfo), emisCode: e.target.value },
                       }))
                     }
                     className="w-full h-10 rounded-xl border border-stone-200 px-3 text-sm"
@@ -693,11 +718,11 @@ export default function SchoolPortalPage({
                   <label className="block text-xs font-semibold text-slate-600 mb-1">মূলমন্ত্র</label>
                   <input
                     type="text"
-                    value={store.schoolInfo.motto}
+                    value={schoolInfo.motto}
                     onChange={(e) =>
                       setStore((prev) => ({
                         ...prev,
-                        schoolInfo: { ...prev.schoolInfo, motto: e.target.value },
+                        schoolInfo: { ...(prev?.schoolInfo || defaultStore.schoolInfo), motto: e.target.value },
                       }))
                     }
                     className="w-full h-10 rounded-xl border border-stone-200 px-3 text-sm"
@@ -710,11 +735,11 @@ export default function SchoolPortalPage({
                 </label>
                 <textarea
                   rows={3}
-                  value={store.schoolInfo.history}
+                  value={schoolInfo.history}
                   onChange={(e) =>
                     setStore((prev) => ({
                       ...prev,
-                      schoolInfo: { ...prev.schoolInfo, history: e.target.value },
+                      schoolInfo: { ...(prev?.schoolInfo || defaultStore.schoolInfo), history: e.target.value },
                     }))
                   }
                   className="w-full rounded-xl border border-stone-200 p-3 text-sm"
@@ -727,12 +752,12 @@ export default function SchoolPortalPage({
                   </label>
                   <textarea
                     rows={3}
-                    value={store.schoolInfo.headTeacherMessage}
+                    value={schoolInfo.headTeacherMessage}
                     onChange={(e) =>
                       setStore((prev) => ({
                         ...prev,
                         schoolInfo: {
-                          ...prev.schoolInfo,
+                          ...(prev?.schoolInfo || defaultStore.schoolInfo),
                           headTeacherMessage: e.target.value,
                         },
                       }))
@@ -746,12 +771,12 @@ export default function SchoolPortalPage({
                   </label>
                   <textarea
                     rows={3}
-                    value={store.schoolInfo.presidentMessage}
+                    value={schoolInfo.presidentMessage}
                     onChange={(e) =>
                       setStore((prev) => ({
                         ...prev,
                         schoolInfo: {
-                          ...prev.schoolInfo,
+                          ...(prev?.schoolInfo || defaultStore.schoolInfo),
                           presidentMessage: e.target.value,
                         },
                       }))
@@ -765,7 +790,7 @@ export default function SchoolPortalPage({
 
           <div className="rounded-2xl border border-stone-200 bg-white p-6 space-y-2">
             <h3 className="text-base font-bold text-slate-900">প্রতিষ্ঠানের ইতিহাস ও পরিচিতি</h3>
-            <p className="text-sm text-slate-700 leading-relaxed">{store.schoolInfo.history}</p>
+            <p className="text-sm text-slate-700 leading-relaxed">{schoolInfo.history}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -774,15 +799,15 @@ export default function SchoolPortalPage({
                 প্রধান শিক্ষকের বাণী
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {store.schoolInfo.headTeacherMessage}
+                {schoolInfo.headTeacherMessage}
               </p>
             </article>
             <article className="rounded-2xl border border-stone-200 bg-white p-5 space-y-2">
               <h3 className="text-sm sm:text-base font-bold text-emerald-900">
-                {store.schoolInfo.presidentName}-এর বাণী
+                {schoolInfo.presidentName}-এর বাণী
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {store.schoolInfo.presidentMessage}
+                {schoolInfo.presidentMessage}
               </p>
             </article>
           </div>
@@ -960,7 +985,7 @@ export default function SchoolPortalPage({
               schoolName={schoolName}
               addressLine={`${profile.villagePost ? `${profile.villagePost}, ` : ''}${profile.upazila || 'আশাশুনি'}, ${profile.district || 'সাতক্ষীরা'}`}
               documentTitle="অনলাইন ভর্তি আবেদন রেজিস্টার ২০২৬"
-              subtitle={`মোট আবেদন: ${toBanglaDigit(store.admissions.length)}টি`}
+              subtitle={`মোট আবেদন: ${toBanglaDigit(admissionsList.length)}টি`}
             />
 
             <div className="no-print flex flex-wrap gap-1.5">
@@ -1236,15 +1261,15 @@ export default function SchoolPortalPage({
               schoolName={schoolName}
               addressLine={`${profile.villagePost ? `${profile.villagePost}, ` : ''}${profile.upazila || 'আশাশুনি'}, ${profile.district || 'সাতক্ষীরা'}`}
               documentTitle="শিক্ষক-কর্মচারী ও বিদ্যালয় পরিচালনা পর্ষদ (SMC)"
-              subtitle={`শিক্ষক: ${toBanglaDigit(store.staff.length)} জন · এসএমসি সদস্য: ${toBanglaDigit(
-                store.smcMembers.length
+              subtitle={`শিক্ষক: ${toBanglaDigit(staffList.length)} জন · এসএমসি সদস্য: ${toBanglaDigit(
+                smcList.length
               )} জন`}
             />
 
             <div className="space-y-3">
               <h3 className="text-sm sm:text-base font-bold text-slate-900">শিক্ষকমণ্ডলীর তালিকা</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {store.staff.map((st) => (
+                {staffList.map((st) => (
                   <article
                     key={st.id}
                     className="rounded-xl border border-stone-200 p-4 flex items-start justify-between gap-3"
@@ -1351,7 +1376,7 @@ export default function SchoolPortalPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {store.smcMembers.map((m, i) => (
+                    {smcList.map((m, i) => (
                       <tr key={m.id}>
                         <td className="border border-slate-300 px-3 py-2 text-center tabular-nums font-bold">
                           {toBanglaDigit(i + 1)}

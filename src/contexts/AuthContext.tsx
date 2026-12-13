@@ -21,6 +21,7 @@ import {
   detachCloudSyncListener,
   flushPendingCloudSync,
   handleNetworkOnlineRecovery,
+  readCachedAccountMeta,
   scheduleCloudDatasetPush,
   subscribeCloudSyncState,
   switchToGuestWorkspace,
@@ -179,9 +180,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
     const onOnline = () => {
-      void syncFirestoreNetworkState(true).then(() =>
-        handleNetworkOnlineRecovery(auth.currentUser)
-      );
+      void syncFirestoreNetworkState(true)
+        .then(() => handleNetworkOnlineRecovery(auth.currentUser))
+        .catch(() => {});
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -232,6 +233,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } catch (err) {
           console.error('Failed to activate user workspace:', err);
+          const fallbackMeta = await readCachedAccountMeta(nextUser).catch(() => null);
+          if (fallbackMeta) {
+            setAccountMeta(fallbackMeta);
+          }
         }
       } else {
         setAccountMeta(null);

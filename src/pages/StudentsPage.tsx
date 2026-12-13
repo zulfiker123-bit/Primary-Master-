@@ -432,6 +432,12 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
     e.target.value = '';
     if (!file) return;
     const reader = new FileReader();
+    reader.onerror = () => {
+      setExcelStatus({
+        type: 'error',
+        message: 'JSON ব্যাকআপ ফাইলটি পড়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    };
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
@@ -624,6 +630,19 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         el,
         `${prefix}-${selectedClass.replace(/\s+/g, '-')}`
       );
+    } catch {
+      setExcelStatus({
+        type: 'error',
+        message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingPdf(false);
     }
@@ -639,6 +658,19 @@ export default function StudentsPage({ profile, onNavigate }: StudentsPageProps)
         filename: `${prefix}-${selectedClass.replace(/\s+/g, '-')}`,
         preserveColors: viewMode !== 'register',
       });
+    } catch {
+      setExcelStatus({
+        type: 'error',
+        message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingWord(false);
     }

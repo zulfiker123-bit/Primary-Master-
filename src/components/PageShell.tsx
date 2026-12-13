@@ -105,6 +105,15 @@ export const PageShell: React.FC<PageShellProps> = ({
       await smartExportWord({
         filename: `${safeTitle}-${new Date().toISOString().slice(0, 10)}`,
       });
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setLocalExportingWord(false);
     }

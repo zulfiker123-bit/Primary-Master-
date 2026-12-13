@@ -44,11 +44,11 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
   const letterRef = useRef<HTMLDivElement>(null);
 
   // Common institutional / teacher details
-  const [teacherName, setTeacherName] = useState(profile.name);
-  const [designation, setDesignation] = useState(profile.designation);
-  const [school, setSchool] = useState(profile.school);
-  const [upazila, setUpazila] = useState(profile.upazila);
-  const [district, setDistrict] = useState(profile.district);
+  const [teacherName, setTeacherName] = useState(profile?.name || '');
+  const [designation, setDesignation] = useState(profile?.designation || '');
+  const [school, setSchool] = useState(profile?.school || '');
+  const [upazila, setUpazila] = useState(profile?.upazila || '');
+  const [district, setDistrict] = useState(profile?.district || '');
 
   // 1. Child Survey State (persisted offline)
   const [childSurvey, setChildSurvey] = useLocalStorage<ChildSurveyState>(
@@ -150,19 +150,25 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
       buckets[targetId].total += 1;
     });
 
-    setChildSurvey((prev) => ({
-      ...prev,
-      ageRows: prev.ageRows.map((row) => {
-        const b = buckets[row.id];
-        if (!b) return row;
-        return {
-          ...row,
-          boys: b.boys,
-          girls: b.girls,
-          enrolledGps: b.total,
-        };
-      }),
-    }));
+    setChildSurvey((prev) => {
+      const baseRows = Array.isArray(prev?.ageRows)
+        ? prev.ageRows
+        : DEFAULT_CHILD_SURVEY_STATE.ageRows;
+      return {
+        ...DEFAULT_CHILD_SURVEY_STATE,
+        ...(prev || {}),
+        ageRows: baseRows.map((row) => {
+          const b = buckets[row.id];
+          if (!b) return row;
+          return {
+            ...row,
+            boys: b.boys,
+            girls: b.girls,
+            enrolledGps: b.total,
+          };
+        }),
+      };
+    });
   };
 
   const [printPrefs] = usePrintPreferences();
@@ -205,6 +211,15 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
     setExportingPdf(true);
     try {
       await exportElementToA4Pdf(letterRef.current, exportFileName);
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingPdf(false);
     }
@@ -219,6 +234,15 @@ export default function ApplicationsPage({ profile, onNavigate }: ApplicationsPa
         filename: exportFileName,
         preserveColors: false,
       });
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingWord(false);
     }

@@ -875,6 +875,16 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
     setExportingPdf(true);
     try {
       await exportElementToA4Pdf(element, filename, { orientation });
+    } catch {
+      setStatusMessage('PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingPdf(false);
     }
@@ -894,6 +904,16 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
         orientation,
         preserveColors: true,
       });
+    } catch {
+      setStatusMessage('MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingWord(false);
     }
@@ -933,6 +953,8 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
       setStatusMessage(
         `${selectedClass}-এর নমুনা রেজাল্ট Excel ফরম্যাট ডাউনলোড হয়েছে। নম্বর পূরণ করে আপলোড করুন।`
       );
+    } catch {
+      setStatusMessage('নমুনা Excel ফরম্যাট ডাউনলোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
     } finally {
       setExcelBusy(false);
     }
@@ -975,17 +997,26 @@ export default function EvaluationPage({ profile, onNavigate }: EvaluationPagePr
         const incomingNormRoll = formatRollNumber(incoming.roll);
         const incomingNormName = incoming.studentName.trim().toLowerCase();
 
-        const matchIdx = nextList.findIndex((ex) => {
-          if (
-            ex.classLevel !== incoming.classLevel ||
-            normalizeTermName(ex.term) !== incomingNormTerm
-          ) {
-            return false;
-          }
-          const sameName = ex.studentName.trim().toLowerCase() === incomingNormName;
-          const sameRoll = formatRollNumber(ex.roll) === incomingNormRoll;
-          return sameName || (sameRoll && incomingNormRoll < 9999);
-        });
+        const isSameClassTerm = (ex: EvaluationRecord) =>
+          ex.classLevel === incoming.classLevel &&
+          normalizeTermName(ex.term) === incomingNormTerm;
+
+        let matchIdx =
+          incomingNormName.length > 0
+            ? nextList.findIndex(
+                (ex) =>
+                  isSameClassTerm(ex) &&
+                  (ex.studentName || '').trim().toLowerCase() === incomingNormName
+              )
+            : -1;
+
+        if (matchIdx === -1 && incomingNormRoll < 9999) {
+          matchIdx = nextList.findIndex(
+            (ex) =>
+              isSameClassTerm(ex) &&
+              formatRollNumber(ex.roll) === incomingNormRoll
+          );
+        }
 
         if (matchIdx !== -1) {
           const existing = nextList[matchIdx];

@@ -31,6 +31,7 @@ export const APP_STORAGE_KEYS = [
   'lesson_reminder_prefs_v1',
   'last_seen_lesson_reminder_date_v1',
   'print_preferences_v1',
+  'app_print_preferences_v1',
   'custom_daily_stories_v1',
   'read_daily_stories_v1',
   'cocurricular_progress_v1',
