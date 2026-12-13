@@ -170,11 +170,21 @@ interface DesktopModalProps {
 
 const DESKTOP_SHARE_URL = 'https://ais-pre-spns32kfyqexhk5yxrw4vb-391577587547.asia-east1.run.app';
 
+function getDesktopShareUrl(): string {
+  if (typeof window === 'undefined') return DESKTOP_SHARE_URL;
+  const { protocol, hostname, origin } = window.location;
+  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+  if ((protocol === 'https:' || protocol === 'http:') && !isLocal && origin) {
+    return origin;
+  }
+  return DESKTOP_SHARE_URL;
+}
+
 export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
   if (!isOpen) return null;
 
-  const shareUrl = DESKTOP_SHARE_URL;
+  const shareUrl = getDesktopShareUrl();
 
   const handleCopy = async () => {
     try {
