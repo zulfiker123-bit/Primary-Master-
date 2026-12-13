@@ -18,47 +18,15 @@ import { idbDeleteItems, idbGetItem, idbSetItem } from '../utils/phoneStorage';
 
 export const SYNCED_DATASET_KEYS = [
   'teacher_profile_data',
-  'app_notices_v1',
-  'app_feature_settings_v1',
-  'last_seen_notices_count',
   'students_list_v1',
   'evaluation_records_v1',
-  'monthly_fln_records_v1',
-  'teacher_forum_v1',
-  'custom_lesson_plans_v1',
-  'custom_questions_v1',
-  'custom_book_notes_v1',
-  'edu_videos_v1',
-  'custom_portals_v1',
-  'nctb_completed_parts_v1',
-  'datewise_lp_overrides_v1',
-  'annual_lp_selected_year_v1',
-  'lesson_reminder_prefs_v1',
-  'last_seen_lesson_reminder_date_v1',
   'print_preferences_v1',
-  'custom_daily_stories_v1',
-  'read_daily_stories_v1',
-  'cocurricular_progress_v1',
-  'school_club_members_v1',
-  'school_club_activity_logs_v1',
-  'english_learning_learned_v1',
-  'continuous_attendance_records_v1',
-  'school_routine_data_v1',
-  'school_portal_data_v1',
   'last_backup_at',
 ] as const;
 
 export type SyncedDatasetKey = (typeof SYNCED_DATASET_KEYS)[number];
 
-const TRANSIENT_SEED_FLAGS = [
-  'annual_lp_seeded_v3',
-  'lp_sessions_4435_compacted_v1',
-  'custom_lesson_plans_deleted_v1',
-  'rich_qb_seeded_v4',
-  'rich_qb_compacted_v5',
-  'custom_questions_deleted_v1',
-  'default_profile_zulfikar_v1',
-];
+const TRANSIENT_SEED_FLAGS = ['default_profile_zulfikar_v1'];
 
 const ACTIVE_UID_STORAGE_KEY = 'pm_active_sync_uid';
 const MAX_FIRESTORE_PAYLOAD_BYTES = 780_000;
@@ -159,29 +127,6 @@ function prepareCloudPayload(key: SyncedDatasetKey, rawValue: unknown): unknown 
   const bytes = getUtf8ByteSize(clean);
   if (bytes <= MAX_FIRESTORE_PAYLOAD_BYTES) {
     return clean;
-  }
-
-  // If custom_lesson_plans_v1 or custom_questions_v1 exceeds safe Firestore doc size,
-  // keep only user-created / customized entries or recent tail that fits cleanly under 780KB.
-  if (Array.isArray(clean)) {
-    if (key === 'custom_questions_v1' || key === 'custom_lesson_plans_v1') {
-      const customEntries = clean.filter((item) => {
-        const id =
-          typeof (item as { id?: unknown })?.id === 'string'
-            ? (item as { id: string }).id
-            : '';
-        return (
-          id.startsWith('custom-') ||
-          id.startsWith('lp-custom-') ||
-          id.startsWith('q-custom-')
-        );
-      });
-      if (customEntries.length > 0 && getUtf8ByteSize(customEntries) <= MAX_FIRESTORE_PAYLOAD_BYTES) {
-        return { __customOnly: true, items: customEntries };
-      }
-      // If no custom items yet, skip syncing static seed bank to save bandwidth & stay under 1MB
-      return { __customOnly: true, items: [] };
-    }
   }
 
   return null;

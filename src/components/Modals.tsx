@@ -58,7 +58,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </div>
 
         <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-          আপনার তথ্য সম্পূর্ণ নিরাপদ। এটি কেবল আপনার ফোনের ডিফল্ট স্টোরেজে (IndexedDB ও লোকাল স্টোরেজ) সম্পূর্ণ অফলাইনে সংরক্ষিত থাকবে এবং আবেদন, মাসিক FLN, মূল্যায়ন ও সনদ ফর্মে স্বয়ংক্রিয়ভাবে পূরণ হবে।
+          বিদ্যালয় ও শিক্ষকের এই তথ্য মার্কশিট, পরীক্ষার ফলাফল, মেধাক্রম, এডমিট কার্ড, সিট প্লান, প্রত্যয়ন পত্র, প্রশংসা পত্র ও ছাড়পত্রে স্বয়ংক্রিয়ভাবে ব্যবহৃত হবে।
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -221,7 +221,7 @@ export const DesktopLinkModal: React.FC<DesktopModalProps> = ({ isOpen, onClose 
         </div>
 
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          নিচের লিংকটি কপি করে আপনার ল্যাপটপ বা ডেস্কটপ ব্রাউজারে খুলুন। বড় পর্দায় মাসিক FLN, মূল্যায়ন রেজিস্টার ও সনদপত্র প্রিন্ট করা আরও সহজ।
+          নিচের লিংকটি কপি করে আপনার ল্যাপটপ বা ডেস্কটপ ব্রাউজারে খুলুন। বড় পর্দায় মার্ক এন্ট্রি, ফলাফল, মার্কশিট ও সনদপত্র প্রিন্ট করা আরও সহজ।
         </p>
 
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 mb-5">

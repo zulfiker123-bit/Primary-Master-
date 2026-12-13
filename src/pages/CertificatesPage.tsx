@@ -11,14 +11,15 @@ import { triggerSmartPrint } from '../utils/printHelper';
 import { usePrintPreferences } from '../utils/printPreferences';
 import { smartExportWord } from '../utils/wordExport';
 
+type CertType = 'general' | 'testimonial' | 'tc';
+
 interface CertificatesPageProps {
   profile: TeacherProfile;
   onNavigate: (route: RouteKey) => void;
+  initialCertType?: CertType;
   printReady?: boolean;
   onTogglePrintReady?: () => void;
 }
-
-type CertType = 'testimonial' | 'certificate' | 'tc' | 'general';
 
 function computeBaseBodyFontPx(charCount: number): number {
   if (charCount <= 260) return 20;
@@ -33,13 +34,14 @@ function computeBaseBodyFontPx(charCount: number): number {
 export default function CertificatesPage({
   profile,
   onNavigate,
+  initialCertType = 'general',
   printReady = false,
   onTogglePrintReady,
 }: CertificatesPageProps) {
   const [registeredStudents] = useLocalStorage<Student[]>('students_list_v1', []);
   const [printPrefs] = usePrintPreferences();
 
-  const [certType, setCertType] = useState<CertType>('testimonial');
+  const [certType, setCertType] = useState<CertType>(initialCertType);
   const [studentName, setStudentName] = useState('সাদিয়া আক্তার');
   const [gender, setGender] = useState<'ছাত্র' | 'ছাত্রী'>('ছাত্রী');
   const [fatherName, setFatherName] = useState('মো: কামাল উদ্দিন');
@@ -72,12 +74,10 @@ export default function CertificatesPage({
 
   const certHeading =
     certType === 'testimonial'
-      ? 'প্রশংসাপত্র (Testimonial)'
-      : certType === 'certificate'
-      ? 'সমাপনী ও কৃতিত্ব সনদপত্র (Certificate)'
+      ? 'প্রশংসা পত্র (Testimonial)'
       : certType === 'tc'
-      ? 'বিদ্যালয় ছাড়পত্র (Transfer Certificate / TC)'
-      : 'প্রত্যয়নপত্র';
+      ? 'ছাড়পত্র (Transfer Certificate / TC)'
+      : 'প্রত্যয়ন পত্র';
 
   const pronoun = 'সে';
   const poss = 'তার';
@@ -86,8 +86,8 @@ export default function CertificatesPage({
     if (certType === 'tc') {
       return `${pronoun} বিদ্যালয়ের সকল পাওনাদি পরিশোধ করেছে এবং অভিভাবকের আবেদনের পরিপ্রেক্ষিতে ${poss} অন্য বিদ্যালয়ে ভর্তির নিমিত্তে এই ছাড়পত্র (TC) প্রদান করা হলো। অত্র বিদ্যালয়ে অধ্যয়নকালে ${poss} স্বভাব-চরিত্র ও উপস্থিতি সন্তোষজনক ছিল।`;
     }
-    if (certType === 'certificate') {
-      return `${pronoun} অত্র বিদ্যালয়ের ধারাবাহিক ও সামষ্টিক মূল্যায়ন এবং সকল প্রান্তিক যোগ্যতা (FLN) সফলভাবে অর্জন করেছে। ${poss} মেধা, নৈতিক আচরণ ও সহপাঠক্রমিক কৃতিত্বের স্বীকৃতিস্বরূপ এই সনদপত্র (Certificate) প্রদান করা হলো।`;
+    if (certType === 'general') {
+      return `আমার জানামতে ${pronoun} অত্র বিদ্যালয়ের একজন নিয়মিত শিক্ষার্থী এবং ${poss} স্বভাব-চরিত্র উত্তম। ${poss} ব্যক্তিগত ও শিক্ষাগত প্রয়োজনে এই প্রত্যয়ন পত্র প্রদান করা হলো।`;
     }
     return `আমার জানামতে ${pronoun} একজন মেধাবী, বিনয়ী ও সুশৃঙ্খল শিক্ষার্থী। বিদ্যালয়ের সকল সহপাঠক্রমিক কার্যক্রমে ${poss} অংশগ্রহণ প্রশংসনীয় ছিল। আমি ${poss} জীবনের সর্বাঙ্গীণ উন্নতি ও উজ্জ্বল ভবিষ্যৎ কামনা করি।`;
   }, [certType, pronoun, poss]);
@@ -210,8 +210,8 @@ export default function CertificatesPage({
 
   return (
     <PageShell
-      title="প্রশংসাপত্র, সার্টিফিকেট ও ছাড়পত্র (TC)"
-      subtitle="A4 Landscape (২৯৭ × ২১০ মিমি) ফুল পেজে মার্জিনবিহীন (০ মিমি) প্রিন্ট ও PDF · লেখার বিস্তার অনুযায়ী স্বয়ংক্রিয় ফন্ট স্কেলিং"
+      title="প্রত্যয়ন পত্র, প্রশংসা পত্র ও ছাড়পত্র (TC)"
+      subtitle="A4 Landscape (২৯৭ × ২১০ মিমি) ফুল পেজে প্রিন্ট ও PDF · লেখার বিস্তার অনুযায়ী স্বয়ংক্রিয় ফন্ট স্কেলিং"
       onNavigate={onNavigate}
       onPrint={handlePrintLandscape}
       printLabel="ফুল পেজ প্রিন্ট (Landscape)"
@@ -238,12 +238,11 @@ export default function CertificatesPage({
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                 সনদ / পত্রের ধরন নির্বাচন করুন
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'testimonial' as CertType, label: 'প্রশংসাপত্র' },
-                  { id: 'certificate' as CertType, label: 'সার্টিফিকেট (সনদ)' },
+                  { id: 'general' as CertType, label: 'প্রত্যয়ন পত্র' },
+                  { id: 'testimonial' as CertType, label: 'প্রশংসা পত্র' },
                   { id: 'tc' as CertType, label: 'ছাড়পত্র (TC)' },
-                  { id: 'general' as CertType, label: 'প্রত্যয়নপত্র' },
                 ].map((t) => (
                   <button
                     key={t.id}

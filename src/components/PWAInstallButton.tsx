@@ -9,10 +9,7 @@ import {
   Package,
   MoreVertical,
 } from 'lucide-react';
-import { DEFAULT_FEATURE_SETTINGS } from '../data/featureSettings';
-import { useLocalStorage } from '../hooks/useLocalStorage';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { FeatureSettings } from '../types';
 
 function getCurrentOrigin(): string {
   if (typeof window === 'undefined') return '';
@@ -36,10 +33,6 @@ export const PWAInstallButton: React.FC = () => {
     isInIframe,
     install,
   } = usePWAInstall();
-  const [featureSettings] = useLocalStorage<FeatureSettings>(
-    'app_feature_settings_v1',
-    DEFAULT_FEATURE_SETTINGS
-  );
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [showApkTools, setShowApkTools] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -61,7 +54,7 @@ export const PWAInstallButton: React.FC = () => {
       ? `intent://${window.location.host}/?autoinstall=1#Intent;scheme=https;package=com.android.chrome;end`
       : directChromeUrl;
   const pwabuilderUrl = `https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(publicOrigin)}`;
-  const customApkUrl = (featureSettings.apkDownloadUrl || '').trim();
+  const customApkUrl = '';
 
   const handleCopyUrl = async () => {
     try {
