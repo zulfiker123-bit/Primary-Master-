@@ -105,6 +105,15 @@ export const PageShell: React.FC<PageShellProps> = ({
       await smartExportWord({
         filename: `${safeTitle}-${new Date().toISOString().slice(0, 10)}`,
       });
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setLocalExportingWord(false);
     }
@@ -306,7 +315,7 @@ export const PageShell: React.FC<PageShellProps> = ({
                   type="button"
                   onClick={onPrint}
                   disabled={isPrinting}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 transition-colors whitespace-nowrap"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#102A23] px-4 text-xs font-semibold text-white hover:bg-emerald-900 disabled:opacity-60 transition-colors whitespace-nowrap"
                 >
                   {isPrinting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -390,7 +399,7 @@ export const PageShell: React.FC<PageShellProps> = ({
                     type="button"
                     onClick={onPrint}
                     disabled={isPrinting}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs sm:text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#102A23] px-4 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
                   >
                     {isPrinting ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -427,13 +436,13 @@ export const PageShell: React.FC<PageShellProps> = ({
             printStatus.state === 'error'
               ? 'border-rose-200 bg-rose-50 text-rose-900'
               : printStatus.state === 'loading'
-              ? 'border-blue-200 bg-blue-50 text-blue-900'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-emerald-200 bg-emerald-50 text-emerald-900'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             {printStatus.state === 'loading' ? (
-              <Loader2 className="h-4 w-4 text-blue-600 animate-spin shrink-0" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 text-emerald-700 animate-spin shrink-0" aria-hidden="true" />
             ) : printStatus.state === 'error' ? (
               <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" aria-hidden="true" />
             ) : (

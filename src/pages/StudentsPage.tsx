@@ -325,6 +325,12 @@ export default function StudentsPage({
     e.target.value = '';
     if (!file) return;
     const reader = new FileReader();
+    reader.onerror = () => {
+      setExcelStatus({
+        type: 'error',
+        message: 'JSON ব্যাকআপ ফাইলটি পড়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    };
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
@@ -513,6 +519,19 @@ export default function StudentsPage({
         el,
         `${prefix}-${selectedClass.replace(/\s+/g, '-')}`
       );
+    } catch {
+      setExcelStatus({
+        type: 'error',
+        message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingPdf(false);
     }
@@ -528,6 +547,19 @@ export default function StudentsPage({
         filename: `${prefix}-${selectedClass.replace(/\s+/g, '-')}`,
         preserveColors: viewMode !== 'register',
       });
+    } catch {
+      setExcelStatus({
+        type: 'error',
+        message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+      window.dispatchEvent(
+        new CustomEvent('app-print-status', {
+          detail: {
+            state: 'error',
+            message: 'MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+        })
+      );
     } finally {
       setExportingWord(false);
     }
@@ -1221,7 +1253,7 @@ export default function StudentsPage({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                  className="rounded-xl bg-[#102A23] px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
                 >
                   {editingStudentId ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}
                 </button>

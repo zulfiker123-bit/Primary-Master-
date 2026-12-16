@@ -10,7 +10,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { CONSOLIDATED_ANNUAL_TERM, getEvaluationSchemasForClass } from '../data/evaluationSchema2026';
+import {
+  CONSOLIDATED_ANNUAL_TERM,
+  getEvaluationSchemasForClass,
+  isSubjectEvaluatedForRecord,
+  resolveSubjectDetail2026,
+} from '../data/evaluationSchema2026';
 import { EvaluationRecord } from '../types';
 import { calculateNctbPrimaryGrade, getSubjectPassMarks, toBanglaDigit } from '../utils/bangla';
 import {
@@ -32,6 +37,8 @@ interface EvaluationExcelModalProps {
     records: EvaluationRecord[];
     mode: EvaluationImportMode;
     syncMissingStudents: boolean;
+    detectedSubjects?: string[];
+    blankSubjects?: string[];
   }) => void;
 }
 
@@ -56,11 +63,46 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
   const [syncMissingStudents, setSyncMissingStudents] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const previewClass = preview?.detectedClasses[0] || selectedClass;
-  const previewSchemas = useMemo(
-    () => getEvaluationSchemasForClass(previewClass),
-    [previewClass]
+  const pasteOrderSchemas = useMemo(
+    () => getEvaluationSchemasForClass(selectedClass),
+    [selectedClass]
   );
+
+  const previewClass = preview?.detectedClasses[0] || selectedClass;
+  const previewSchemas = useMemo(() => {
+    const allSchemas = getEvaluationSchemasForClass(previewClass);
+    if (!preview || preview.records.length === 0) return allSchemas;
+    return allSchemas.filter((schema) =>
+      preview.records.some((rec) => isSubjectEvaluatedForRecord(rec, schema))
+    );
+  }, [preview, previewClass]);
+
+  const previewMaxTotal = useMemo(
+    () => previewSchemas.reduce((sum, s) => sum + s.fullMarks, 0),
+    [previewSchemas]
+  );
+
+  const { previewDetectedSubjects, previewBlankSubjects } = useMemo(() => {
+    if (!preview || preview.records.length === 0) {
+      return { previewDetectedSubjects: [] as string[], previewBlankSubjects: [] as string[] };
+    }
+    const activeSet = new Set<string>();
+    preview.records.forEach((rec) => {
+      getEvaluationSchemasForClass(rec.classLevel).forEach((schema) => {
+        if (isSubjectEvaluatedForRecord(rec, schema)) {
+          activeSet.add(schema.shortName);
+        }
+      });
+    });
+    const allKnownHeaders = new Set<string>([
+      ...preview.detectedSubjects,
+      ...preview.blankSubjects,
+    ]);
+    return {
+      previewDetectedSubjects: Array.from(activeSet),
+      previewBlankSubjects: Array.from(allKnownHeaders).filter((name) => !activeSet.has(name)),
+    };
+  }, [preview]);
 
   if (!isOpen) return null;
 
@@ -160,6 +202,8 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
       records: preview.records,
       mode: importMode,
       syncMissingStudents,
+      detectedSubjects: previewDetectedSubjects,
+      blankSubjects: previewBlankSubjects,
     });
     resetPreviewState();
     setPasteText('');
@@ -256,6 +300,7 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
                   বাংলা বা ইংরেজি কলামের নাম, ০-৯/0-9 সংখ্যা এবং বিষয়ভিত্তিক মোট নম্বর অথবা আলাদা{' '}
                   <span className="font-semibold">ধারাবাহিক</span> ও{' '}
                   <span className="font-semibold">সামষ্টিক</span> কলাম স্বয়ংক্রিয়ভাবে শনাক্ত করা হবে।
+                  যে বিষয়ের কলাম থাকবে না বা মার্ক ফাঁকা থাকবে, তা রেজাল্টে ধরা হবে না।
                 </p>
               </div>
               <div>
@@ -283,7 +328,7 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
                   Excel বা Google Sheets থেকে কপি করা রেজাল্ট এখানে পেস্ট করুন (Ctrl+V)
                 </label>
                 <span className="text-[11px] text-slate-500">
-                  শিরোনাম ছাড়া দিলে ক্রম: রোল · নাম · {previewSchemas.map((s) => s.shortName).join(' · ')}
+                  শিরোনাম ছাড়া দিলে ক্রম: রোল · নাম · {pasteOrderSchemas.map((s) => s.shortName).join(' · ')}
                 </span>
               </div>
               <textarea
@@ -341,10 +386,16 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
                   <p className="text-[11px] text-emerald-800">
                     শ্রেণি: {preview.detectedClasses.join(', ')} · প্রান্তিক:{' '}
                     {preview.detectedTerms.join(', ')}
-                    {preview.detectedSubjects.length > 0
-                      ? ` · শনাক্তকৃত বিষয় (${toBanglaDigit(preview.detectedSubjects.length)}টি): ${preview.detectedSubjects.join(', ')}`
-                      : ''}
+                    {previewDetectedSubjects.length > 0
+                      ? ` · হিসাবকৃত বিষয় (${toBanglaDigit(previewDetectedSubjects.length)}টি): ${previewDetectedSubjects.join(', ')}`
+                      : ' · এখনো কোনো বিষয়ে নম্বর পাওয়া যায়নি'}
                   </p>
+                  {previewBlankSubjects.length > 0 && (
+                    <p className="text-[11px] text-slate-600">
+                      ফাঁকা থাকায় বাদ পড়া বিষয় ({toBanglaDigit(previewBlankSubjects.length)}টি):{' '}
+                      {previewBlankSubjects.join(', ')}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -394,21 +445,29 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
                       let rowTotal = 0;
                       let rowMax = 0;
                       let failCount = 0;
+                      let evaluatedCount = 0;
 
                       const subCells = rowSchemas.map((s) => {
-                        const d = rec.subjectDetails?.[s.name];
-                        const val = d ? d.continuousMarks + d.summativeMarks : 0;
+                        const included = isSubjectEvaluatedForRecord(rec, s);
+                        if (!included) {
+                          return { id: s.id, included: false, val: 0, passed: true };
+                        }
+                        const d = resolveSubjectDetail2026(rec, s);
+                        const val = d.continuousMarks + d.summativeMarks;
+                        const passed =
+                          val >= getSubjectPassMarks(s.fullMarks, Boolean(rec.isSpecialNeeds));
                         rowTotal += val;
                         rowMax += s.fullMarks;
-                        if (val < getSubjectPassMarks(s.fullMarks, Boolean(rec.isSpecialNeeds))) {
+                        evaluatedCount += 1;
+                        if (!passed) {
                           failCount += 1;
                         }
-                        return { id: s.id, val };
+                        return { id: s.id, included: true, val, passed };
                       });
 
                       const pct = rowMax > 0 ? (rowTotal / rowMax) * 100 : 0;
                       const overall = calculateNctbPrimaryGrade(pct, Boolean(rec.isSpecialNeeds));
-                      const passedAll = failCount === 0 && overall.passed;
+                      const passedAll = evaluatedCount > 0 && failCount === 0 && overall.passed;
 
                       return (
                         <tr key={rec.id} className="hover:bg-slate-50 border-b border-slate-100">
@@ -426,17 +485,45 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
                           </td>
                           {previewSchemas.map((colSchema) => {
                             const matched = subCells.find((c) => c.id === colSchema.id);
+                            if (!matched || !matched.included) {
+                              return (
+                                <td
+                                  key={colSchema.id}
+                                  className="px-2 py-1.5 text-center text-slate-400"
+                                >
+                                  —
+                                </td>
+                              );
+                            }
                             return (
-                              <td key={colSchema.id} className="px-2 py-1.5 text-center">
-                                {matched ? toBanglaDigit(matched.val) : '—'}
+                              <td
+                                key={colSchema.id}
+                                className={`px-2 py-1.5 text-center ${
+                                  matched.passed ? 'text-slate-900' : 'text-rose-700 font-semibold'
+                                }`}
+                              >
+                                {toBanglaDigit(matched.val)}
                               </td>
                             );
                           })}
-                          <td className="px-2.5 py-1.5 text-center font-bold text-slate-900">
-                            {toBanglaDigit(rowTotal)}
+                          <td className="px-2.5 py-1.5 text-center font-bold text-slate-900 whitespace-nowrap">
+                            {evaluatedCount === 0 ? (
+                              <span className="text-slate-400 font-normal">—</span>
+                            ) : rowMax !== previewMaxTotal ? (
+                              <span>
+                                {toBanglaDigit(rowTotal)}
+                                <span className="text-[10px] font-medium text-slate-500">
+                                  /{toBanglaDigit(rowMax)}
+                                </span>
+                              </span>
+                            ) : (
+                              toBanglaDigit(rowTotal)
+                            )}
                           </td>
                           <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
-                            {passedAll ? (
+                            {evaluatedCount === 0 ? (
+                              <span className="font-medium text-slate-500">নম্বর নেই</span>
+                            ) : passedAll ? (
                               <span className="font-semibold text-emerald-700">
                                 উত্তীর্ণ ({overall.grade})
                               </span>
@@ -509,7 +596,7 @@ export const EvaluationExcelModal: React.FC<EvaluationExcelModalProps> = ({
                         সংশ্লিষ্ট শ্রেণি-প্রান্তিক প্রতিস্থাপন
                       </span>
                       <span className="text-slate-600 text-[11px]">
-                        এই ফাইলের শ্রেণি ও প্রান্তিকের পুরোনো রেকর্ড মুছে নতুন তালিকা বসাবে।
+                        এই ফাইলের শ্রেণি ও প্রান্তিকের পুরোনো রেকর্ড মুছে শুধুমাত্র নতুন তালিকা ও এই ফাইলের বিষয়গুলো রাখবে।
                       </span>
                     </div>
                   </label>

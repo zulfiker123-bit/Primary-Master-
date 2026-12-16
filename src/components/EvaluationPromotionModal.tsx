@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowUpCircle, CheckCircle2, X } from 'lucide-react';
 import { CLASS_LEVELS } from '../data/curriculum';
 import { EvaluationRecord } from '../types';
@@ -68,6 +68,22 @@ export const EvaluationPromotionModal: React.FC<EvaluationPromotionModalProps> =
       ? 'ফেলকৃত বিষয়ে নিরাময়মূলক সহায়তা সাপেক্ষে পরবর্তী শ্রেণিতে শর্তসাপেক্ষে প্রমোট করা হলো।'
       : 'সকল বিষয়ে উত্তীর্ণ হওয়ায় পরবর্তী শ্রেণিতে প্রমোট করা হলো।';
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const nextCls = getNextClassLabel(selectedClass);
+    const anyFailed = candidates.some((c) => c.failedSubjects.length > 0);
+    setSelectedIds(candidates.map((c) => c.recordId));
+    setTargetClass(nextCls);
+    setIncludeFailedStudents(true);
+    setPromotionType(anyFailed ? 'conditional_promoted' : 'promoted');
+    setSyncStudentList(selectedClass !== 'পঞ্চম শ্রেণি');
+    setNote(
+      anyFailed
+        ? 'ফেলকৃত বিষয়ে নিরাময়মূলক সহায়তা সাপেক্ষে পরবর্তী শ্রেণিতে শর্তসাপেক্ষে প্রমোট করা হলো।'
+        : 'সকল বিষয়ে উত্তীর্ণ হওয়ায় পরবর্তী শ্রেণিতে প্রমোট করা হলো।'
+    );
+  }, [isOpen, selectedClass, candidates]);
 
   if (!isOpen || candidates.length === 0) return null;
 

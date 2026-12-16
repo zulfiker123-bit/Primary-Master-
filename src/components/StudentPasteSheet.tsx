@@ -326,10 +326,10 @@ export const StudentPasteSheet: React.FC<StudentPasteSheetProps> = ({
   return (
     <div className="no-print space-y-4">
       {/* Smart Copy-Paste Banner */}
-      <div className="rounded-2xl border border-blue-200 bg-white p-4 sm:p-5 space-y-4 shadow-xs">
+      <div className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-[#102A23] text-white flex items-center justify-center shrink-0">
               <Table2 className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -360,13 +360,13 @@ export const StudentPasteSheet: React.FC<StudentPasteSheetProps> = ({
                 htmlFor="excel-smart-paste-area"
                 className="text-xs font-bold text-slate-700 flex items-center gap-1.5"
               >
-                <ClipboardPaste className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                <ClipboardPaste className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
                 <span>ধাপ ১: এখানে Excel / Google Sheets থেকে কপি করা সব তথ্য পেস্ট করুন</span>
               </label>
               <button
                 type="button"
                 onClick={handleReadClipboardButton}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#102A23] px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-900"
               >
                 <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>ক্লিপবোর্ড থেকে পেস্ট</span>

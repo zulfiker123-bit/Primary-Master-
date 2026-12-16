@@ -53,7 +53,7 @@ const A4_PORTRAIT_HEIGHT_TWIPS = 16838;
 const MM_TO_TWIPS = 56.6929;
 
 let colorCanvasCtx: CanvasRenderingContext2D | null = null;
-const UNSUPPORTED_COLOR_FN_RE = /(oklch|oklab|color-mix|light-dark|\bcolor)\s*\(/i;
+const UNSUPPORTED_COLOR_FN_RE = /(oklch|oklab|color-mix|light-dark|\bcolor|\blab|\blch|\bhwb)\s*\(/i;
 
 function componentToHex(n: number): string {
   return Math.max(0, Math.min(255, Math.round(n)))

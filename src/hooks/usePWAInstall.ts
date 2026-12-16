@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { markPwaInstalledInAnalytics } from '../services/installAnalytics';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -16,11 +15,17 @@ declare global {
 
 function detectStandaloneMode(): boolean {
   if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    navigator: Navigator & { standalone?: boolean };
+    Capacitor?: { isNativePlatform?: () => boolean };
+  };
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: minimal-ui)').matches ||
     window.matchMedia('(display-mode: fullscreen)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+    win.navigator.standalone === true ||
+    window.location.protocol === 'capacitor:' ||
+    win.Capacitor?.isNativePlatform?.() === true
   );
 }
 
@@ -38,9 +43,6 @@ export function usePWAInstall() {
   useEffect(() => {
     const standalone = detectStandaloneMode();
     setIsInstalled(standalone);
-    if (standalone) {
-      void markPwaInstalledInAnalytics();
-    }
 
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
@@ -77,16 +79,12 @@ export function usePWAInstall() {
       setIsInstalled(true);
       setDeferredPrompt(null);
       setInstallOutcome('accepted');
-      void markPwaInstalledInAnalytics();
     };
 
     const standaloneQuery = window.matchMedia('(display-mode: standalone)');
     const handleDisplayModeChange = () => {
       const nowStandalone = detectStandaloneMode();
       setIsInstalled(nowStandalone);
-      if (nowStandalone) {
-        void markPwaInstalledInAnalytics();
-      }
     };
 
     window.addEventListener('pwa-prompt-ready', syncFromWindow);
@@ -120,7 +118,6 @@ export function usePWAInstall() {
       if (outcome === 'accepted') {
         setIsInstalled(true);
         setInstallOutcome('accepted');
-        void markPwaInstalledInAnalytics();
         return 'accepted';
       }
       setInstallOutcome('dismissed');

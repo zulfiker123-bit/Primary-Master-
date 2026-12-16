@@ -22,6 +22,7 @@ import { normalizeClassLevel, parseClipboardTextToMatrix } from './studentExcel'
 export interface ExcelSubjectColumnOutput {
   schema: SubjectEvalSchema2026;
   detail: SubjectAssessmentDetail;
+  isIncluded?: boolean;
   total: number;
   passed: boolean;
 }
@@ -47,6 +48,7 @@ export interface ParsedEvaluationImportResult {
   detectedClasses: string[];
   detectedTerms: string[];
   detectedSubjects: string[];
+  blankSubjects: string[];
   sheetCount: number;
   warnings: string[];
 }
@@ -291,9 +293,16 @@ const SUBJECT_HEADER_KEYWORDS: Record<string, string[]> = {
     'ধর্মওনৈতিকশিক্ষা',
     'ধর্ম',
     'ইসলামশিক্ষা',
+    'ইসলাম',
+    'হিন্দু',
+    'বৌদ্ধ',
+    'খ্রিষ্ট',
+    'খ্রিস্টান',
     'religion',
     'islam',
     'hindu',
+    'buddhist',
+    'christian',
     'religious',
   ],
   arts: ['শিল্পকলা', 'চারুওকারুকলা', 'চারুকারু', 'arts', 'art', 'music', 'shilpakala'],
@@ -312,72 +321,86 @@ function classifySubjectHeader(
   const nk = normalizeHeaderKey(headerText);
   if (!nk) return null;
 
-  if (IGNORE_MARK_COLUMN_HINTS.some((hint) => nk.includes(hint))) {
+  if (IGNORE_MARK_COLUMN_HINTS.some((hint) => nk.includes(normalizeHeaderKey(hint)))) {
     return null;
   }
+
+  const rawLower = bnToEnDigits(headerText.normalize('NFC').trim().toLowerCase());
+  const nkNoDigits = nk.replace(/\d+/g, '');
 
   let kind: SubjectMarkKind = 'total';
   if (
     nk.includes('ধারাবাহিক') ||
     nk.includes('continuous') ||
-    /(^|[^a-z])ca(\d|$)/.test(nk) ||
-    nk.endsWith('ca')
+    /(^|[^a-z])ca([^a-z]|$)/.test(rawLower) ||
+    nkNoDigits.endsWith('ca')
   ) {
     kind = 'ca';
   } else if (
     nk.includes('সামষ্টিক') ||
     nk.includes('summative') ||
     nk.includes('লিখিত') ||
-    /(^|[^a-z])sa(\d|$)/.test(nk) ||
-    nk.endsWith('sa')
+    /(^|[^a-z])sa([^a-z]|$)/.test(rawLower) ||
+    nkNoDigits.endsWith('sa')
   ) {
     kind = 'sa';
   }
 
   // Strip mark & split labels to compare clean subject token
-  const cleanedSubjectToken = nk
+  let cleanedSubjectToken = nk
     .replace(/ধারাবাহিক/g, '')
     .replace(/সামষ্টিক/g, '')
+    .replace(/পূর্ণমান/g, '')
+    .replace(/প্রাপ্ত/g, '')
+    .replace(/নম্বর/g, '')
+    .replace(/মার্কস/g, '')
+    .replace(/মার্ক/g, '')
     .replace(/মোট/g, '')
     .replace(/লিখিত/g, '')
     .replace(/continuous/g, '')
     .replace(/summative/g, '')
     .replace(/total/g, '')
-    .replace(/\d+/g, '');
+    .replace(/marks/g, '')
+    .replace(/mark/g, '')
+    .replace(/score/g, '')
+    .replace(/[\d%]+/g, '');
 
-  // Pass 1: Exact token match across all schemas first (prevents short tokens like 'en' matching 'science')
-  for (const schema of schemas) {
+  if (kind === 'ca') {
+    cleanedSubjectToken = cleanedSubjectToken.replace(/^ca|ca$/g, '');
+  } else if (kind === 'sa') {
+    cleanedSubjectToken = cleanedSubjectToken.replace(/^sa|sa$/g, '');
+  }
+
+  if (!cleanedSubjectToken) return null;
+
+  const getSchemaKeywords = (schema: SubjectEvalSchema2026) => {
     const keywords = [
       normalizeHeaderKey(schema.name),
       normalizeHeaderKey(schema.shortName),
       ...schema.legacyAliases.map(normalizeHeaderKey),
-      ...(SUBJECT_HEADER_KEYWORDS[schema.id] || []),
+      ...(SUBJECT_HEADER_KEYWORDS[schema.id] || []).map(normalizeHeaderKey),
     ].filter(Boolean);
+    return schema.id === 'social_science'
+      ? [...keywords, 'বিজ্ঞান', 'science', 'sci'].map(normalizeHeaderKey)
+      : keywords;
+  };
 
-    const extraKeywords =
-      schema.id === 'social_science' ? [...keywords, 'বিজ্ঞান', 'science', 'sci'] : keywords;
-
-    if (extraKeywords.some((kw) => kw && cleanedSubjectToken === kw)) {
+  // Pass 1: Exact token match across all schemas first (prevents short tokens like 'en' matching 'science')
+  for (const schema of schemas) {
+    if (getSchemaKeywords(schema).some((kw) => kw && cleanedSubjectToken === kw)) {
       return { schemaId: schema.id, kind };
     }
   }
 
   // Pass 2: Safe substring match only for keywords of length >= 4
   for (const schema of schemas) {
-    const keywords = [
-      normalizeHeaderKey(schema.name),
-      normalizeHeaderKey(schema.shortName),
-      ...schema.legacyAliases.map(normalizeHeaderKey),
-      ...(SUBJECT_HEADER_KEYWORDS[schema.id] || []),
-    ].filter(Boolean);
-
-    const extraKeywords =
-      schema.id === 'social_science' ? [...keywords, 'বিজ্ঞান', 'science'] : keywords;
-
-    const matched = extraKeywords.some((kw) => {
+    const matched = getSchemaKeywords(schema).some((kw) => {
       if (!kw || kw.length < 4) return false;
       if (cleanedSubjectToken.includes(kw)) {
         if (schema.id === 'science' && cleanedSubjectToken.includes('সামাজিক')) {
+          return false;
+        }
+        if (schema.id === 'bangla' && cleanedSubjectToken.includes('বাংলাদেশ')) {
           return false;
         }
         return true;
@@ -562,6 +585,7 @@ function buildRecordFromMappedRow(
     detectedClasses: Set<string>;
     detectedTerms: Set<string>;
     detectedSubjects: Set<string>;
+    headerSubjects: Set<string>;
     warnings: string[];
   }
 ): EvaluationRecord | null {
@@ -578,9 +602,24 @@ function buildRecordFromMappedRow(
     return null;
   }
   const studentName = rawName.normalize('NFC').trim();
-  // Skip summary/total rows exported at bottom
+  // Skip summary/total/full-marks rows that are not students
   const nkName = normalizeHeaderKey(studentName);
-  if (nkName === 'মোট' || nkName === 'গড়' || nkName === 'total' || nkName === 'average') {
+  const skipRowNames = [
+    'মোট',
+    'গড়',
+    'পূর্ণমান',
+    'পাসনম্বর',
+    'পাসমার্ক',
+    'পাসমার্কস',
+    'মোটনম্বর',
+    'সর্বমোট',
+    'total',
+    'average',
+    'fullmarks',
+    'passmarks',
+    'maxmarks',
+  ].map(normalizeHeaderKey);
+  if (skipRowNames.includes(nkName)) {
     return null;
   }
 
@@ -612,6 +651,10 @@ function buildRecordFromMappedRow(
   for (const [colHeader, rawVal] of rowEntries) {
     const matched = classifySubjectHeader(colHeader, schemas);
     if (!matched) continue;
+    const matchedSchema = schemas.find((s) => s.id === matched.schemaId);
+    if (matchedSchema) {
+      opts.headerSubjects.add(matchedSchema.shortName);
+    }
     const markVal = parseMarkNumber(rawVal);
     if (markVal === null) continue;
 
@@ -645,7 +688,6 @@ function buildRecordFromMappedRow(
 
   schemas.forEach((schema) => {
     const input = subjectInputs.get(schema.id);
-    let detail: SubjectAssessmentDetail;
 
     if (input && (input.ca !== undefined || input.sa !== undefined)) {
       const caVal = input.ca ?? 0;
@@ -655,24 +697,26 @@ function buildRecordFromMappedRow(
           `${studentName} (${schema.shortName}): নির্ধারিত সীমার অতিরিক্ত নম্বর স্বয়ংক্রিয়ভাবে পূর্ণমানের মধ্যে সমন্বয় করা হয়েছে।`
         );
       }
-      detail = buildDetailFromCaAndSa2026(schema, caVal, saVal);
+      const detail = buildDetailFromCaAndSa2026(schema, caVal, saVal);
+      subjectDetails[schema.name] = detail;
       opts.detectedSubjects.add(schema.shortName);
+      if (schema.legacyField) {
+        legacyMarks[schema.legacyField] = detail.continuousMarks + detail.summativeMarks;
+      }
     } else if (input && input.total !== undefined) {
       if (input.total > schema.fullMarks) {
         opts.warnings.push(
           `${studentName} (${schema.shortName}): ${toBanglaDigit(input.total)} নম্বর পূর্ণমান ${toBanglaDigit(schema.fullMarks)}-এর বেশি হওয়ায় সীমাবদ্ধ করা হয়েছে।`
         );
       }
-      detail = buildDetailForSchema2026(schema, input.total);
+      const detail = buildDetailForSchema2026(schema, input.total);
+      subjectDetails[schema.name] = detail;
       opts.detectedSubjects.add(schema.shortName);
-    } else {
-      detail = buildDetailForSchema2026(schema, 0);
+      if (schema.legacyField) {
+        legacyMarks[schema.legacyField] = detail.continuousMarks + detail.summativeMarks;
+      }
     }
-
-    subjectDetails[schema.name] = detail;
-    if (schema.legacyField) {
-      legacyMarks[schema.legacyField] = detail.continuousMarks + detail.summativeMarks;
-    }
+    // Subjects with missing columns or blank cells are intentionally omitted so they are excluded from results.
   });
 
   const attRaw = findTextField(rowObj, ['উপস্থিতি (দিন)', 'উপস্থিতি', 'উপস্থিত দিন', 'Attendance Days', 'Attendance']);
@@ -713,6 +757,7 @@ function buildRecordFromMappedRow(
     totalWorkingDays,
     personalQualities: { activity, discipline, behavior },
     subjectDetails,
+    onlyEnteredSubjects: true,
   };
 }
 
@@ -733,6 +778,7 @@ export async function parseEvaluationResultsFromExcel(
   const detectedClasses = new Set<string>();
   const detectedTerms = new Set<string>();
   const detectedSubjects = new Set<string>();
+  const headerSubjects = new Set<string>();
   const warnings: string[] = [];
   const batchStamp = Date.now();
 
@@ -785,6 +831,7 @@ export async function parseEvaluationResultsFromExcel(
         detectedClasses,
         detectedTerms,
         detectedSubjects,
+        headerSubjects,
         warnings,
       });
 
@@ -794,11 +841,14 @@ export async function parseEvaluationResultsFromExcel(
     }
   }
 
+  const blankSubjects = Array.from(headerSubjects).filter((s) => !detectedSubjects.has(s));
+
   return {
     records,
     detectedClasses: Array.from(detectedClasses),
     detectedTerms: Array.from(detectedTerms),
     detectedSubjects: Array.from(detectedSubjects),
+    blankSubjects,
     sheetCount: targetSheets.length,
     warnings: Array.from(new Set(warnings)).slice(0, 12),
   };
@@ -820,6 +870,7 @@ export function parseEvaluationResultsFromText(
       detectedClasses: [],
       detectedTerms: [],
       detectedSubjects: [],
+      blankSubjects: [],
       sheetCount: 1,
       warnings: [],
     };
@@ -848,6 +899,7 @@ export function parseEvaluationResultsFromText(
   const detectedClasses = new Set<string>();
   const detectedTerms = new Set<string>();
   const detectedSubjects = new Set<string>();
+  const headerSubjects = new Set<string>();
   const warnings: string[] = [];
   const batchStamp = Date.now();
 
@@ -879,6 +931,7 @@ export function parseEvaluationResultsFromText(
       detectedClasses,
       detectedTerms,
       detectedSubjects,
+      headerSubjects,
       warnings,
     });
     if (rec) {
@@ -886,11 +939,14 @@ export function parseEvaluationResultsFromText(
     }
   }
 
+  const blankSubjects = Array.from(headerSubjects).filter((s) => !detectedSubjects.has(s));
+
   return {
     records,
     detectedClasses: Array.from(detectedClasses),
     detectedTerms: Array.from(detectedTerms),
     detectedSubjects: Array.from(detectedSubjects),
+    blankSubjects,
     sheetCount: 1,
     warnings: Array.from(new Set(warnings)).slice(0, 12),
   };
@@ -934,7 +990,8 @@ export async function downloadEvaluationExcelTemplate({
         'শিক্ষার্থীর নাম': er.record.studentName,
       };
       er.bySubject.forEach((sub) => {
-        obj[`${sub.schema.name} (${toBanglaDigit(sub.schema.fullMarks)})`] = sub.total;
+        obj[`${sub.schema.name} (${toBanglaDigit(sub.schema.fullMarks)})`] =
+          sub.isIncluded === false ? '' : sub.total;
       });
       obj['উপস্থিতি (দিন)'] = Number(er.record.attendanceDays ?? 175);
       obj['কার্যদিবস'] = Number(er.record.totalWorkingDays ?? 200);
@@ -1023,6 +1080,11 @@ export async function downloadEvaluationExcelTemplate({
       নির্দেশনা:
         `এই ফরম্যাটটি "${resolvedClass}" ও "${resolvedTerm}"-এর জন্য তৈরি। প্রয়োজনে "প্রান্তিক" কলামে ১ম/২য়/৩য় প্রান্তিক পরিবর্তন করে আপলোড করতে পারবেন।`,
     },
+    {
+      'বিষয় / ধাপ': '৬. ফাঁকা বিষয় বাদ থাকবে',
+      নির্দেশনা:
+        'কেবল যে বিষয়গুলোর কলামে নম্বর লেখা থাকবে, সেগুলোর উপরই রেজাল্ট (পূর্ণমান, শতকরা, গ্রেড ও পাস-ফেল) হিসাব হবে। কলাম না থাকলে বা মার্ক ফাঁকা রাখলে তা ধরা হবে না (০ নম্বর লিখলে তবেই ০ ধরা হবে)।',
+    },
   ];
   const guideWs = XLSX.utils.json_to_sheet(guideRows);
   guideWs['!cols'] = [{ wch: 28 }, { wch: 85 }];
@@ -1053,30 +1115,33 @@ export async function exportEvaluationResultsToExcel({
 
   const dataRows = rows.map((row) => {
     const obj: Record<string, string | number> = {
-      মেধাক্রম: toBanglaDigit(row.meritRank),
+      মেধাক্রম: row.meritRank > 0 ? toBanglaDigit(row.meritRank) : '—',
       রোল: row.record.roll,
       'শিক্ষার্থীর নাম': row.record.studentName,
       শ্রেণি: row.record.classLevel,
       প্রান্তিক: term,
     };
 
-    row.bySubject.forEach((sub) => {
-      obj[`${sub.schema.shortName} (ধারাবাহিক)`] = sub.detail.continuousMarks;
-      if (sub.schema.saMax > 0) {
-        obj[`${sub.schema.shortName} (সামষ্টিক)`] = sub.detail.summativeMarks;
+    schemas.forEach((schema) => {
+      const sub = row.bySubject.find((s) => s.schema.id === schema.id);
+      const included = Boolean(sub) && sub!.isIncluded !== false;
+      obj[`${schema.shortName} (ধারাবাহিক)`] = included ? sub!.detail.continuousMarks : '';
+      if (schema.saMax > 0) {
+        obj[`${schema.shortName} (সামষ্টিক)`] = included ? sub!.detail.summativeMarks : '';
       }
-      obj[`${sub.schema.shortName} (মোট)`] = sub.total;
+      obj[`${schema.shortName} (মোট)`] = included ? sub!.total : '';
     });
 
-    obj['ধারাবাহিক মোট'] = row.caTotal;
-    obj['সামষ্টিক মোট'] = row.saTotal;
-    obj['সর্বমোট প্রাপ্ত'] = row.grandTotal;
-    obj['পূর্ণমান'] = row.maxTotal;
-    obj['শতকরা (%)'] = Number(row.percentage.toFixed(1));
+    obj['ধারাবাহিক মোট'] = row.maxTotal > 0 ? row.caTotal : '';
+    obj['সামষ্টিক মোট'] = row.maxTotal > 0 ? row.saTotal : '';
+    obj['সর্বমোট প্রাপ্ত'] = row.maxTotal > 0 ? row.grandTotal : '';
+    obj['পূর্ণমান'] = row.maxTotal > 0 ? row.maxTotal : '';
+    obj['শতকরা (%)'] = row.maxTotal > 0 ? Number(row.percentage.toFixed(1)) : '';
     obj['NCTB গ্রেড'] = row.nctbOverall.grade;
     obj['GPA গ্রেড'] = row.gpaOverall.grade;
     obj['GPA পয়েন্ট'] = row.gpaOverall.gpa;
-    obj['ফলাফল'] = row.passedAllSubjects ? 'উত্তীর্ণ' : 'সহায়তা প্রয়োজন';
+    obj['ফলাফল'] =
+      row.maxTotal === 0 ? 'নম্বর নেই' : row.passedAllSubjects ? 'উত্তীর্ণ' : 'সহায়তা প্রয়োজন';
     obj['ফেলকৃত বিষয়'] =
       row.failedSubjects.length > 0
         ? row.failedSubjects.map((f) => `${f.name} (${toBanglaDigit(f.obtained)})`).join(', ')
@@ -1147,13 +1212,15 @@ export async function exportEvaluationResultsToExcel({
   });
 
   // Summary Sheet (সারসংক্ষেপ)
-  const totalCount = rows.length;
-  const passCount = rows.filter((r) => r.passedAllSubjects).length;
+  const totalCount = rows.filter((r) => r.maxTotal > 0).length;
+  const passCount = rows.filter((r) => r.maxTotal > 0 && r.passedAllSubjects).length;
   const failCount = totalCount - passCount;
-  const highestRow = rows[0];
+  const highestRow = rows.find((r) => r.maxTotal > 0);
 
-  const subjectSummaryRows = schemas.map((schema, idx) => {
-    const subRows = rows.map((r) => r.bySubject[idx]).filter(Boolean);
+  const subjectSummaryRows = schemas.map((schema) => {
+    const subRows = rows
+      .map((r) => r.bySubject.find((s) => s.schema.id === schema.id))
+      .filter((s): s is ExcelSubjectColumnOutput => s !== undefined && s.isIncluded !== false);
     const subPassCount = subRows.filter((s) => s.passed).length;
     const avg =
       subRows.length > 0
