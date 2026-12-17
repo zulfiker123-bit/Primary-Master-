@@ -1,13 +1,730 @@
 import { r as __toESM } from "./rolldown-runtime-SbdDWaPq.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CVQ4gMeL.js";
-import { D as Plus, E as Printer, G as FileSpreadsheet, I as Info, J as FileDown, N as LoaderCircle, W as FileText, a as UserPlus, ct as ClipboardCheck, d as Trash2, et as Download, l as TriangleAlert, lt as CircleCheck, ot as ClipboardPaste, s as Upload, t as X, ut as CircleArrowUp, v as SlidersHorizontal, xt as BookOpenCheck } from "./vendor-ui-CEYkt3AX.js";
-import { c as isSubjectEvaluatedForRecord, i as buildCaBreakdownForMarks, l as normalizeTermName, n as EVALUATION_TERMS, o as buildDetailForSchema2026, s as getEvaluationSchemasForClass, t as CONSOLIDATED_ANNUAL_TERM, u as resolveSubjectDetail2026 } from "./evaluationSchema2026-DOuymXvC.js";
-import { _ as getSubjectPassMarks, d as OfficialWatermark, f as calculateGpaGrade, h as getFormattedBanglaDate, n as __vitePreload, p as calculateNctbPrimaryGrade, r as CLASS_LEVELS, t as useLocalStorage, u as OfficialA4Letterhead, v as toBanglaDigit } from "./index-N3Wr2xxv.js";
-import { d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, o as normalizeClassLevel } from "./studentExcel-CANliQ7N.js";
-import { n as smartExportWord, t as PageShell } from "./PageShell-IXrDXyRz.js";
-import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-CJLfO7hw.js";
-// src/utils/evaluationExcel.ts
+import { A as Info, C as Printer, D as LoaderCircle, F as FileSpreadsheet, J as ClipboardCheck, K as ClipboardPaste, L as FileDown, P as FileText, U as Download, X as CircleArrowUp, Y as CircleCheck, Z as CircleAlert, _ as SlidersHorizontal, a as UserPlus, d as Trash2, l as Trophy, nt as BookOpenCheck, s as Upload, t as X, tt as BookOpen, u as TriangleAlert, w as Plus, y as Search } from "./vendor-ui-Dy3Wq1BL.js";
+import { a as calculateNctbPrimaryGrade, c as getSubjectPassMarks, f as OfficialA4Letterhead, i as calculateGpaGrade, l as toBanglaDigit, n as CLASS_LEVELS, p as OfficialWatermark, r as __vitePreload, s as getFormattedBanglaDate, t as useLocalStorage } from "./index-zzSaZK3v.js";
+import { d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, o as normalizeClassLevel } from "./studentExcel-CGmL87n0.js";
+import { i as smartExportWord, n as exportElementToA4Pdf, r as PageShell, t as triggerSmartPrint } from "./printHelper-8GhhipW4.js";
+// src/data/evaluationSchema2026.ts
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
+var EVALUATION_TERMS = [
+	"১ম প্রান্তিক",
+	"২য় প্রান্তিক",
+	"৩য় প্রান্তিক"
+];
+var CONSOLIDATED_ANNUAL_TERM = "বার্ষিক সমন্বিত (৩ প্রান্তিকের গড়)";
+var CA_PARTS_50 = [
+	{
+		key: "textbookWork",
+		code: "১.১",
+		label: "পাঠ্যপুস্তক / শিক্ষক সহায়িকার কাজ সম্পন্ন করা",
+		max: 20
+	},
+	{
+		key: "classActivity",
+		code: "১.২",
+		label: "শ্রেণিকাজে সক্রিয়তা",
+		max: 5
+	},
+	{
+		key: "comprehension",
+		code: "১.৩",
+		label: "ভাষাদক্ষতা / বিষয়বস্তুর বোধগম্যতা",
+		max: 5
+	},
+	{
+		key: "classTest",
+		code: "১.৪",
+		label: "ক্লাস টেস্ট",
+		max: 20
+	}
+];
+var CA_PARTS_30 = [
+	{
+		key: "textbookWork",
+		code: "১.১",
+		label: "পাঠ্যপুস্তক / শিক্ষক সহায়িকার কাজ সম্পন্ন করা",
+		max: 10
+	},
+	{
+		key: "classActivity",
+		code: "১.২",
+		label: "শ্রেণিকাজে সক্রিয়তা",
+		max: 5
+	},
+	{
+		key: "comprehension",
+		code: "১.৩",
+		label: "ভাষাদক্ষতা / বিষয়বস্তুর বোধগম্যতা",
+		max: 5
+	},
+	{
+		key: "classTest",
+		code: "১.৪",
+		label: "ক্লাস টেস্ট",
+		max: 10
+	}
+];
+var CA_PARTS_SHILPAKALA_50 = [
+	{
+		key: "textbookWork",
+		code: "১.১",
+		label: "পাঠ্যপুস্তক/শিক্ষক সহায়িকার কাজ (চারু ও কারুকলা ৫+সংগীত ৫+নৃত্য ৫+নাট্যকলা ৫)",
+		max: 20
+	},
+	{
+		key: "classActivity",
+		code: "১.২",
+		label: "শ্রেণিকাজে সক্রিয়তা",
+		max: 5
+	},
+	{
+		key: "comprehension",
+		code: "১.৩",
+		label: "বিষয়বস্তুর বোধগম্যতা ও শৈল্পিক প্রকাশ",
+		max: 5
+	},
+	{
+		key: "classTest",
+		code: "১.৪",
+		label: "ক্লাস টেস্ট / ব্যবহারিক প্রদর্শনী (চারটি ক্ষেত্র সমন্বিত)",
+		max: 20
+	}
+];
+var SA_CLASS_1_2_BANGLA = [
+	{
+		id: "c12-bn-1",
+		title: "১। পঠন (পাঠ্যবই / সমপর্যায়ের পাঠ থেকে)",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 10,
+		competencyNote: "শুদ্ধ ও স্পষ্ট উচ্চারণে পঠন দক্ষতা"
+	},
+	{
+		id: "c12-bn-2",
+		title: "২। ছবি দেখে বাক্য/শব্দ বলা ও অনুচ্ছেদ/শব্দ লিখন",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 15,
+		competencyNote: "বর্ণ, শব্দ ও সরল বাক্য গঠন"
+	},
+	{
+		id: "c12-bn-3",
+		title: "৩। শূন্যস্থান পূরণ, যুক্তবর্ণ/শব্দ মিলানো ও বিপরীত শব্দ",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 15,
+		competencyNote: "শব্দভাণ্ডার ও বাক্য সম্পূর্ণকরণ"
+	},
+	{
+		id: "c12-bn-4",
+		title: "৪। সঠিক উত্তর ও এক কথায় প্রশ্নোত্তর",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 10,
+		competencyNote: "বোধগম্যতা ও সংক্ষিপ্ত উত্তর প্রদান"
+	}
+];
+var SA_CLASS_1_2_ENGLISH = [
+	{
+		id: "c12-en-1",
+		title: "1. Listening & Speaking (Oral Reading / Rhyme / Commands)",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 10,
+		competencyNote: "শোনা, বলা ও সঠিক উচ্চারণে পঠন"
+	},
+	{
+		id: "c12-en-2",
+		title: "2. Letters, Words, Spelling & Matching",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 15,
+		competencyNote: "বর্ণ, শব্দ গঠন ও শূন্যস্থান পূরণ"
+	},
+	{
+		id: "c12-en-3",
+		title: "3. MCQ / Rearrange & Short Questions",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 15,
+		competencyNote: "ছবি ও পাঠ থেকে অর্থ বুঝে উত্তর দেওয়া"
+	},
+	{
+		id: "c12-en-4",
+		title: "4. Guided Writing (Simple Sentences / Handwriting)",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 10,
+		competencyNote: "ছবি/শব্দ ব্যবহার করে সহজ ইংরেজি বাক্য লেখা"
+	}
+];
+var SA_CLASS_1_2_MATH = [
+	{
+		id: "c12-mt-1",
+		title: "১। সংখ্যা চেনা, তুলনা ও সঠিক উত্তর/বহুনির্বাচনি",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 10,
+		competencyNote: "সংখ্যা, স্থানীয় মান ও তুলনা ধারণা"
+	},
+	{
+		id: "c12-mt-2",
+		title: "২। শূন্যস্থান পূরণ (সংখ্যার ক্রম, যোগ-বিয়োগ ও প্যাটার্ন)",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 10,
+		competencyNote: "গাণিতিক ফাঁকা ঘর পূরণ ও ক্রম"
+	},
+	{
+		id: "c12-mt-3",
+		title: "৩। সংক্ষিপ্ত উত্তর ও যোগ-বিয়োগ/গুণ অঙ্ক কষা",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 15,
+		competencyNote: "প্রাথমিক গাণিতিক প্রক্রিয়া সমাধান"
+	},
+	{
+		id: "c12-mt-4",
+		title: "৪। কাঠামোবদ্ধ/কথার অঙ্ক ও জ্যামিতিক আকৃতি",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 15,
+		competencyNote: "দৈনন্দিন জীবনের সহজ গাণিতিক সমস্যা সমাধান"
+	}
+];
+var SA_CLASS_3_5_BANGLA = [
+	{
+		id: "c35-bn-1",
+		title: "১। সঠিক উত্তর নির্বাচন ও শব্দার্থ / এক কথায় প্রকাশ",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 15,
+		competencyNote: "পাঠ্যবই ও অনুচ্ছেদ ভিত্তিক বোধগম্যতা"
+	},
+	{
+		id: "c35-bn-2",
+		title: "২। শূন্যস্থান পূরণ ও যুক্তবর্ণ বিশ্লেষণ / বিপরীত শব্দ",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 15,
+		competencyNote: "ব্যাকরণিক ও শব্দপ্রয়োগ দক্ষতা"
+	},
+	{
+		id: "c35-bn-3",
+		title: "৩। অনুচ্ছেদ/কবিতা থেকে সংক্ষিপ্ত প্রশ্নোত্তর",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 20,
+		competencyNote: "পাঠের মূলভাব ও তথ্য বিশ্লেষণ"
+	},
+	{
+		id: "c35-bn-4",
+		title: "৪। রচনামূলক / অনুচ্ছেদ লিখন, চিঠি/আবেদন ও ফরম পূরণ",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 20,
+		competencyNote: "সৃজনশীল ও প্রায়োগিক লিখন দক্ষতা"
+	}
+];
+var SA_CLASS_3_5_ENGLISH = [
+	{
+		id: "c35-en-1",
+		title: "1. Reading Comprehension (MCQ / True-False)",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 15,
+		competencyNote: "Seen & Unseen Passage বোধগম্যতা"
+	},
+	{
+		id: "c35-en-2",
+		title: "2. Fill in the Blanks, Matching & Punctuation",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 15,
+		competencyNote: "Vocabulary ও সঠিক বাক্য গঠন"
+	},
+	{
+		id: "c35-en-3",
+		title: "3. Short Answered Questions & WH-Questions",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 20,
+		competencyNote: "পাঠ বিশ্লেষণ ও প্রশ্ন তৈরি"
+	},
+	{
+		id: "c35-en-4",
+		title: "4. Guided Composition / Letter / Form Completion",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 20,
+		competencyNote: "মুক্ত ও নির্দেশিত ইংরেজি রচনা দক্ষতা"
+	}
+];
+var SA_CLASS_3_5_MATH = [
+	{
+		id: "c35-mt-1",
+		title: "১। বহুনির্বাচনি / সঠিক উত্তর যাচাই",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 12,
+		competencyNote: "গাণিতিক ধারণা ও দ্রুত হিসাব"
+	},
+	{
+		id: "c35-mt-2",
+		title: "২। শূন্যস্থান পূরণ ও ছোট গাণিতিক রূপান্তর",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 10,
+		competencyNote: "ভগ্নাংশ, পরিমাপ ও একক রূপান্তর"
+	},
+	{
+		id: "c35-mt-3",
+		title: "৩। সংক্ষিপ্ত উত্তর প্রশ্ন",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 18,
+		competencyNote: "প্রক্রিয়া প্রতীক, গড়, শতকরা ও জ্যামিতি"
+	},
+	{
+		id: "c35-mt-4",
+		title: "৪। যোগ্যতাভিত্তিক কাঠামোবদ্ধ ও জ্যামিতি অঙ্কন",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 30,
+		competencyNote: "বাস্তব সমস্যা সমাধান ও চিত্র অঙ্কন"
+	}
+];
+var SA_CLASS_3_5_GENERAL = [
+	{
+		id: "c35-gn-1",
+		title: "১। সঠিক উত্তর নির্বাচন (বহুনির্বাচনি)",
+		questionType: "সঠিক উত্তর",
+		maxMarks: 15,
+		competencyNote: "তথ্য ও মৌলিক ধারণা যাচাই"
+	},
+	{
+		id: "c35-gn-2",
+		title: "২। শূন্যস্থান পূরণ ও বাম-ডান মিলকরণ",
+		questionType: "শূন্যস্থান পূরণ",
+		maxMarks: 15,
+		competencyNote: "পাঠ্যবিষয়ের সংযোগ ও শব্দ প্রয়োগ"
+	},
+	{
+		id: "c35-gn-3",
+		title: "৩। সংক্ষিপ্ত উত্তর প্রশ্ন",
+		questionType: "সংক্ষিপ্ত প্রশ্ন",
+		maxMarks: 20,
+		competencyNote: "বৈজ্ঞানিক/সামাজিক/নৈতিক ধারণা ব্যাখ্যা"
+	},
+	{
+		id: "c35-gn-4",
+		title: "৪। কাঠামোবদ্ধ ও যোগ্যতাভিত্তিক রচনামূলক প্রশ্ন",
+		questionType: "রচনামূলক প্রশ্ন",
+		maxMarks: 20,
+		competencyNote: "বিশ্লেষণ, প্রয়োগ ও মূল্যবোধভিত্তিক উত্তর"
+	}
+];
+var CLASS_1_2_SUBJECTS = [
+	{
+		id: "bangla",
+		name: "বাংলা",
+		shortName: "বাংলা",
+		legacyAliases: ["আমার বাংলা বই", "বাংলা"],
+		legacyField: "bangla",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 50,
+		saMax: 50,
+		examDuration: "১ ঘণ্টা",
+		caParts: CA_PARTS_50,
+		saParts: SA_CLASS_1_2_BANGLA
+	},
+	{
+		id: "english",
+		name: "ইংরেজি",
+		shortName: "ইংরেজি",
+		legacyAliases: ["English for Today", "ইংরেজি"],
+		legacyField: "english",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 50,
+		saMax: 50,
+		examDuration: "১ ঘণ্টা",
+		caParts: CA_PARTS_50,
+		saParts: SA_CLASS_1_2_ENGLISH
+	},
+	{
+		id: "math",
+		name: "গণিত",
+		shortName: "গণিত",
+		legacyAliases: ["প্রাথমিক গণিত", "গণিত"],
+		legacyField: "math",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 50,
+		saMax: 50,
+		examDuration: "১ ঘণ্টা",
+		caParts: CA_PARTS_50,
+		saParts: SA_CLASS_1_2_MATH
+	},
+	{
+		id: "social_science",
+		name: "সামাজিক বিজ্ঞান ও বিজ্ঞান (সমন্বিত)",
+		shortName: "সা.বি ও বিজ্ঞান",
+		legacyAliases: [
+			"সামাজিক বিজ্ঞান ও বিজ্ঞান (সমন্বিত)",
+			"বিজ্ঞান",
+			"প্রাথমিক বিজ্ঞান"
+		],
+		legacyField: "science",
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "সামষ্টিক নেই (১০০% ধারাবাহিক)",
+		caParts: CA_PARTS_50,
+		saParts: [],
+		note: "শুধুমাত্র শিক্ষক সহায়িকা — ১০০% ধারাবাহিক মূল্যায়ন"
+	},
+	{
+		id: "religion",
+		name: "ধর্মশিক্ষা (ইসলাম, হিন্দু, বৌদ্ধ, খ্রিষ্ট)",
+		shortName: "ধর্মশিক্ষা",
+		legacyAliases: [
+			"ধর্মশিক্ষা",
+			"ধর্ম ও নৈতিক শিক্ষা",
+			"ধর্মশিক্ষা (ইসলাম, হিন্দু, বৌদ্ধ, খ্রিষ্ট)"
+		],
+		legacyField: "religion",
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "সামষ্টিক নেই (১০০% ধারাবাহিক)",
+		caParts: CA_PARTS_50,
+		saParts: [],
+		note: "শুধুমাত্র শিক্ষক সহায়িকা — ১০০% ধারাবাহিক মূল্যায়ন"
+	},
+	{
+		id: "arts",
+		name: "শিল্পকলা (চারু ও কারুকলা, সংগীত, নৃত্য, নাট্যকলা)",
+		shortName: "শিল্পকলা",
+		legacyAliases: ["শিল্পকলা"],
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "সামষ্টিক নেই (১০০% ধারাবাহিক)",
+		caParts: CA_PARTS_SHILPAKALA_50,
+		saParts: [],
+		note: "শুধুমাত্র শিক্ষক সহায়িকা — চারু ও কারুকলা, সংগীত, নৃত্য ও নাট্যকলা সমন্বিত ৫০ নম্বর"
+	},
+	{
+		id: "health",
+		name: "শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা",
+		shortName: "স্বাস্থ্য শিক্ষা",
+		legacyAliases: ["শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা"],
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "সামষ্টিক নেই (১০০% ধারাবাহিক)",
+		caParts: CA_PARTS_50,
+		saParts: [],
+		note: "শুধুমাত্র শিক্ষক সহায়িকা — ১০০% ধারাবাহিক মূল্যায়ন"
+	}
+];
+var CLASS_3_5_SUBJECTS = [
+	{
+		id: "bangla",
+		name: "বাংলা",
+		shortName: "বাংলা",
+		legacyAliases: ["আমার বাংলা বই", "বাংলা"],
+		legacyField: "bangla",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 30,
+		saMax: 70,
+		examDuration: "২ ঘণ্টা ৩০ মিনিট",
+		caParts: CA_PARTS_30,
+		saParts: SA_CLASS_3_5_BANGLA
+	},
+	{
+		id: "english",
+		name: "ইংরেজি",
+		shortName: "ইংরেজি",
+		legacyAliases: ["English for Today", "ইংরেজি"],
+		legacyField: "english",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 30,
+		saMax: 70,
+		examDuration: "২ ঘণ্টা ৩০ মিনিট",
+		caParts: CA_PARTS_30,
+		saParts: SA_CLASS_3_5_ENGLISH
+	},
+	{
+		id: "math",
+		name: "গণিত",
+		shortName: "গণিত",
+		legacyAliases: ["প্রাথমিক গণিত", "গণিত"],
+		legacyField: "math",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 30,
+		saMax: 70,
+		examDuration: "২ ঘণ্টা ৩০ মিনিট",
+		caParts: CA_PARTS_30,
+		saParts: SA_CLASS_3_5_MATH
+	},
+	{
+		id: "bgs",
+		name: "বাংলাদেশ ও বিশ্বপরিচয়",
+		shortName: "বাবিপ্র",
+		legacyAliases: ["বাংলাদেশ ও বিশ্বপরিচয়", "বাবিপা"],
+		legacyField: "bgs",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 30,
+		saMax: 70,
+		examDuration: "২ ঘণ্টা ৩০ মিনিট",
+		caParts: CA_PARTS_30,
+		saParts: SA_CLASS_3_5_GENERAL
+	},
+	{
+		id: "science",
+		name: "বিজ্ঞান",
+		shortName: "বিজ্ঞান",
+		legacyAliases: ["প্রাথমিক বিজ্ঞান", "বিজ্ঞান"],
+		legacyField: "science",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 30,
+		saMax: 70,
+		examDuration: "২ ঘণ্টা ৩০ মিনিট",
+		caParts: CA_PARTS_30,
+		saParts: SA_CLASS_3_5_GENERAL
+	},
+	{
+		id: "religion",
+		name: "ধর্মশিক্ষা (ইসলাম, হিন্দু, বৌদ্ধ, খ্রিষ্ট)",
+		shortName: "ধর্মশিক্ষা",
+		legacyAliases: [
+			"ধর্ম ও নৈতিক শিক্ষা",
+			"ধর্মশিক্ষা",
+			"ধর্মশিক্ষা (ইসলাম, হিন্দু, বৌদ্ধ, খ্রিষ্ট)"
+		],
+		legacyField: "religion",
+		resourceType: "textbook_and_tg",
+		fullMarks: 100,
+		caMax: 30,
+		saMax: 70,
+		examDuration: "২ ঘণ্টা ৩০ মিনিট",
+		caParts: CA_PARTS_30,
+		saParts: SA_CLASS_3_5_GENERAL
+	},
+	{
+		id: "arts",
+		name: "শিল্পকলা",
+		shortName: "শিল্পকলা",
+		legacyAliases: ["শিল্পকলা"],
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "সামষ্টিক নেই (১০০% ধারাবাহিক)",
+		caParts: CA_PARTS_SHILPAKALA_50,
+		saParts: [],
+		note: "শুধুমাত্র শিক্ষক সহায়িকা — চারু ও কারুকলা, সংগীত, নৃত্য ও নাট্যকলা সমন্বিত ৫০ নম্বর"
+	},
+	{
+		id: "health",
+		name: "শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা",
+		shortName: "স্বাস্থ্য শিক্ষা",
+		legacyAliases: ["শারীরিক ও মানসিক স্বাস্থ্য শিক্ষা"],
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "সামষ্টিক নেই (১০০% ধারাবাহিক)",
+		caParts: CA_PARTS_50,
+		saParts: [],
+		note: "শুধুমাত্র শিক্ষক সহায়িকা — ১০০% ধারাবাহিক মূল্যায়ন"
+	}
+];
+var PRE_PRIMARY_SUBJECTS = [
+	{
+		id: "amar_boi",
+		name: "আমার বই",
+		shortName: "আমার বই",
+		legacyAliases: ["আমার বই"],
+		legacyField: "bangla",
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "মৌখিক ও পর্যবেক্ষণভিত্তিক",
+		caParts: CA_PARTS_50,
+		saParts: []
+	},
+	{
+		id: "eso_likhte",
+		name: "এসো লিখতে শিখি (অনুশীলন খাতা)",
+		shortName: "এসো লিখতে শিখি",
+		legacyAliases: ["এসো লিখতে শিখি (অনুশীলন খাতা)"],
+		legacyField: "english",
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "মৌখিক ও প্রাক-লেখন পর্যবেক্ষণ",
+		caParts: CA_PARTS_50,
+		saParts: []
+	},
+	{
+		id: "chora_khela",
+		name: "ছড়া, গল্প ও খেলা নির্দেশিকা",
+		shortName: "ছড়া, গল্প ও খেলা",
+		legacyAliases: ["ছড়া, গল্প ও খেলা নির্দেশিকা"],
+		legacyField: "math",
+		resourceType: "tg_only",
+		fullMarks: 50,
+		caMax: 50,
+		saMax: 0,
+		examDuration: "ছড়া, গল্প ও দলীয় খেলা",
+		caParts: CA_PARTS_50,
+		saParts: []
+	}
+];
+function getEvaluationSchemasForClass(classLevel) {
+	if (classLevel === "প্রাক-প্রাথমিক") return PRE_PRIMARY_SUBJECTS;
+	if (classLevel === "প্রথম শ্রেণি" || classLevel === "দ্বিতীয় শ্রেণি") return CLASS_1_2_SUBJECTS;
+	return CLASS_3_5_SUBJECTS;
+}
+function getClassGrandFullMarks(classLevel) {
+	const list = getEvaluationSchemasForClass(classLevel);
+	return {
+		totalFullMarks: list.reduce((s, item) => s + item.fullMarks, 0),
+		totalCaMax: list.reduce((s, item) => s + item.caMax, 0),
+		totalSaMax: list.reduce((s, item) => s + item.saMax, 0)
+	};
+}
+function buildDetailForSchema2026(schema, targetTotal) {
+	const clampedTotal = Math.max(0, Math.min(schema.fullMarks, Math.round(targetTotal)));
+	const caTarget = schema.saMax === 0 ? Math.min(schema.caMax, clampedTotal) : Math.min(schema.caMax, Math.round(clampedTotal / schema.fullMarks * schema.caMax));
+	const saTarget = schema.saMax === 0 ? 0 : Math.max(0, Math.min(schema.saMax, clampedTotal - caTarget));
+	const caBreakdown = {
+		textbookWork: 0,
+		classActivity: 0,
+		comprehension: 0,
+		classTest: 0
+	};
+	let caAllocated = 0;
+	schema.caParts.forEach((part, idx) => {
+		if (idx === schema.caParts.length - 1) caBreakdown[part.key] = Math.max(0, Math.min(part.max, caTarget - caAllocated));
+		else {
+			const val = Math.min(part.max, Math.round(part.max / schema.caMax * caTarget));
+			caBreakdown[part.key] = val;
+			caAllocated += val;
+		}
+	});
+	const caSum = Object.values(caBreakdown).reduce((a, b) => a + b, 0);
+	if (caSum < caTarget) {
+		let rem = caTarget - caSum;
+		for (const part of schema.caParts) {
+			const room = part.max - caBreakdown[part.key];
+			if (room > 0 && rem > 0) {
+				const add = Math.min(room, rem);
+				caBreakdown[part.key] += add;
+				rem -= add;
+			}
+		}
+	}
+	const saPartScores = {};
+	const saSections = {};
+	if (schema.saMax > 0 && schema.saParts.length > 0) {
+		let saAllocated = 0;
+		schema.saParts.forEach((part, idx) => {
+			const val = idx === schema.saParts.length - 1 ? Math.max(0, Math.min(part.maxMarks, saTarget - saAllocated)) : Math.min(part.maxMarks, Math.round(part.maxMarks / schema.saMax * saTarget));
+			saPartScores[part.id] = val;
+			saSections[part.questionType] = (saSections[part.questionType] || 0) + val;
+			saAllocated += val;
+		});
+	}
+	const pct = schema.fullMarks > 0 ? clampedTotal / schema.fullMarks * 100 : 0;
+	return {
+		continuousMarks: Object.values(caBreakdown).reduce((a, b) => a + b, 0),
+		caBreakdown,
+		summativeMarks: saTarget,
+		saSections,
+		saPartScores,
+		piRemark: pct >= 80 ? "অতি উত্তম পারদর্শিতা" : pct >= 60 ? "উত্তম ও সন্তোষজনক অর্জন" : pct >= 40 ? "সন্তোষজনক (মৌলিক যোগ্যতা অর্জিত)" : "সহায়তা ও নিরাময়মূলক অনুশীলন প্রয়োজন"
+	};
+}
+/**
+* Checks whether the record explicitly stores a mark entry for the given subject.
+*/
+function hasRecordedSubjectDetail(record, schema) {
+	const detailsMap = record.subjectDetails;
+	if (!detailsMap) return false;
+	return [schema.name, ...schema.legacyAliases].some((key) => Boolean(detailsMap[key]));
+}
+/**
+* Returns true if the given subject should be counted in this student's result.
+* When `record.onlyEnteredSubjects` is true (e.g. Excel upload or omitted subjects),
+* missing columns and blank cells are excluded instead of treated as 0.
+*/
+function isSubjectEvaluatedForRecord(record, schema) {
+	if (!record.onlyEnteredSubjects) return true;
+	return hasRecordedSubjectDetail(record, schema);
+}
+/**
+* Resolves a SubjectAssessmentDetail from an EvaluationRecord with full backward compatibility
+* for legacy subject names, legacy 3-part CA breakdown, or flat legacy subject scores.
+*/
+function resolveSubjectDetail2026(record, schema) {
+	const detailsMap = record.subjectDetails || {};
+	const candidateKeys = [schema.name, ...schema.legacyAliases];
+	let existing;
+	for (const key of candidateKeys) if (detailsMap[key]) {
+		existing = detailsMap[key];
+		break;
+	}
+	if (existing) {
+		const bd = existing.caBreakdown || {};
+		if (bd.textbookWork !== void 0 || bd.classActivity !== void 0 || bd.comprehension !== void 0 || bd.classTest !== void 0) {
+			const textbookWork = Math.min(schema.caParts[0].max, Math.max(0, Math.round(bd.textbookWork ?? 0)));
+			const classActivity = Math.min(schema.caParts[1].max, Math.max(0, Math.round(bd.classActivity ?? 0)));
+			const comprehension = Math.min(schema.caParts[2].max, Math.max(0, Math.round(bd.comprehension ?? 0)));
+			const classTest = Math.min(schema.caParts[3].max, Math.max(0, Math.round(bd.classTest ?? 0)));
+			const continuousMarks = textbookWork + classActivity + comprehension + classTest;
+			const summativeMarks = schema.saMax === 0 ? 0 : Math.min(schema.saMax, Math.max(0, Math.round(existing.summativeMarks ?? 0)));
+			let saPartScores = existing.saPartScores;
+			if (schema.saMax > 0 && (!saPartScores || Object.keys(saPartScores).length === 0)) {
+				saPartScores = {};
+				let allocated = 0;
+				schema.saParts.forEach((p, idx) => {
+					const val = idx === schema.saParts.length - 1 ? Math.max(0, Math.min(p.maxMarks, summativeMarks - allocated)) : Math.min(p.maxMarks, Math.round(p.maxMarks / schema.saMax * summativeMarks));
+					saPartScores[p.id] = val;
+					allocated += val;
+				});
+			}
+			return {
+				...existing,
+				continuousMarks,
+				caBreakdown: {
+					textbookWork,
+					classActivity,
+					comprehension,
+					classTest
+				},
+				summativeMarks,
+				saPartScores: schema.saMax === 0 ? {} : saPartScores
+			};
+		}
+		const converted = buildDetailForSchema2026(schema, Math.min(schema.fullMarks, Math.max(0, Math.round((existing.continuousMarks || 0) + (existing.summativeMarks || 0)))));
+		return {
+			...converted,
+			piRemark: existing.piRemark || converted.piRemark
+		};
+	}
+	if (record.onlyEnteredSubjects) return buildDetailForSchema2026(schema, 0);
+	let rawScore = schema.legacyField ? Number(record[schema.legacyField] ?? 0) : 0;
+	if (!schema.legacyField) {
+		const coreScores = [
+			record.bangla,
+			record.english,
+			record.math,
+			record.science,
+			record.bgs,
+			record.religion
+		].filter((n) => typeof n === "number" && n > 0);
+		const avgPct = coreScores.length > 0 ? coreScores.reduce((a, b) => a + b, 0) / coreScores.length : 75;
+		rawScore = Math.round(avgPct / 100 * schema.fullMarks);
+	} else if (schema.fullMarks === 50 && rawScore > 50) rawScore = Math.round(rawScore / 2);
+	return buildDetailForSchema2026(schema, rawScore);
+}
+function normalizeTermName(term) {
+	if (term === "বার্ষিক মূল্যায়ন") return "৩য় প্রান্তিক";
+	return term;
+}
+// src/utils/evaluationExcel.ts
 var BN_DIGIT_MAP = {
 	"০": "0",
 	"১": "1",
@@ -2136,6 +2853,501 @@ var EvaluationPromotionModal = ({ isOpen, onClose, selectedClass, candidates, mo
 		})
 	});
 };
+// src/components/ContinuousAssessmentPanel.tsx
+function parseLocalizedNumber(raw) {
+	const cleaned = raw.trim().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[^\d.]/g, "");
+	if (!cleaned) return null;
+	const num = Number(cleaned);
+	return Number.isFinite(num) ? Math.round(num) : null;
+}
+var MarkInput = ({ value, max, isFailing, ariaLabel, rowIndex, colIndex, onCommit }) => {
+	const [text, setText] = (0, import_react.useState)(String(value));
+	const [focused, setFocused] = (0, import_react.useState)(false);
+	(0, import_react.useEffect)(() => {
+		if (!focused) setText(String(value));
+	}, [value, focused]);
+	const handleChange = (e) => {
+		const raw = e.target.value;
+		setText(raw);
+		const parsed = parseLocalizedNumber(raw);
+		if (parsed === null) return;
+		onCommit(Math.max(0, Math.min(max, parsed)));
+	};
+	const handleBlur = () => {
+		setFocused(false);
+		const parsed = parseLocalizedNumber(text);
+		const next = parsed === null ? 0 : Math.max(0, Math.min(max, parsed));
+		setText(String(next));
+		if (next !== value) onCommit(next);
+	};
+	const handleKeyDown = (e) => {
+		if (e.key === "Enter" || e.key === "ArrowDown") {
+			e.preventDefault();
+			const target = document.querySelector(`input[data-mark-row="${rowIndex + 1}"][data-mark-col="${colIndex}"]`);
+			if (target) {
+				target.focus();
+				target.select();
+			}
+		} else if (e.key === "ArrowUp") {
+			e.preventDefault();
+			const target = document.querySelector(`input[data-mark-row="${rowIndex - 1}"][data-mark-col="${colIndex}"]`);
+			if (target) {
+				target.focus();
+				target.select();
+			}
+		}
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+		type: "text",
+		inputMode: "numeric",
+		value: text,
+		"data-mark-row": rowIndex,
+		"data-mark-col": colIndex,
+		onFocus: (e) => {
+			setFocused(true);
+			e.target.select();
+		},
+		onChange: handleChange,
+		onBlur: handleBlur,
+		onKeyDown: handleKeyDown,
+		"aria-label": ariaLabel,
+		className: `no-print w-14 h-9 rounded-lg border bg-white px-1.5 text-center text-sm font-semibold tabular-nums transition-colors focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 focus:outline-none ${isFailing ? "border-rose-300 text-rose-700 bg-rose-50/40" : "border-slate-200 text-slate-900 hover:border-slate-300"}`
+	});
+};
+var ContinuousAssessmentPanel = ({ classLevel, term, isConsolidatedMode, schemas, rows, selectedSubjectName, onSelectSubjectName, profile, onSelectTerm, onUpdateTotalMark, onUpdateCaTotal, onUpdateSaTotal, onDeleteRow, onOpenDetailedModal, sheetRef }) => {
+	const [entryMode, setEntryMode] = (0, import_react.useState)("all_subjects");
+	const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
+	const activeSchema = (0, import_react.useMemo)(() => schemas.find((s) => s.name === selectedSubjectName) || schemas[0], [schemas, selectedSubjectName]);
+	const grandMax = (0, import_react.useMemo)(() => schemas.reduce((sum, s) => sum + s.fullMarks, 0), [schemas]);
+	const filteredRows = (0, import_react.useMemo)(() => {
+		const q = searchQuery.trim().toLowerCase();
+		if (!q) return rows;
+		return rows.filter((item) => item.record.studentName.toLowerCase().includes(q) || item.record.roll.toLowerCase().includes(q));
+	}, [rows, searchQuery]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "rounded-xl border border-slate-200 bg-white overflow-hidden",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "no-print border-b border-slate-200 px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					role: "tablist",
+					"aria-label": "মার্ক এন্ট্রির ধরন",
+					className: "inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						role: "tab",
+						"aria-selected": entryMode === "all_subjects",
+						onClick: () => setEntryMode("all_subjects"),
+						className: `rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${entryMode === "all_subjects" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"}`,
+						children: "সব বিষয় একসাথে"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						role: "tab",
+						"aria-selected": entryMode === "by_subject",
+						onClick: () => setEntryMode("by_subject"),
+						className: `rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${entryMode === "by_subject" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"}`,
+						children: "ধারাবাহিক ও সামষ্টিক আলাদা"
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-3 w-full sm:w-auto",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "relative flex-1 sm:w-56",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
+							className: "h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							type: "text",
+							value: searchQuery,
+							onChange: (e) => setSearchQuery(e.target.value),
+							placeholder: "নাম বা রোল খুঁজুন...",
+							className: "w-full h-9 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs sm:text-sm text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-xs text-slate-500 tabular-nums whitespace-nowrap shrink-0",
+						children: [
+							toBanglaDigit(rows.length),
+							" জন শিক্ষার্থী · পূর্ণমান ",
+							toBanglaDigit(grandMax)
+						]
+					})]
+				})]
+			}),
+			entryMode === "by_subject" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "no-print border-b border-slate-200 bg-slate-50/70 px-4 py-2 sm:px-5 overflow-x-auto",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex items-center gap-1 min-w-max",
+					children: schemas.map((schema) => {
+						const active = schema.name === activeSchema.name;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => onSelectSubjectName(schema.name),
+							className: `relative px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${active ? "bg-emerald-900 text-white font-semibold" : "text-slate-600 hover:bg-white hover:text-slate-900"}`,
+							children: [
+								schema.shortName,
+								" ",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: `text-[11px] tabular-nums ${active ? "text-emerald-200" : "text-slate-400"}`,
+									children: [
+										"(",
+										toBanglaDigit(schema.fullMarks),
+										")"
+									]
+								})
+							]
+						}, schema.id);
+					})
+				})
+			}),
+			isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "no-print border-b border-amber-200 bg-amber-50 px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, {
+						className: "h-4 w-4 text-amber-700 shrink-0",
+						"aria-hidden": "true"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "নম্বর পরিবর্তন করতে নির্দিষ্ট প্রান্তিক বেছে নিন:" })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex flex-wrap items-center gap-1.5",
+					children: EVALUATION_TERMS.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: () => onSelectTerm(t),
+						className: "rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 whitespace-nowrap",
+						children: t
+					}, t))
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				ref: sheetRef,
+				className: "print-only-sheet bg-white px-4 py-4 sm:px-6 sm:py-5 text-slate-900",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "hidden print:block",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfficialA4Letterhead, {
+							schoolName: profile.school,
+							addressLine: `${profile.villagePost ? profile.villagePost + ", " : ""}${profile.upazila}, ${profile.district}`,
+							documentTitle: entryMode === "all_subjects" ? `মার্ক এন্ট্রি শিট — ${term}` : `মার্ক এন্ট্রি শিট (${activeSchema.name}) — ${term}`,
+							subtitle: `শ্রেণি: ${classLevel} · শিক্ষার্থী: ${toBanglaDigit(rows.length)} জন`,
+							compact: true
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "print:hidden flex flex-wrap items-baseline justify-between gap-2 mb-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-baseline gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								className: "text-base font-bold text-slate-900",
+								children: entryMode === "all_subjects" ? "মার্ক এন্ট্রি তালিকা" : `${activeSchema.name} — নম্বর এন্ট্রি`
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "text-xs text-slate-500",
+								children: [
+									classLevel,
+									" · ",
+									term,
+									entryMode === "by_subject" && (activeSchema.saMax === 0 ? ` · ১০০% ধারাবাহিক (${toBanglaDigit(activeSchema.caMax)})` : ` · ধারাবাহিক ${toBanglaDigit(activeSchema.caMax)} + সামষ্টিক ${toBanglaDigit(activeSchema.saMax)}`)
+								]
+							})]
+						}), !isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-xs text-slate-500",
+							children: "নম্বর লিখলেই স্বয়ংক্রিয় সেভ হবে · নিচের ঘরে যেতে Enter চাপুন"
+						})]
+					}),
+					filteredRows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "py-12 text-center",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-sm text-slate-500",
+							children: rows.length === 0 ? "এই শ্রেণিতে এখনো কোনো শিক্ষার্থী নেই। উপরে নাম ও রোল লিখে শিক্ষার্থী যোগ করুন অথবা তালিকা থেকে আনুন।" : "অনুসন্ধানে কোনো শিক্ষার্থী পাওয়া যায়নি।"
+						})
+					}) : entryMode === "all_subjects" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+							className: "w-full border-collapse text-sm tabular-nums min-w-[760px]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+								className: "border-y border-slate-200 bg-slate-50 text-slate-700",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "sticky left-0 z-10 bg-slate-50 border-b border-slate-200 py-2.5 px-2 text-center font-semibold w-14",
+										children: "রোল"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "sticky left-14 z-10 bg-slate-50 border-b border-r border-slate-200 py-2.5 px-3 text-left font-semibold min-w-[160px]",
+										children: "শিক্ষার্থীর নাম"
+									}),
+									schemas.map((schema) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
+										className: "border-b border-slate-200 py-2 px-1.5 text-center font-semibold whitespace-nowrap",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "block text-xs text-slate-800",
+											children: schema.shortName
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "block text-[11px] font-normal text-slate-500",
+											children: [
+												"(",
+												toBanglaDigit(schema.fullMarks),
+												")"
+											]
+										})]
+									}, schema.id)),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "border-b border-l border-slate-200 py-2.5 px-2.5 text-center font-semibold w-20 whitespace-nowrap",
+										children: "মোট"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "border-b border-slate-200 py-2.5 px-2 text-center font-semibold w-16 whitespace-nowrap",
+										children: "গ্রেড"
+									}),
+									!isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "no-print border-b border-slate-200 py-2.5 px-2 text-center font-semibold w-12",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "sr-only",
+											children: "মুছুন"
+										})
+									})
+								]
+							}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
+								className: "divide-y divide-slate-100",
+								children: filteredRows.map(({ record }, rowIdx) => {
+									let studentTotal = 0;
+									let hasFail = false;
+									const subjectValues = schemas.map((schema) => {
+										const d = resolveSubjectDetail2026(record, schema);
+										const total = d.continuousMarks + d.summativeMarks;
+										const passMark = getSubjectPassMarks(schema.fullMarks, record.isSpecialNeeds);
+										studentTotal += total;
+										if (total < passMark) hasFail = true;
+										return {
+											schema,
+											total,
+											isFail: total < passMark
+										};
+									});
+									const pct = grandMax > 0 ? studentTotal / grandMax * 100 : 0;
+									const nctb = calculateNctbPrimaryGrade(pct, Boolean(record.isSpecialNeeds));
+									const gpa = calculateGpaGrade(pct, Boolean(record.isSpecialNeeds));
+									const displayGrade = hasFail ? "F" : nctb.grade;
+									const displayTitle = hasFail ? "এক বা একাধিক বিষয়ে অকৃতকার্য" : gpa.grade;
+									return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+										className: "group hover:bg-emerald-50/35 transition-colors",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "sticky left-0 z-10 bg-white group-hover:bg-emerald-50/35 py-2 px-2 text-center font-semibold text-slate-700",
+												children: toBanglaDigit(record.roll)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+												className: "sticky left-14 z-10 bg-white group-hover:bg-emerald-50/35 border-r border-slate-100 py-2 px-3 text-left",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "font-semibold text-slate-900 block truncate max-w-[190px]",
+													children: record.studentName
+												}), record.isSpecialNeeds && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[11px] text-slate-500",
+													children: "বিশেষ চাহিদাসম্পন্ন"
+												})]
+											}),
+											subjectValues.map(({ schema, total, isFail }, colIdx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "py-1.5 px-1 text-center",
+												children: isConsolidatedMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: `font-semibold ${isFail ? "text-rose-700" : "text-slate-800"}`,
+													children: toBanglaDigit(total)
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MarkInput, {
+													value: total,
+													max: schema.fullMarks,
+													isFailing: isFail,
+													ariaLabel: `${record.studentName} ${schema.name}`,
+													rowIndex: rowIdx,
+													colIndex: colIdx,
+													onCommit: (next) => onUpdateTotalMark(record.id, schema, next)
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "hidden print:inline font-semibold",
+													children: toBanglaDigit(total)
+												})] })
+											}, schema.id)),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "border-l border-slate-100 py-2 px-2.5 text-center font-bold text-slate-900",
+												children: toBanglaDigit(studentTotal)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: `py-2 px-2 text-center font-bold ${hasFail ? "text-rose-700" : "text-emerald-800"}`,
+												title: displayTitle,
+												children: displayGrade
+											}),
+											!isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "no-print py-2 px-1.5 text-center",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: () => onDeleteRow(record.id),
+													title: `${record.studentName} তালিকা থেকে মুছুন`,
+													"aria-label": `${record.studentName} মুছুন`,
+													className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, {
+														className: "h-3.5 w-3.5",
+														"aria-hidden": "true"
+													})
+												})
+											})
+										]
+									}, record.id);
+								})
+							})]
+						})
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+							className: "w-full border-collapse text-sm tabular-nums min-w-[540px]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+								className: "border-y border-slate-200 bg-slate-50 text-slate-700",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "border-b border-slate-200 py-2.5 px-3 text-center font-semibold w-16",
+										children: "রোল"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "border-b border-slate-200 py-2.5 px-3 text-left font-semibold",
+										children: "শিক্ষার্থীর নাম"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
+										className: "border-b border-slate-200 py-2.5 px-3 text-center font-semibold w-32 whitespace-nowrap",
+										children: [
+											"ধারাবাহিক (",
+											toBanglaDigit(activeSchema.caMax),
+											")"
+										]
+									}),
+									activeSchema.saMax > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
+										className: "border-b border-slate-200 py-2.5 px-3 text-center font-semibold w-32 whitespace-nowrap",
+										children: [
+											"সামষ্টিক (",
+											toBanglaDigit(activeSchema.saMax),
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
+										className: "border-b border-slate-200 py-2.5 px-3 text-center font-semibold w-28 whitespace-nowrap",
+										children: [
+											"মোট (",
+											toBanglaDigit(activeSchema.fullMarks),
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "border-b border-slate-200 py-2.5 px-3 text-center font-semibold w-20",
+										children: "গ্রেড"
+									}),
+									!isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										className: "no-print border-b border-slate-200 py-2.5 px-3 text-right font-semibold w-24",
+										children: "অপশন"
+									})
+								]
+							}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
+								className: "divide-y divide-slate-100",
+								children: filteredRows.map(({ record, detail }, rowIdx) => {
+									const ca = detail.continuousMarks;
+									const sa = detail.summativeMarks;
+									const total = ca + sa;
+									const isFail = total < getSubjectPassMarks(activeSchema.fullMarks, record.isSpecialNeeds);
+									const pct = activeSchema.fullMarks > 0 ? total / activeSchema.fullMarks * 100 : 0;
+									const grade = calculateNctbPrimaryGrade(pct, Boolean(record.isSpecialNeeds));
+									const displayGrade = isFail ? "F" : grade.grade;
+									return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+										className: "hover:bg-emerald-50/35 transition-colors",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "py-2 px-3 text-center font-semibold text-slate-700",
+												children: toBanglaDigit(record.roll)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+												className: "py-2 px-3 text-left",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "font-semibold text-slate-900",
+													children: record.studentName
+												}), record.isSpecialNeeds && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "ml-2 text-[11px] text-slate-500",
+													children: "(বিশেষ চাহিদা)"
+												})]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "py-1.5 px-3 text-center",
+												children: isConsolidatedMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "font-semibold",
+													children: toBanglaDigit(ca)
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MarkInput, {
+													value: ca,
+													max: activeSchema.caMax,
+													isFailing: false,
+													ariaLabel: `${record.studentName} ${activeSchema.name} ধারাবাহিক`,
+													rowIndex: rowIdx,
+													colIndex: 0,
+													onCommit: (next) => onUpdateCaTotal(record.id, activeSchema, next)
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "hidden print:inline font-semibold",
+													children: toBanglaDigit(ca)
+												})] })
+											}),
+											activeSchema.saMax > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "py-1.5 px-3 text-center",
+												children: isConsolidatedMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "font-semibold",
+													children: toBanglaDigit(sa)
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MarkInput, {
+													value: sa,
+													max: activeSchema.saMax,
+													isFailing: false,
+													ariaLabel: `${record.studentName} ${activeSchema.name} সামষ্টিক`,
+													rowIndex: rowIdx,
+													colIndex: 1,
+													onCommit: (next) => onUpdateSaTotal(record.id, activeSchema, next)
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "hidden print:inline font-semibold",
+													children: toBanglaDigit(sa)
+												})] })
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: `py-2 px-3 text-center font-bold ${isFail ? "text-rose-700" : "text-slate-900"}`,
+												children: toBanglaDigit(total)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: `py-2 px-3 text-center font-bold ${isFail ? "text-rose-700" : "text-emerald-800"}`,
+												children: displayGrade
+											}),
+											!isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "no-print py-2 px-3 text-right",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => onOpenDetailedModal(record, activeSchema.name),
+													className: "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50 whitespace-nowrap",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, {
+														className: "h-3.5 w-3.5",
+														"aria-hidden": "true"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "বিস্তারিত" })]
+												})
+											})
+										]
+									}, record.id);
+								})
+							})]
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "hidden print:flex mt-10 pt-4 items-end justify-between text-xs text-slate-700",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "text-center",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "text-slate-500 mb-6",
+								children: ["তারিখ: ", getFormattedBanglaDate()]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "border-t border-slate-600 pt-1 px-4",
+								children: "শ্রেণি শিক্ষকের স্বাক্ষর"
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "text-center",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "border-t border-slate-600 pt-1 px-5 font-semibold",
+								children: "প্রধান শিক্ষকের স্বাক্ষর ও সিল"
+							})
+						})]
+					})
+				]
+			})
+		]
+	});
+};
 // src/pages/EvaluationPage.tsx
 var INITIAL_RECORDS = [
 	{
@@ -2224,16 +3436,17 @@ function formatRollNumber(roll) {
 	const parsed = Number.parseInt(englishDigits, 10);
 	return Number.isNaN(parsed) ? 9999 : parsed;
 }
-function EvaluationPage({ profile, onNavigate }) {
+function EvaluationPage({ profile, onNavigate, initialWorkspace = "continuous" }) {
 	const [records, setRecords] = useLocalStorage("evaluation_records_v1", INITIAL_RECORDS);
 	const [students, setStudents] = useLocalStorage("students_list_v1", []);
+	const [activeWorkspace, setActiveWorkspace] = (0, import_react.useState)(initialWorkspace);
 	const [selectedClass, setSelectedClass] = (0, import_react.useState)("পঞ্চম শ্রেণি");
 	const [selectedTerm, setSelectedTerm] = (0, import_react.useState)("৩য় প্রান্তিক");
 	const [gradingMode, setGradingMode] = (0, import_react.useState)("both");
+	const [caSelectedSubject, setCaSelectedSubject] = (0, import_react.useState)("");
 	const [editingStudentId, setEditingStudentId] = (0, import_react.useState)(null);
 	const [editingSubject, setEditingSubject] = (0, import_react.useState)("");
 	const [draftDetail, setDraftDetail] = (0, import_react.useState)(null);
-	const [draftIsIncluded, setDraftIsIncluded] = (0, import_react.useState)(true);
 	const [draftMeta, setDraftMeta] = (0, import_react.useState)(null);
 	const [marksheetStudentKey, setMarksheetStudentKey] = (0, import_react.useState)(null);
 	const [showGuidelineModal, setShowGuidelineModal] = (0, import_react.useState)(false);
@@ -2247,11 +3460,13 @@ function EvaluationPage({ profile, onNavigate }) {
 	const [statusMessage, setStatusMessage] = (0, import_react.useState)(null);
 	const [exportingPdf, setExportingPdf] = (0, import_react.useState)(false);
 	const [exportingWord, setExportingWord] = (0, import_react.useState)(false);
+	const continuousSheetRef = (0, import_react.useRef)(null);
 	const resultSheetRef = (0, import_react.useRef)(null);
 	const marksheetRef = (0, import_react.useRef)(null);
 	const [newStudentName, setNewStudentName] = (0, import_react.useState)("");
 	const [newRoll, setNewRoll] = (0, import_react.useState)("");
 	const activeSchemas = (0, import_react.useMemo)(() => getEvaluationSchemasForClass(selectedClass), [selectedClass]);
+	const grandFullTotals = (0, import_react.useMemo)(() => getClassGrandFullMarks(selectedClass), [selectedClass]);
 	const isPrePrimary = selectedClass === "প্রাক-প্রাথমিক";
 	const isConsolidatedMode = selectedTerm === CONSOLIDATED_ANNUAL_TERM;
 	const evaluatedRows = (0, import_react.useMemo)(() => {
@@ -2260,69 +3475,30 @@ function EvaluationPage({ profile, onNavigate }) {
 			const isSpecialNeeds = Boolean(record.isSpecialNeeds);
 			let caTotal = 0;
 			let saTotal = 0;
-			let saMaxTotal = 0;
-			let maxTotal = 0;
-			let evaluatedSubjectCount = 0;
-			const emptyGrade = {
-				grade: "—",
-				gpa: "—",
-				remark: "অমূল্যায়িত",
-				passed: true
-			};
 			const bySubject = activeSchemas.map((schema) => {
 				let detail;
-				let isIncluded = true;
 				let termMarks;
 				if (isConsolidated && perTermDetails) {
-					const d1 = perTermDetails.t1 && isSubjectEvaluatedForRecord(perTermDetails.t1, schema) ? resolveSubjectDetail2026(perTermDetails.t1, schema) : null;
-					const d2 = perTermDetails.t2 && isSubjectEvaluatedForRecord(perTermDetails.t2, schema) ? resolveSubjectDetail2026(perTermDetails.t2, schema) : null;
-					const d3 = perTermDetails.t3 && isSubjectEvaluatedForRecord(perTermDetails.t3, schema) ? resolveSubjectDetail2026(perTermDetails.t3, schema) : null;
+					const termRecords = [
+						perTermDetails.t1,
+						perTermDetails.t2,
+						perTermDetails.t3
+					].filter((item) => Boolean(item));
+					const d1 = perTermDetails.t1 ? resolveSubjectDetail2026(perTermDetails.t1, schema) : null;
+					const d2 = perTermDetails.t2 ? resolveSubjectDetail2026(perTermDetails.t2, schema) : null;
+					const d3 = perTermDetails.t3 ? resolveSubjectDetail2026(perTermDetails.t3, schema) : null;
 					termMarks = {
 						t1: d1 ? d1.continuousMarks + d1.summativeMarks : void 0,
 						t2: d2 ? d2.continuousMarks + d2.summativeMarks : void 0,
 						t3: d3 ? d3.continuousMarks + d3.summativeMarks : void 0
 					};
-					const resolvedList = [
-						d1,
-						d2,
-						d3
-					].filter((item) => Boolean(item));
-					isIncluded = resolvedList.length > 0;
-					if (isIncluded) {
-						const avgCa = Math.round(resolvedList.reduce((s, item) => s + item.continuousMarks, 0) / resolvedList.length);
-						const avgSa = schema.saMax > 0 ? Math.round(resolvedList.reduce((s, item) => s + item.summativeMarks, 0) / resolvedList.length) : 0;
-						const baseDetail = buildDetailForSchema2026(schema, avgCa + avgSa);
-						const builtCa = buildCaBreakdownForMarks(schema, avgCa);
-						detail = {
-							...baseDetail,
-							continuousMarks: builtCa.continuousMarks,
-							caBreakdown: builtCa.caBreakdown,
-							summativeMarks: Math.max(0, Math.min(schema.saMax, avgSa))
-						};
-					} else detail = buildDetailForSchema2026(schema, 0);
-				} else {
-					isIncluded = isSubjectEvaluatedForRecord(record, schema);
-					detail = isIncluded ? resolveSubjectDetail2026(record, schema) : buildDetailForSchema2026(schema, 0);
-				}
-				const passMarks = getSubjectPassMarks(schema.fullMarks, isSpecialNeeds);
-				if (!isIncluded) return {
-					schema,
-					detail,
-					isIncluded: false,
-					total: 0,
-					passMarks,
-					passed: true,
-					pct: 0,
-					nctbGrade: emptyGrade,
-					gpaGrade: emptyGrade,
-					termMarks
-				};
+					const resolvedList = termRecords.map((tr) => resolveSubjectDetail2026(tr, schema));
+					detail = buildDetailForSchema2026(schema, resolvedList.length > 0 ? Math.round(resolvedList.reduce((s, item) => s + item.continuousMarks + item.summativeMarks, 0) / resolvedList.length) : 0);
+				} else detail = resolveSubjectDetail2026(record, schema);
 				const total = detail.continuousMarks + detail.summativeMarks;
 				caTotal += detail.continuousMarks;
 				saTotal += detail.summativeMarks;
-				saMaxTotal += schema.saMax;
-				maxTotal += schema.fullMarks;
-				evaluatedSubjectCount += 1;
+				const passMarks = getSubjectPassMarks(schema.fullMarks, isSpecialNeeds);
 				const passed = total >= passMarks;
 				const pct = schema.fullMarks > 0 ? total / schema.fullMarks * 100 : 0;
 				const nctbGrade = calculateNctbPrimaryGrade(pct, isSpecialNeeds);
@@ -2330,7 +3506,6 @@ function EvaluationPage({ profile, onNavigate }) {
 				return {
 					schema,
 					detail,
-					isIncluded: true,
 					total,
 					passMarks,
 					passed,
@@ -2341,45 +3516,28 @@ function EvaluationPage({ profile, onNavigate }) {
 				};
 			});
 			const grandTotal = caTotal + saTotal;
+			const maxTotal = grandFullTotals.totalFullMarks;
 			const percentage = maxTotal > 0 ? grandTotal / maxTotal * 100 : 0;
-			const failedSubjects = bySubject.filter((s) => s.isIncluded && !s.passed).map((s) => ({
+			const failedSubjects = bySubject.filter((s) => !s.passed).map((s) => ({
 				name: s.schema.shortName,
 				obtained: s.total,
 				fullMarks: s.schema.fullMarks,
 				passMarks: s.passMarks
 			}));
-			const hasEvaluatedSubjects = evaluatedSubjectCount > 0;
-			const passedAllSubjects = hasEvaluatedSubjects && failedSubjects.length === 0;
-			let nctbOverall;
-			let gpaOverall;
-			if (!hasEvaluatedSubjects) {
-				nctbOverall = {
-					grade: "—",
-					gpa: "—",
-					remark: "নম্বর এন্ট্রি হয়নি",
-					passed: false
-				};
-				gpaOverall = {
-					grade: "—",
-					gpa: "—",
-					remark: "নম্বর এন্ট্রি হয়নি",
-					passed: false
-				};
-			} else {
-				const nctbBase = calculateNctbPrimaryGrade(percentage, isSpecialNeeds);
-				nctbOverall = passedAllSubjects ? nctbBase : {
-					...nctbBase,
-					passed: false,
-					remark: `${toBanglaDigit(failedSubjects.length)} বিষয়ে সহায়তা প্রয়োজন`
-				};
-				const gpaBase = calculateGpaGrade(percentage, isSpecialNeeds);
-				gpaOverall = passedAllSubjects ? gpaBase : {
-					grade: "F",
-					gpa: "0.00",
-					remark: `${toBanglaDigit(failedSubjects.length)} বিষয়ে অকৃতকার্য`,
-					passed: false
-				};
-			}
+			const passedAllSubjects = failedSubjects.length === 0;
+			const nctbBase = calculateNctbPrimaryGrade(percentage, isSpecialNeeds);
+			const nctbOverall = passedAllSubjects ? nctbBase : {
+				...nctbBase,
+				passed: false,
+				remark: `${toBanglaDigit(failedSubjects.length)} বিষয়ে সহায়তা প্রয়োজন`
+			};
+			const gpaBase = calculateGpaGrade(percentage, isSpecialNeeds);
+			const gpaOverall = passedAllSubjects ? gpaBase : {
+				grade: "F",
+				gpa: "0.00",
+				remark: `${toBanglaDigit(failedSubjects.length)} বিষয়ে অকৃতকার্য`,
+				passed: false
+			};
 			const workingDays = Number(record.totalWorkingDays ?? 0);
 			const attDays = Number(record.attendanceDays ?? 0);
 			const attendancePct = workingDays > 0 ? Math.round(attDays / workingDays * 100) : null;
@@ -2389,10 +3547,8 @@ function EvaluationPage({ profile, onNavigate }) {
 				isConsolidated,
 				averagedTermCount,
 				bySubject,
-				evaluatedSubjectCount,
 				caTotal,
 				saTotal,
-				saMaxTotal,
 				grandTotal,
 				maxTotal,
 				percentage,
@@ -2430,23 +3586,14 @@ function EvaluationPage({ profile, onNavigate }) {
 			});
 		} else rawRows = classRecords.filter((r) => normalizeTermName(r.term) === selectedTerm).map((r) => buildRowFromSingle(r, [r.id], false, 1));
 		const sorted = [...rawRows].sort((a, b) => {
-			const aHas = a.evaluatedSubjectCount > 0 ? 1 : 0;
-			const bHas = b.evaluatedSubjectCount > 0 ? 1 : 0;
-			if (bHas !== aHas) return bHas - aHas;
 			if (b.grandTotal !== a.grandTotal) return b.grandTotal - a.grandTotal;
 			return formatRollNumber(a.record.roll) - formatRollNumber(b.record.roll);
 		});
 		let currentRank = 0;
-		let rankedPosition = 0;
 		let prevScore = -1;
-		return sorted.map((row) => {
-			if (row.evaluatedSubjectCount === 0) return {
-				...row,
-				meritRank: 0
-			};
-			rankedPosition += 1;
+		return sorted.map((row, idx) => {
 			if (row.grandTotal !== prevScore) {
-				currentRank = rankedPosition;
+				currentRank = idx + 1;
 				prevScore = row.grandTotal;
 			}
 			return {
@@ -2459,30 +3606,16 @@ function EvaluationPage({ profile, onNavigate }) {
 		selectedClass,
 		selectedTerm,
 		isConsolidatedMode,
-		activeSchemas
-	]);
-	const sheetSchemas = (0, import_react.useMemo)(() => {
-		if (evaluatedRows.length === 0) return activeSchemas;
-		return activeSchemas.filter((schema) => evaluatedRows.some((row) => row.bySubject.some((sub) => sub.schema.id === schema.id && sub.isIncluded)));
-	}, [activeSchemas, evaluatedRows]);
-	const isSubsetOfSubjects = evaluatedRows.length > 0 && sheetSchemas.length < activeSchemas.length;
-	const sheetFullTotals = (0, import_react.useMemo)(() => {
-		const source = evaluatedRows.length === 0 ? activeSchemas : sheetSchemas;
-		return {
-			totalFullMarks: source.reduce((s, item) => s + item.fullMarks, 0),
-			totalCaMax: source.reduce((s, item) => s + item.caMax, 0),
-			totalSaMax: source.reduce((s, item) => s + item.saMax, 0)
-		};
-	}, [
 		activeSchemas,
-		sheetSchemas,
-		evaluatedRows.length
+		grandFullTotals.totalFullMarks
 	]);
 	const classStats = (0, import_react.useMemo)(() => {
+		const total = evaluatedRows.length;
+		const passedCount = evaluatedRows.filter((r) => r.passedAllSubjects).length;
 		return {
-			total: evaluatedRows.length,
-			passedCount: evaluatedRows.filter((r) => r.passedAllSubjects).length,
-			failedCount: evaluatedRows.filter((r) => r.evaluatedSubjectCount > 0 && !r.passedAllSubjects).length,
+			total,
+			passedCount,
+			failedCount: total - passedCount,
 			promotedCount: evaluatedRows.filter((r) => r.record.promotionStatus === "promoted" || r.record.promotionStatus === "conditional_promoted").length
 		};
 	}, [evaluatedRows]);
@@ -2494,20 +3627,10 @@ function EvaluationPage({ profile, onNavigate }) {
 		if (!newStudentName.trim()) return;
 		const targetTerm = isConsolidatedMode ? "৩য় প্রান্তিক" : selectedTerm;
 		const defaultPct = 72;
-		const targetSchemas = isSubsetOfSubjects ? sheetSchemas : activeSchemas;
 		const details = {};
-		const legacy = {
-			bangla: 0,
-			english: 0,
-			math: 0,
-			science: 0,
-			bgs: 0,
-			religion: 0
-		};
-		targetSchemas.forEach((schema) => {
+		activeSchemas.forEach((schema) => {
 			const targetScore = Math.round(defaultPct / 100 * schema.fullMarks);
 			details[schema.name] = buildDetailForSchema2026(schema, targetScore);
-			if (schema.legacyField) legacy[schema.legacyField] = targetScore;
 		});
 		const item = {
 			id: `ev-${Date.now()}`,
@@ -2515,7 +3638,12 @@ function EvaluationPage({ profile, onNavigate }) {
 			term: targetTerm,
 			roll: newRoll.trim() || String(evaluatedRows.length + 1).padStart(2, "0"),
 			studentName: newStudentName.trim(),
-			...legacy,
+			bangla: 72,
+			english: 72,
+			math: 72,
+			science: 72,
+			bgs: 72,
+			religion: 72,
 			attendanceDays: 175,
 			totalWorkingDays: 200,
 			personalQualities: {
@@ -2523,8 +3651,7 @@ function EvaluationPage({ profile, onNavigate }) {
 				discipline: "ক",
 				behavior: "ক"
 			},
-			subjectDetails: details,
-			onlyEnteredSubjects: isSubsetOfSubjects ? true : void 0
+			subjectDetails: details
 		};
 		setRecords((prev) => [...prev, item]);
 		setNewStudentName("");
@@ -2538,23 +3665,13 @@ function EvaluationPage({ profile, onNavigate }) {
 		const existingKeys = new Set(records.filter((r) => r.classLevel === selectedClass && normalizeTermName(r.term) === targetTerm).map((r) => `${r.roll.trim()}::${r.studentName.trim()}`));
 		const toAdd = [];
 		const defaultPct = 72;
-		const targetSchemas = isSubsetOfSubjects ? sheetSchemas : activeSchemas;
 		classStudents.forEach((st) => {
 			const key = `${st.roll.trim()}::${st.name.trim()}`;
 			if (existingKeys.has(key)) return;
 			const details = {};
-			const legacy = {
-				bangla: 0,
-				english: 0,
-				math: 0,
-				science: 0,
-				bgs: 0,
-				religion: 0
-			};
-			targetSchemas.forEach((schema) => {
+			activeSchemas.forEach((schema) => {
 				const targetScore = Math.round(defaultPct / 100 * schema.fullMarks);
 				details[schema.name] = buildDetailForSchema2026(schema, targetScore);
-				if (schema.legacyField) legacy[schema.legacyField] = targetScore;
 			});
 			toAdd.push({
 				id: `ev-${Date.now()}-${st.id}`,
@@ -2562,7 +3679,12 @@ function EvaluationPage({ profile, onNavigate }) {
 				term: targetTerm,
 				roll: st.roll,
 				studentName: st.name,
-				...legacy,
+				bangla: 72,
+				english: 72,
+				math: 72,
+				science: 72,
+				bgs: 72,
+				religion: 72,
 				attendanceDays: 175,
 				totalWorkingDays: 200,
 				personalQualities: {
@@ -2570,8 +3692,7 @@ function EvaluationPage({ profile, onNavigate }) {
 					discipline: "ক",
 					behavior: "ক"
 				},
-				subjectDetails: details,
-				onlyEnteredSubjects: isSubsetOfSubjects ? true : void 0
+				subjectDetails: details
 			});
 		});
 		if (toAdd.length > 0) {
@@ -2580,11 +3701,10 @@ function EvaluationPage({ profile, onNavigate }) {
 		} else setStatusMessage("এই শ্রেণির সকল শিক্ষার্থী ইতোমধ্যেই মূল্যায়ন তালিকায় রয়েছে।");
 	};
 	const openDetailedEditor = (record, subjectName) => {
-		const targetSchema = activeSchemas.find((s) => s.name === subjectName) || activeSchemas.find((s) => isSubjectEvaluatedForRecord(record, s)) || activeSchemas[0];
+		const targetSchema = activeSchemas.find((s) => s.name === subjectName) || activeSchemas[0];
 		setEditingStudentId(record.id);
 		setEditingSubject(targetSchema.name);
 		setDraftDetail(resolveSubjectDetail2026(record, targetSchema));
-		setDraftIsIncluded(isSubjectEvaluatedForRecord(record, targetSchema));
 		setDraftMeta({
 			isSpecialNeeds: Boolean(record.isSpecialNeeds),
 			attendanceDays: Number(record.attendanceDays ?? 175),
@@ -2618,56 +3738,37 @@ function EvaluationPage({ profile, onNavigate }) {
 			return updated;
 		}));
 	};
-	const removeSubjectFromRecord = (studentId, schema, meta) => {
-		setRecords((prev) => prev.map((r) => {
-			if (r.id !== studentId) return r;
-			const nextDetails = r.onlyEnteredSubjects ? { ...r.subjectDetails || {} } : Object.fromEntries(getEvaluationSchemasForClass(r.classLevel).map((sc) => [sc.name, resolveSubjectDetail2026(r, sc)]));
-			delete nextDetails[schema.name];
-			schema.legacyAliases.forEach((alias) => {
-				delete nextDetails[alias];
-			});
-			const updated = {
-				...r,
-				onlyEnteredSubjects: true,
-				subjectDetails: nextDetails,
-				...meta ? {
-					isSpecialNeeds: meta.isSpecialNeeds,
-					attendanceDays: meta.attendanceDays,
-					totalWorkingDays: meta.totalWorkingDays,
-					personalQualities: meta.personalQualities
-				} : {}
-			};
-			if (schema.legacyField) updated[schema.legacyField] = 0;
-			return updated;
-		}));
-	};
 	const switchEditorSubject = (subjectName) => {
-		if (!editingStudent || subjectName === editingSubject) return;
+		if (!editingStudent) return;
 		const prevSchema = activeSchemas.find((s) => s.name === editingSubject) || activeSchemas[0];
-		if (draftDetail && prevSchema) {
-			if (draftIsIncluded) saveDraftToRecord(editingStudent.id, prevSchema, draftDetail, draftMeta);
-			else removeSubjectFromRecord(editingStudent.id, prevSchema, draftMeta);
-		}
+		if (draftDetail && prevSchema) saveDraftToRecord(editingStudent.id, prevSchema, draftDetail, draftMeta);
 		const nextSchema = activeSchemas.find((s) => s.name === subjectName) || activeSchemas[0];
 		setEditingSubject(nextSchema.name);
 		setDraftDetail(resolveSubjectDetail2026(editingStudent, nextSchema));
-		setDraftIsIncluded(isSubjectEvaluatedForRecord(editingStudent, nextSchema));
 	};
 	const handleSaveEditorModal = () => {
 		if (!editingStudent || !editingSchema || !draftDetail) return;
-		if (draftIsIncluded) saveDraftToRecord(editingStudent.id, editingSchema, draftDetail, draftMeta);
-		else removeSubjectFromRecord(editingStudent.id, editingSchema, draftMeta);
+		saveDraftToRecord(editingStudent.id, editingSchema, draftDetail, draftMeta);
 		setEditingStudentId(null);
 		setDraftDetail(null);
 		setDraftMeta(null);
 	};
-	const handleCaTotalChange = (value, maxVal) => {
-		if (!draftDetail || !editingSchema) return;
-		const built = buildCaBreakdownForMarks(editingSchema, Math.max(0, Math.min(maxVal, Math.round(Number.isFinite(value) ? value : 0))));
+	const handleCaPartChange = (key, value, maxVal) => {
+		if (!draftDetail) return;
+		const clamped = Math.max(0, Math.min(maxVal, Math.round(value || 0)));
+		const prevBd = draftDetail.caBreakdown || {};
+		const nextBd = {
+			textbookWork: prevBd.textbookWork ?? 0,
+			classActivity: prevBd.classActivity ?? 0,
+			comprehension: prevBd.comprehension ?? 0,
+			classTest: prevBd.classTest ?? 0,
+			[key]: clamped
+		};
+		const nextCa = nextBd.textbookWork + nextBd.classActivity + nextBd.comprehension + nextBd.classTest;
 		setDraftDetail({
 			...draftDetail,
-			caBreakdown: built.caBreakdown,
-			continuousMarks: built.continuousMarks
+			caBreakdown: nextBd,
+			continuousMarks: nextCa
 		});
 	};
 	const handleSaTotalChange = (value, maxVal) => {
@@ -2689,39 +3790,72 @@ function EvaluationPage({ profile, onNavigate }) {
 			summativeMarks: clamped
 		});
 	};
-	const handleDirectSubjectMarksChange = (recordId, schema, field, rawValue) => {
+	const effectiveCaSubject = (0, import_react.useMemo)(() => {
+		if (activeSchemas.some((s) => s.name === caSelectedSubject)) return caSelectedSubject;
+		return activeSchemas[0]?.name || "";
+	}, [activeSchemas, caSelectedSubject]);
+	const caPanelRows = (0, import_react.useMemo)(() => {
+		const activeSchema = activeSchemas.find((s) => s.name === effectiveCaSubject) || activeSchemas[0];
+		return evaluatedRows.map((row) => {
+			const subjectItem = row.bySubject.find((s) => s.schema.name === activeSchema.name);
+			return {
+				record: row.record,
+				detail: subjectItem ? subjectItem.detail : resolveSubjectDetail2026(row.record, activeSchema),
+				meritRank: row.meritRank,
+				attendancePct: row.attendancePct
+			};
+		});
+	}, [
+		evaluatedRows,
+		activeSchemas,
+		effectiveCaSubject
+	]);
+	const handleUpdateTotalMark = (recordId, schema, totalMarks) => {
 		if (isConsolidatedMode) return;
-		const safeNum = Number.isFinite(rawValue) ? rawValue : 0;
+		const safeVal = Number.isFinite(totalMarks) ? totalMarks : 0;
+		const clamped = Math.max(0, Math.min(schema.fullMarks, Math.round(safeVal)));
 		setRecords((prev) => prev.map((r) => {
 			if (r.id !== recordId) return r;
 			const currentDetail = resolveSubjectDetail2026(r, schema);
-			let nextDetail;
-			if (field === "ca") {
-				const built = buildCaBreakdownForMarks(schema, safeNum);
-				nextDetail = {
-					...currentDetail,
-					continuousMarks: built.continuousMarks,
-					caBreakdown: built.caBreakdown
-				};
-			} else {
-				const clampedSa = schema.saMax === 0 ? 0 : Math.max(0, Math.min(schema.saMax, Math.round(safeNum)));
-				const nextPartScores = {};
-				const nextSections = {};
-				let allocated = 0;
-				if (schema.saMax > 0 && schema.saParts.length > 0) schema.saParts.forEach((p, idx) => {
-					const partVal = idx === schema.saParts.length - 1 ? Math.max(0, Math.min(p.maxMarks, clampedSa - allocated)) : Math.min(p.maxMarks, Math.round(p.maxMarks / schema.saMax * clampedSa));
-					nextPartScores[p.id] = partVal;
-					nextSections[p.questionType] = (nextSections[p.questionType] || 0) + partVal;
-					allocated += partVal;
-				});
-				nextDetail = {
-					...currentDetail,
-					summativeMarks: clampedSa,
-					saPartScores: nextPartScores,
-					saSections: nextSections
-				};
-			}
-			const nextTotal = nextDetail.continuousMarks + nextDetail.summativeMarks;
+			const nextDetail = {
+				...buildDetailForSchema2026(schema, clamped),
+				piRemark: currentDetail.piRemark
+			};
+			const updated = {
+				...r,
+				subjectDetails: {
+					...r.subjectDetails || {},
+					[schema.name]: nextDetail
+				}
+			};
+			if (schema.legacyField) updated[schema.legacyField] = clamped;
+			return updated;
+		}));
+	};
+	const handleUpdateCaTotal = (recordId, schema, caMarks) => {
+		if (isConsolidatedMode) return;
+		const safeVal = Number.isFinite(caMarks) ? caMarks : 0;
+		const clamped = Math.max(0, Math.min(schema.caMax, Math.round(safeVal)));
+		const nextBd = {
+			textbookWork: 0,
+			classActivity: 0,
+			comprehension: 0,
+			classTest: 0
+		};
+		let allocated = 0;
+		if (schema.caMax > 0 && schema.caParts.length > 0) schema.caParts.forEach((part, idx) => {
+			const val = idx === schema.caParts.length - 1 ? Math.max(0, Math.min(part.max, clamped - allocated)) : Math.min(part.max, Math.round(part.max / schema.caMax * clamped));
+			nextBd[part.key] = val;
+			allocated += val;
+		});
+		setRecords((prev) => prev.map((r) => {
+			if (r.id !== recordId) return r;
+			const nextDetail = {
+				...resolveSubjectDetail2026(r, schema),
+				caBreakdown: nextBd,
+				continuousMarks: clamped
+			};
+			const nextTotal = clamped + nextDetail.summativeMarks;
 			const updated = {
 				...r,
 				subjectDetails: {
@@ -2732,6 +3866,43 @@ function EvaluationPage({ profile, onNavigate }) {
 			if (schema.legacyField) updated[schema.legacyField] = nextTotal;
 			return updated;
 		}));
+	};
+	const handleUpdateSaTotal = (recordId, schema, saMarks) => {
+		if (isConsolidatedMode) return;
+		const safeVal = Number.isFinite(saMarks) ? saMarks : 0;
+		const clamped = Math.max(0, Math.min(schema.saMax, Math.round(safeVal)));
+		const nextPartScores = {};
+		const nextSections = {};
+		let allocated = 0;
+		if (schema.saMax > 0 && schema.saParts.length > 0) schema.saParts.forEach((p, idx) => {
+			const partVal = idx === schema.saParts.length - 1 ? Math.max(0, Math.min(p.maxMarks, clamped - allocated)) : Math.min(p.maxMarks, Math.round(p.maxMarks / schema.saMax * clamped));
+			nextPartScores[p.id] = partVal;
+			nextSections[p.questionType] = (nextSections[p.questionType] || 0) + partVal;
+			allocated += partVal;
+		});
+		setRecords((prev) => prev.map((r) => {
+			if (r.id !== recordId) return r;
+			const nextDetail = {
+				...resolveSubjectDetail2026(r, schema),
+				saPartScores: nextPartScores,
+				saSections: nextSections,
+				summativeMarks: clamped
+			};
+			const nextTotal = nextDetail.continuousMarks + clamped;
+			const updated = {
+				...r,
+				subjectDetails: {
+					...r.subjectDetails || {},
+					[schema.name]: nextDetail
+				}
+			};
+			if (schema.legacyField) updated[schema.legacyField] = nextTotal;
+			return updated;
+		}));
+	};
+	const handleDeleteEvaluationRow = (recordId) => {
+		if (isConsolidatedMode) return;
+		setRecords((prev) => prev.filter((item) => item.id !== recordId));
 	};
 	const openPromotionForSingle = (row) => {
 		setPromotionModalState({
@@ -2812,12 +3983,6 @@ function EvaluationPage({ profile, onNavigate }) {
 		setExportingPdf(true);
 		try {
 			await exportElementToA4Pdf(element, filename, { orientation });
-		} catch {
-			setStatusMessage("PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
-			window.dispatchEvent(new CustomEvent("app-print-status", { detail: {
-				state: "error",
-				message: "PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
-			} }));
 		} finally {
 			setExportingPdf(false);
 		}
@@ -2832,12 +3997,6 @@ function EvaluationPage({ profile, onNavigate }) {
 				orientation,
 				preserveColors: true
 			});
-		} catch {
-			setStatusMessage("MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
-			window.dispatchEvent(new CustomEvent("app-print-status", { detail: {
-				state: "error",
-				message: "MS Word (.docx) ফাইল তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
-			} }));
 		} finally {
 			setExportingWord(false);
 		}
@@ -2848,7 +4007,7 @@ function EvaluationPage({ profile, onNavigate }) {
 		try {
 			await exportEvaluationResultsToExcel({
 				rows: evaluatedRows,
-				schemas: sheetSchemas,
+				schemas: activeSchemas,
 				classLevel: selectedClass,
 				term: selectedTerm,
 				profile
@@ -2871,13 +4030,11 @@ function EvaluationPage({ profile, onNavigate }) {
 				existingRows: evaluatedRows
 			});
 			setStatusMessage(`${selectedClass}-এর নমুনা রেজাল্ট Excel ফরম্যাট ডাউনলোড হয়েছে। নম্বর পূরণ করে আপলোড করুন।`);
-		} catch {
-			setStatusMessage("নমুনা Excel ফরম্যাট ডাউনলোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
 		} finally {
 			setExcelBusy(false);
 		}
 	};
-	const handleConfirmExcelImport = ({ records: importedRecords, mode, syncMissingStudents, detectedSubjects = [], blankSubjects = [] }) => {
+	const handleConfirmExcelImport = ({ records: importedRecords, mode, syncMissingStudents }) => {
 		if (importedRecords.length === 0) return;
 		let updatedCount = 0;
 		let addedCount = 0;
@@ -2893,9 +4050,12 @@ function EvaluationPage({ profile, onNavigate }) {
 				const incomingNormTerm = normalizeTermName(incoming.term);
 				const incomingNormRoll = formatRollNumber(incoming.roll);
 				const incomingNormName = incoming.studentName.trim().toLowerCase();
-				const isSameClassTerm = (ex) => ex.classLevel === incoming.classLevel && normalizeTermName(ex.term) === incomingNormTerm;
-				let matchIdx = incomingNormName.length > 0 ? nextList.findIndex((ex) => isSameClassTerm(ex) && (ex.studentName || "").trim().toLowerCase() === incomingNormName) : -1;
-				if (matchIdx === -1 && incomingNormRoll < 9999) matchIdx = nextList.findIndex((ex) => isSameClassTerm(ex) && formatRollNumber(ex.roll) === incomingNormRoll);
+				const matchIdx = nextList.findIndex((ex) => {
+					if (ex.classLevel !== incoming.classLevel || normalizeTermName(ex.term) !== incomingNormTerm) return false;
+					const sameName = ex.studentName.trim().toLowerCase() === incomingNormName;
+					const sameRoll = formatRollNumber(ex.roll) === incomingNormRoll;
+					return sameName || sameRoll && incomingNormRoll < 9999;
+				});
 				if (matchIdx !== -1) {
 					const existing = nextList[matchIdx];
 					nextList[matchIdx] = {
@@ -2912,8 +4072,7 @@ function EvaluationPage({ profile, onNavigate }) {
 						attendanceDays: incoming.attendanceDays,
 						totalWorkingDays: incoming.totalWorkingDays,
 						personalQualities: incoming.personalQualities,
-						subjectDetails: incoming.subjectDetails,
-						onlyEnteredSubjects: incoming.onlyEnteredSubjects
+						subjectDetails: incoming.subjectDetails
 					};
 					updatedCount += 1;
 				} else {
@@ -2953,12 +4112,8 @@ function EvaluationPage({ profile, onNavigate }) {
 			if (firstImported.term) setSelectedTerm(normalizeTermName(firstImported.term));
 			setMarksheetStudentKey(null);
 		}
-		const subjectNoteParts = [];
-		if (detectedSubjects.length > 0) subjectNoteParts.push(`${toBanglaDigit(detectedSubjects.length)}টি বিষয়ের উপর হিসাব`);
-		if (blankSubjects.length > 0) subjectNoteParts.push(`${toBanglaDigit(blankSubjects.length)}টি ফাঁকা বিষয় বাদ`);
-		const subjectSuffix = subjectNoteParts.length > 0 ? ` — ${subjectNoteParts.join(", ")}` : "";
-		if (mode === "replace") setStatusMessage(`Excel থেকে ${toBanglaDigit(importedRecords.length)} জন শিক্ষার্থীর রেজাল্ট প্রতিস্থাপন করে সংরক্ষণ করা হয়েছে${subjectSuffix}।`);
-		else setStatusMessage(`Excel থেকে ${toBanglaDigit(importedRecords.length)} জন শিক্ষার্থীর রেজাল্ট আমদানি সম্পন্ন (${toBanglaDigit(addedCount)} জন নতুন, ${toBanglaDigit(updatedCount)} জন আপডেট${subjectSuffix})।`);
+		if (mode === "replace") setStatusMessage(`Excel থেকে ${toBanglaDigit(importedRecords.length)} জন শিক্ষার্থীর রেজাল্ট প্রতিস্থাপন করে সংরক্ষণ করা হয়েছে।`);
+		else setStatusMessage(`Excel থেকে ${toBanglaDigit(importedRecords.length)} জন শিক্ষার্থীর রেজাল্ট আমদানি সম্পন্ন (${toBanglaDigit(addedCount)} জন নতুন, ${toBanglaDigit(updatedCount)} জন আপডেট)।`);
 	};
 	const matchingClassStudentCount = (0, import_react.useMemo)(() => students.filter((s) => s.classLevel === selectedClass).length, [students, selectedClass]);
 	const renderGradeCell = (nctb, gpa) => {
@@ -3016,71 +4171,105 @@ function EvaluationPage({ profile, onNavigate }) {
 		});
 		return null;
 	};
-	const resultSheetFilename = `result-sheet-${selectedClass}-${selectedTerm}`.replace(/\s+/g, "-");
+	const meritSheetRef = (0, import_react.useRef)(null);
+	const getActiveSheetElement = () => activeWorkspace === "continuous" ? continuousSheetRef.current : activeWorkspace === "merit" ? meritSheetRef.current : resultSheetRef.current;
+	const activeSheetFilename = activeWorkspace === "continuous" ? `mark-entry-${selectedClass}-${selectedTerm}-${effectiveCaSubject}`.replace(/\s+/g, "-") : activeWorkspace === "merit" ? `merit-list-${selectedClass}-${selectedTerm}`.replace(/\s+/g, "-") : `result-sheet-${selectedClass}-${selectedTerm}`.replace(/\s+/g, "-");
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(PageShell, {
-		title: "মূল্যায়ন, রেজাল্ট শিট ও মার্কশিট (২০২৬)",
-		subtitle: "রেজাল্ট শিট ও মার্কশিটে ধারাবাহিক ও সামষ্টিক মূল্যায়নে প্রাপ্ত নম্বর এন্ট্রি, মেধাক্রম, গ্রেড ও প্রিন্ট",
+		title: "মার্ক এন্ট্রি, পরীক্ষার ফলাফল, মেধাক্রম ও মার্কশিট",
+		subtitle: "বিষয়ভিত্তিক নম্বর এন্ট্রি, ফলাফল বিবরণী, মেধাক্রম তালিকা ও শিক্ষার্থীর মার্কশিট প্রিন্ট/PDF",
 		onNavigate,
 		onPrint: () => triggerSmartPrint({
-			element: resultSheetRef.current,
-			filename: resultSheetFilename,
-			orientation: "landscape"
+			element: getActiveSheetElement(),
+			filename: activeSheetFilename,
+			orientation: activeWorkspace === "merit" ? "portrait" : "landscape"
 		}),
-		printLabel: "রেজাল্ট শিট প্রিন্ট",
-		onExportPdf: () => handleExportPdf(resultSheetRef.current, resultSheetFilename, "landscape"),
+		printLabel: activeWorkspace === "continuous" ? "মার্ক এন্ট্রি প্রিন্ট" : activeWorkspace === "merit" ? "মেধাক্রম প্রিন্ট" : "রেজাল্ট শিট প্রিন্ট",
+		onExportPdf: () => handleExportPdf(getActiveSheetElement(), activeSheetFilename, activeWorkspace === "merit" ? "portrait" : "landscape"),
 		exportingPdf,
-		pdfLabel: "রেজাল্ট শিট PDF",
-		onExportWord: () => handleExportWord(resultSheetRef.current, resultSheetFilename, "landscape"),
+		pdfLabel: activeWorkspace === "continuous" ? "মার্ক এন্ট্রি PDF" : activeWorkspace === "merit" ? "মেধাক্রম PDF" : "রেজাল্ট শিট PDF",
+		onExportWord: () => handleExportWord(getActiveSheetElement(), activeSheetFilename, activeWorkspace === "merit" ? "portrait" : "landscape"),
 		exportingWord,
-		wordLabel: "রেজাল্ট শিট Word (.docx)",
+		wordLabel: activeWorkspace === "continuous" ? "মার্ক এন্ট্রি Word (.docx)" : activeWorkspace === "merit" ? "মেধাক্রম Word (.docx)" : "রেজাল্ট শিট Word (.docx)",
 		actions: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex flex-wrap items-center gap-2",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => onNavigate("continuous_attendance"),
-					className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardCheck, {
-						className: "h-4 w-4 text-emerald-700",
-						"aria-hidden": "true"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "দৈনিক হাজিরা খাতা" })]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => setShowExcelModal(true),
-					className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-900 hover:bg-blue-100 whitespace-nowrap shrink-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {
-						className: "h-4 w-4 text-blue-700",
-						"aria-hidden": "true"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel রেজাল্ট আপলোড" })]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					disabled: evaluatedRows.length === 0 || excelBusy,
-					onClick: () => void handleExportExcel(),
-					className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap shrink-0",
-					children: [excelBusy ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
-						className: "h-4 w-4 animate-spin",
-						"aria-hidden": "true"
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, {
-						className: "h-4 w-4 text-emerald-700",
-						"aria-hidden": "true"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel ডাউনলোড" })]
-				})
-			]
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				type: "button",
+				onClick: () => setShowExcelModal(true),
+				className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-900 hover:bg-blue-100 whitespace-nowrap shrink-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {
+					className: "h-4 w-4 text-blue-700",
+					"aria-hidden": "true"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel রেজাল্ট আপলোড" })]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				type: "button",
+				disabled: evaluatedRows.length === 0 || excelBusy,
+				onClick: () => void handleExportExcel(),
+				className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap shrink-0",
+				children: [excelBusy ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
+					className: "h-4 w-4 animate-spin",
+					"aria-hidden": "true"
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, {
+					className: "h-4 w-4 text-emerald-700",
+					"aria-hidden": "true"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel ডাউনলোড" })]
+			})]
 		}),
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "no-print mb-5 rounded-2xl bg-white border border-slate-200 p-4 space-y-3",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100",
+						className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, {
-								className: "h-4 w-4 text-emerald-700",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "রেজাল্ট শিট, মেধাক্রম ও মার্কশিট" })]
+							role: "tablist",
+							"aria-label": "পরীক্ষা কর্মক্ষেত্র",
+							className: "inline-flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									role: "tab",
+									"aria-selected": activeWorkspace === "continuous",
+									onClick: () => setActiveWorkspace("continuous"),
+									className: `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${activeWorkspace === "continuous" ? "bg-emerald-900 text-white shadow-xs" : "text-slate-700 hover:bg-white/70"}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardCheck, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মার্ক এন্ট্রি" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									role: "tab",
+									"aria-selected": activeWorkspace === "results",
+									onClick: () => setActiveWorkspace("results"),
+									className: `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${activeWorkspace === "results" ? "bg-emerald-900 text-white shadow-xs" : "text-slate-700 hover:bg-white/70"}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "পরীক্ষার ফলাফল" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									role: "tab",
+									"aria-selected": activeWorkspace === "merit",
+									onClick: () => setActiveWorkspace("merit"),
+									className: `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${activeWorkspace === "merit" ? "bg-emerald-900 text-white shadow-xs" : "text-slate-700 hover:bg-white/70"}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মেধাক্রম" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									role: "tab",
+									"aria-selected": activeWorkspace === "marksheet",
+									onClick: () => setActiveWorkspace("marksheet"),
+									className: `inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${activeWorkspace === "marksheet" ? "bg-emerald-900 text-white shadow-xs" : "text-slate-700 hover:bg-white/70"}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মার্কশিট" })]
+								})
+							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 							className: "text-xs text-slate-500 tabular-nums",
 							children: [
@@ -3141,7 +4330,7 @@ function EvaluationPage({ profile, onNavigate }) {
 									})]
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							activeWorkspace !== "continuous" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "min-w-[215px]",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 									className: "block text-xs font-semibold text-slate-600 mb-1",
@@ -3166,28 +4355,19 @@ function EvaluationPage({ profile, onNavigate }) {
 									]
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							activeWorkspace !== "continuous" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex flex-wrap items-center gap-2 ml-auto",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										onClick: () => setShowExcelModal(true),
-										className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-100 whitespace-nowrap shrink-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "h-4 w-4 text-blue-700" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel ফরম্যাট / আপলোড" })]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										onClick: () => setShowGuidelineModal(true),
-										className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpenCheck, { className: "h-4 w-4 text-emerald-700" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "২০২৬ নম্বর বণ্টন নির্দেশিকা" })]
-									}),
-									evaluatedRows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										onClick: openPromotionForBulk,
-										className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 text-xs font-semibold text-white hover:bg-amber-700 whitespace-nowrap shrink-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleArrowUp, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "শ্রেণি প্রমোট (ফেলসহ)" })]
-									})
-								]
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setShowGuidelineModal(true),
+									className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpenCheck, { className: "h-4 w-4 text-emerald-700" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "২০২৬ নম্বর বণ্টন নির্দেশিকা" })]
+								}), evaluatedRows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: openPromotionForBulk,
+									className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 text-xs font-semibold text-white hover:bg-amber-700 whitespace-nowrap shrink-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleArrowUp, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "শ্রেণি প্রমোট (ফেলসহ)" })]
+								})]
 							})
 						]
 					}),
@@ -3207,7 +4387,7 @@ function EvaluationPage({ profile, onNavigate }) {
 										value: newRoll,
 										onChange: (e) => setNewRoll(e.target.value),
 										placeholder: "০৫",
-										className: "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+										className: "w-full h-10 rounded-xl border border-slate-200 px-3 text-sm focus:border-emerald-700 focus:outline-none"
 									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -3220,19 +4400,19 @@ function EvaluationPage({ profile, onNavigate }) {
 										value: newStudentName,
 										onChange: (e) => setNewStudentName(e.target.value),
 										placeholder: "শিক্ষার্থীর নাম লিখুন",
-										className: "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+										className: "w-full h-10 rounded-xl border border-slate-200 px-3 text-sm focus:border-emerald-700 focus:outline-none"
 									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "submit",
-									className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-900 px-4 text-xs font-semibold text-white hover:bg-emerald-950",
+									className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-900 px-4 text-xs font-semibold text-white hover:bg-emerald-950 whitespace-nowrap shrink-0",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "যোগ করুন" })]
 								})
 							]
 						}), matchingClassStudentCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
 							onClick: handleImportClassStudents,
-							className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100",
+							className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserPlus, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
 								"শিক্ষার্থী তালিকা থেকে আনুন (",
 								toBanglaDigit(matchingClassStudentCount),
@@ -3240,7 +4420,7 @@ function EvaluationPage({ profile, onNavigate }) {
 							] })]
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					activeWorkspace !== "continuous" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -3254,8 +4434,7 @@ function EvaluationPage({ profile, onNavigate }) {
 										toBanglaDigit(classStats.total),
 										" জন · পূর্ণমান",
 										" ",
-										toBanglaDigit(sheetFullTotals.totalFullMarks),
-										isSubsetOfSubjects && sheetSchemas.length > 0 ? ` (${toBanglaDigit(sheetSchemas.length)} বিষয়)` : ""
+										toBanglaDigit(grandFullTotals.totalFullMarks)
 									]
 								})]
 							}),
@@ -3290,17 +4469,16 @@ function EvaluationPage({ profile, onNavigate }) {
 								})]
 							})
 						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardCheck, { className: "h-4 w-4 text-emerald-700 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isSubsetOfSubjects ? sheetSchemas.length > 0 ? `বর্তমান রেজাল্টে ${toBanglaDigit(sheetSchemas.length)}টি বিষয় ধরা হয়েছে (${sheetSchemas.map((s) => s.shortName).join(", ")}) — পূর্ণমান ${toBanglaDigit(sheetFullTotals.totalFullMarks)}। অনুপস্থিত বা ফাঁকা মার্কের বিষয়গুলো হিসাব থেকে বাদ রাখা হয়েছে।` : "এখনো কোনো বিষয়ে নম্বর এন্ট্রি করা হয়নি। \"নম্বর\" বাটনে ক্লিক করে অথবা মার্কসহ Excel আপলোড করে নম্বর দিন।" : isPrePrimary ? "প্রাক-প্রাথমিক: ৩টি বিষয়ে ৫০ করে সর্বমোট ১৫০ নম্বর (১০০% ধারাবাহিক পর্যবেক্ষণ)।" : selectedClass === "প্রথম শ্রেণি" || selectedClass === "দ্বিতীয় শ্রেণি" ? "১ম ও ২য় শ্রেণি (NCTB ২০২৬): ৭টি বিষয়ে মোট ৫০০ নম্বর — বাংলা, ইংরেজি, গণিত (ধারাবাহিক ৫০ + সামষ্টিক ৫০ = ১০০) এবং বাকি ৪টি বিষয় ৫০ নম্বর করে ১০০% ধারাবাহিক।" : `${selectedClass} (NCTB ২০২৬): ৮টি বিষয়ে মোট ৭০০ নম্বর — ৬টি মূল বিষয় (ধারাবাহিক ৩০ + সামষ্টিক ৭০ = ১০০) এবং শিল্পকলা ও স্বাস্থ্য শিক্ষা ৫০ নম্বর করে ১০০% ধারাবাহিক।` })]
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardCheck, { className: "h-4 w-4 text-emerald-700 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isPrePrimary ? "প্রাক-প্রাথমিক: ৩টি বিষয়ে ৫০ করে সর্বমোট ১৫০ নম্বর (১০০% ধারাবাহিক পর্যবেক্ষণ)।" : selectedClass === "প্রথম শ্রেণি" || selectedClass === "দ্বিতীয় শ্রেণি" ? "১ম ও ২য় শ্রেণি (NCTB ২০২৬): ৭টি বিষয়ে মোট ৫০০ নম্বর — বাংলা, ইংরেজি, গণিত (ধারাবাহিক ৫০ + সামষ্টিক ৫০ = ১০০) এবং বাকি ৪টি বিষয় ৫০ নম্বর করে ১০০% ধারাবাহিক।" : `${selectedClass} (NCTB ২০২৬): ৮টি বিষয়ে মোট ৭০০ নম্বর — ৬টি মূল বিষয় (ধারাবাহিক ৩০ + সামষ্টিক ৭০ = ১০০) এবং শিল্পকলা ও স্বাস্থ্য শিক্ষা ৫০ নম্বর করে ১০০% ধারাবাহিক।` })]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "font-semibold text-emerald-800",
-							children: "পাস: ৪০% (বিশেষ চাহিদা ৩৩%) · নম্বরে ক্লিক করে অথবা মার্কশিট থেকে ধারাবাহিক ও সামষ্টিক নম্বর বসান"
+							children: "পাস: ৪০% (বিশেষ চাহিদা ৩৩%)"
 						})]
-					}),
+					})] }),
 					statusMessage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "rounded-xl border border-emerald-300 bg-emerald-100/80 px-3.5 py-2 text-xs font-semibold text-emerald-950 flex items-center justify-between gap-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: statusMessage }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -3312,7 +4490,236 @@ function EvaluationPage({ profile, onNavigate }) {
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			activeWorkspace === "continuous" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ContinuousAssessmentPanel, {
+				classLevel: selectedClass,
+				term: selectedTerm,
+				isConsolidatedMode,
+				schemas: activeSchemas,
+				rows: caPanelRows,
+				selectedSubjectName: effectiveCaSubject,
+				onSelectSubjectName: setCaSelectedSubject,
+				profile,
+				onSelectTerm: (nextTerm) => {
+					setSelectedTerm(nextTerm);
+					setMarksheetStudentKey(null);
+				},
+				onUpdateTotalMark: handleUpdateTotalMark,
+				onUpdateCaTotal: handleUpdateCaTotal,
+				onUpdateSaTotal: handleUpdateSaTotal,
+				onDeleteRow: handleDeleteEvaluationRow,
+				onOpenDetailedModal: openDetailedEditor,
+				sheetRef: continuousSheetRef
+			}) : activeWorkspace === "merit" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				ref: meritSheetRef,
+				className: "relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-xs text-slate-900",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfficialWatermark, { opacityClass: "opacity-[0.04]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "relative z-10",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfficialA4Letterhead, {
+							schoolName: profile.school,
+							addressLine: `${profile.villagePost ? profile.villagePost + ", " : ""}${profile.upazila}, ${profile.district}`,
+							documentTitle: `মেধাক্রম তালিকা (Merit List) — ${selectedTerm}`,
+							subtitle: `শ্রেণি: ${selectedClass} · মোট পরীক্ষার্থী: ${toBanglaDigit(evaluatedRows.length)} জন · পূর্ণমান: ${toBanglaDigit(grandFullTotals.totalFullMarks)}`,
+							compact: true
+						}),
+						evaluatedRows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "py-10 text-center text-sm text-slate-500",
+							children: "এই শ্রেণি ও প্রান্তিকে এখনো কোনো ফলাফল রেকর্ড নেই।"
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "overflow-x-auto",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+								className: "w-full border-collapse border border-slate-400 text-xs sm:text-sm tabular-nums",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+									className: "bg-slate-100 text-slate-900",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2",
+											children: "মেধাক্রম"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2",
+											children: "রোল"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2 text-left",
+											children: "শিক্ষার্থীর নাম"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2",
+											children: "মোট নম্বর"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2",
+											children: "শতকরা হার"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2",
+											children: "গ্রেড ও জিপিএ"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "border border-slate-400 p-2",
+											children: "ফলাফল"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+											className: "no-print border border-slate-400 p-2",
+											children: "মার্কশিট"
+										})
+									]
+								}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
+									className: "text-center",
+									children: [...evaluatedRows].sort((a, b) => a.meritRank - b.meritRank).map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+										className: "hover:bg-slate-50",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+												className: "border border-slate-400 p-2 font-extrabold text-emerald-900",
+												children: [toBanglaDigit(row.meritRank), " তম"]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "border border-slate-400 p-2 font-semibold",
+												children: toBanglaDigit(row.record.roll)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "border border-slate-400 p-2 text-left font-semibold text-slate-900",
+												children: row.record.studentName
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+												className: "border border-slate-400 p-2 font-bold",
+												children: [
+													toBanglaDigit(row.grandTotal),
+													" / ",
+													toBanglaDigit(row.maxTotal)
+												]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+												className: "border border-slate-400 p-2",
+												children: [toBanglaDigit(Math.round(row.percentage)), "%"]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "border border-slate-400 p-2",
+												children: renderGradeCell(row.nctbOverall, row.gpaOverall)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "border border-slate-400 p-2",
+												children: row.passedAllSubjects ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900",
+													children: "উত্তীর্ণ"
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+													className: "rounded bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-800",
+													children: [
+														"অকৃতকার্য (",
+														toBanglaDigit(row.failedSubjects.length),
+														")"
+													]
+												})
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												className: "no-print border border-slate-400 p-2",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setMarksheetStudentKey(row.record.id),
+													className: "inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মার্কশিট" })]
+												})
+											})
+										]
+									}, row.record.id))
+								})]
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-10 pt-4 flex items-end justify-between text-xs text-slate-700",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "text-center",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "font-medium text-slate-500 mb-6",
+									children: ["তারিখ: ", getFormattedBanglaDate()]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "border-t border-slate-600 pt-1 px-4",
+									children: "শ্রেণি শিক্ষকের স্বাক্ষর"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "text-center",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "border-t border-slate-600 pt-1 px-5 font-semibold",
+									children: "প্রধান শিক্ষকের স্বাক্ষর ও সিল"
+								})
+							})]
+						})
+					]
+				})]
+			}) : activeWorkspace === "marksheet" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "no-print rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
+						className: "text-base sm:text-lg font-bold text-slate-900",
+						children: [
+							"শিক্ষার্থীর মার্কশিট তালিকা (",
+							selectedClass,
+							" · ",
+							selectedTerm,
+							")"
+						]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs text-slate-500 mt-0.5",
+						children: "যেকোনো শিক্ষার্থীর মার্কশিট দেখতে, প্রিন্ট করতে অথবা PDF/Word ডাউনলোড করতে বাটনে ক্লিক করুন"
+					})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-xs font-semibold text-slate-600 tabular-nums",
+						children: [
+							"মোট: ",
+							toBanglaDigit(evaluatedRows.length),
+							" জন"
+						]
+					})]
+				}), evaluatedRows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "py-10 text-center text-sm text-slate-500",
+					children: "এই শ্রেণি ও প্রান্তিকে এখনো কোনো শিক্ষার্থীর নম্বর এন্ট্রি করা হয়নি।"
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3",
+					children: evaluatedRows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-start justify-between gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "font-bold text-slate-900 truncate",
+									children: row.record.studentName
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "text-xs text-slate-600 tabular-nums mt-0.5",
+									children: [
+										"রোল: ",
+										toBanglaDigit(row.record.roll),
+										" · মেধাক্রম: ",
+										toBanglaDigit(row.meritRank),
+										" তম"
+									]
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: `shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${row.passedAllSubjects ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-800"}`,
+								children: row.nctbOverall.grade
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-between text-xs text-slate-700 tabular-nums border-t border-slate-200/80 pt-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+								"মোট: ",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: toBanglaDigit(row.grandTotal) }),
+								" /",
+								" ",
+								toBanglaDigit(row.maxTotal),
+								" (",
+								toBanglaDigit(Math.round(row.percentage)),
+								"%)"
+							] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => setMarksheetStudentKey(row.record.id),
+								className: "inline-flex items-center gap-1.5 rounded-lg bg-[#0F2922] px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-950",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মার্কশিট দেখুন" })]
+							})]
+						})]
+					}, row.record.id))
+				})]
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				ref: resultSheetRef,
 				className: "relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-xs text-slate-900",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfficialWatermark, { opacityClass: "opacity-[0.04]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -3322,7 +4729,7 @@ function EvaluationPage({ profile, onNavigate }) {
 							schoolName: profile.school,
 							addressLine: `${profile.villagePost ? profile.villagePost + ", " : ""}${profile.upazila}, ${profile.district}`,
 							documentTitle: `মূল্যায়ন ফলাফল বিবরণী (রেজাল্ট শিট ও মেধাক্রম) — ${selectedTerm}`,
-							subtitle: `শ্রেণি: ${selectedClass}${isSubsetOfSubjects ? ` · বিষয়: ${toBanglaDigit(sheetSchemas.length)}টি` : ""} · মোট পূর্ণমান: ${toBanglaDigit(sheetFullTotals.totalFullMarks)} (ধারাবাহিক ${toBanglaDigit(sheetFullTotals.totalCaMax)}${sheetFullTotals.totalSaMax > 0 ? ` + সামষ্টিক ${toBanglaDigit(sheetFullTotals.totalSaMax)}` : ""}) · পাস: ৪০%`,
+							subtitle: `শ্রেণি: ${selectedClass} · মোট পূর্ণমান: ${toBanglaDigit(grandFullTotals.totalFullMarks)} (ধারাবাহিক ${toBanglaDigit(grandFullTotals.totalCaMax)}${grandFullTotals.totalSaMax > 0 ? ` + সামষ্টিক ${toBanglaDigit(grandFullTotals.totalSaMax)}` : ""}) · পাস: ৪০%`,
 							compact: true
 						}),
 						evaluatedRows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -3331,7 +4738,7 @@ function EvaluationPage({ profile, onNavigate }) {
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "overflow-x-auto",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
-								className: `w-full border-collapse border border-slate-400 text-[11px] tabular-nums ${sheetSchemas.length > 5 ? "min-w-[980px]" : "min-w-[680px]"}`,
+								className: "w-full border-collapse border border-slate-400 text-[11px] min-w-[980px] tabular-nums",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 									className: "bg-slate-100 text-slate-900",
 									children: [
@@ -3347,7 +4754,7 @@ function EvaluationPage({ profile, onNavigate }) {
 											className: "border border-slate-400 p-1.5 text-left min-w-[130px]",
 											children: "শিক্ষার্থীর নাম"
 										}),
-										sheetSchemas.map((schema) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
+										activeSchemas.map((schema) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
 											className: "border border-slate-400 p-1.5 text-center",
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 												className: "block font-bold",
@@ -3363,9 +4770,13 @@ function EvaluationPage({ profile, onNavigate }) {
 												]
 											})]
 										}, schema.id)),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
 											className: "border border-slate-400 p-1.5",
-											children: sheetFullTotals.totalFullMarks > 0 ? `মোট (${toBanglaDigit(sheetFullTotals.totalFullMarks)})` : "মোট"
+											children: [
+												"মোট (",
+												toBanglaDigit(grandFullTotals.totalFullMarks),
+												")"
+											]
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 											className: "border border-slate-400 p-1.5",
@@ -3384,13 +4795,12 @@ function EvaluationPage({ profile, onNavigate }) {
 									className: "text-center",
 									children: evaluatedRows.map((row) => {
 										const r = row.record;
-										const hasDifferentMax = row.evaluatedSubjectCount > 0 && row.maxTotal !== sheetFullTotals.totalFullMarks;
 										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 											className: "hover:bg-slate-50/80",
 											children: [
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 													className: "border border-slate-400 p-1.5 font-extrabold text-emerald-900",
-													children: row.meritRank > 0 ? toBanglaDigit(row.meritRank) : "—"
+													children: toBanglaDigit(row.meritRank)
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 													className: "border border-slate-400 p-1.5 font-semibold",
@@ -3416,79 +4826,42 @@ function EvaluationPage({ profile, onNavigate }) {
 														})]
 													})]
 												}),
-												sheetSchemas.map((schema) => {
-													const sub = row.bySubject.find((s) => s.schema.id === schema.id);
-													const isIncluded = Boolean(sub?.isIncluded);
-													const detail = sub?.detail;
-													const total = sub?.total ?? 0;
-													const passed = sub?.passed ?? true;
-													return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-														className: `border border-slate-400 p-1 ${isIncluded && !passed ? "bg-rose-50/90" : ""}`,
-														children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-															type: "button",
-															disabled: isConsolidatedMode,
-															onClick: () => openDetailedEditor(r, schema.name),
-															title: isConsolidatedMode ? "সমন্বিত গড় ভিউ (সম্পাদনা করতে নির্দিষ্ট প্রান্তিক বেছে নিন)" : isIncluded ? "ধারাবাহিক ও সামষ্টিক নম্বর সম্পাদনা করুন" : "নম্বর ফাঁকা (রেজাল্টে ধরা হয়নি) — যুক্ত করতে ক্লিক করুন",
-															className: "w-full rounded-lg px-1 py-0.5 hover:bg-emerald-50 transition-colors disabled:cursor-default disabled:hover:bg-transparent",
-															children: isIncluded && detail ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-																className: `block text-xs font-bold ${passed ? "text-slate-900" : "text-rose-700"}`,
-																children: [toBanglaDigit(total), !passed && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																	className: "text-[9px] font-bold ml-0.5",
-																	children: "(ফেল)"
-																})]
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "block text-[9px] text-slate-500",
-																children: schema.saMax === 0 ? `ধাঃ ${toBanglaDigit(detail.continuousMarks)}` : `${toBanglaDigit(detail.continuousMarks)}+${toBanglaDigit(detail.summativeMarks)}`
-															})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "block text-xs font-semibold text-slate-400",
-																children: "—"
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "no-print block text-[9px] text-slate-400",
-																children: "ফাঁকা"
-															})] })
-														})
-													}, schema.id);
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "border border-slate-400 p-1.5 font-extrabold text-slate-950 whitespace-nowrap",
-													children: row.evaluatedSubjectCount === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: "text-slate-400 font-semibold",
-														children: "—"
-													}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: toBanglaDigit(row.grandTotal) }),
-														hasDifferentMax && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-[10px] font-semibold text-slate-500",
-															children: [
-																" ",
-																"/ ",
-																toBanglaDigit(row.maxTotal)
-															]
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "block text-[9px] font-medium text-slate-500",
-															children: [
-																toBanglaDigit(Math.round(row.percentage)),
-																"%",
-																hasDifferentMax ? ` · ${toBanglaDigit(row.evaluatedSubjectCount)} বিষয়` : ""
-															]
-														})
-													] })
+												row.bySubject.map(({ schema, detail, total, passed }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: `border border-slate-400 p-1 ${!passed ? "bg-rose-50/90" : ""}`,
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														disabled: isConsolidatedMode,
+														onClick: () => openDetailedEditor(r, schema.name),
+														title: isConsolidatedMode ? "সমন্বিত গড় ভিউ (সম্পাদনা করতে নির্দিষ্ট প্রান্তিক বেছে নিন)" : "ধারাবাহিক ও সামষ্টিক নম্বর সম্পাদনা করুন",
+														className: "w-full rounded-lg px-1 py-0.5 hover:bg-emerald-50 transition-colors disabled:cursor-default disabled:hover:bg-transparent",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+															className: `block text-xs font-bold ${passed ? "text-slate-900" : "text-rose-700"}`,
+															children: [toBanglaDigit(total), !passed && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																className: "text-[9px] font-bold ml-0.5",
+																children: "(ফেল)"
+															})]
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+															className: "block text-[9px] text-slate-500",
+															children: schema.saMax === 0 ? `ধাঃ ${toBanglaDigit(detail.continuousMarks)}` : `${toBanglaDigit(detail.continuousMarks)}+${toBanglaDigit(detail.summativeMarks)}`
+														})]
+													})
+												}, schema.id)),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+													className: "border border-slate-400 p-1.5 font-extrabold text-slate-950",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: toBanglaDigit(row.grandTotal) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "block text-[9px] font-medium text-slate-500",
+														children: [toBanglaDigit(Math.round(row.percentage)), "%"]
+													})]
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 													className: "border border-slate-400 p-1.5",
-													children: row.evaluatedSubjectCount === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: "text-slate-400 font-semibold",
-														children: "—"
-													}) : renderGradeCell(row.nctbOverall, row.gpaOverall)
+													children: renderGradeCell(row.nctbOverall, row.gpaOverall)
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 													className: "border border-slate-400 p-1.5",
 													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 														className: "flex flex-col items-center gap-1",
-														children: [row.evaluatedSubjectCount === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: "rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600",
-															children: "নম্বর নেই"
-														}) : row.passedAllSubjects ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														children: [row.passedAllSubjects ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 															className: "rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-900",
 															children: "উত্তীর্ণ"
 														}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
@@ -3509,7 +4882,7 @@ function EvaluationPage({ profile, onNavigate }) {
 															!isConsolidatedMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 																type: "button",
 																onClick: () => openDetailedEditor(r),
-																title: "বিষয়ভিত্তিক ধারাবাহিক ও সামষ্টিক নম্বর এন্ট্রি",
+																title: "ধারাবাহিক ও সামষ্টিক এন্ট্রি",
 																className: "inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] font-semibold text-emerald-900 hover:bg-emerald-100",
 																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, { className: "h-3 w-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "নম্বর" })]
 															}),
@@ -3599,25 +4972,17 @@ function EvaluationPage({ profile, onNavigate }) {
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "flex flex-wrap gap-1.5",
-							children: activeSchemas.map((schema) => {
-								const isCurrent = editingSchema.name === schema.name;
-								const included = isCurrent ? draftIsIncluded : isSubjectEvaluatedForRecord(editingStudent, schema);
-								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => switchEditorSubject(schema.name),
-									className: `rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${isCurrent ? "bg-emerald-900 text-white" : included ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-50 border border-dashed border-slate-300 text-slate-500 hover:bg-slate-100"}`,
-									children: [
-										schema.shortName,
-										" (",
-										toBanglaDigit(schema.fullMarks),
-										")",
-										!included && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "ml-1 opacity-75",
-											children: "· ফাঁকা"
-										})
-									]
-								}, schema.id);
-							})
+							children: activeSchemas.map((schema) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => switchEditorSubject(schema.name),
+								className: `rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${editingSchema.name === schema.name ? "bg-emerald-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`,
+								children: [
+									schema.shortName,
+									" (",
+									toBanglaDigit(schema.fullMarks),
+									")"
+								]
+							}, schema.id))
 						}),
 						(() => {
 							const totalObtained = draftDetail.continuousMarks + draftDetail.summativeMarks;
@@ -3641,7 +5006,7 @@ function EvaluationPage({ profile, onNavigate }) {
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 											className: "text-sm font-bold",
 											children: editingSchema.name
-										})] }), draftIsIncluded ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 											className: "flex flex-wrap items-center gap-4 text-xs sm:text-sm",
 											children: [
 												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
@@ -3695,69 +5060,60 @@ function EvaluationPage({ profile, onNavigate }) {
 															})
 														]
 													})]
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-													type: "button",
-													onClick: () => {
-														setDraftIsIncluded(false);
-														setDraftDetail(buildDetailForSchema2026(editingSchema, 0));
-													},
-													className: "rounded-lg border border-white/25 bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/20 whitespace-nowrap",
-													children: "ফাঁকা রাখুন"
 												})
 											]
-										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "rounded-lg bg-white/10 border border-white/20 px-3 py-1.5 text-xs font-semibold text-emerald-100",
-											children: "ফাঁকা — রেজাল্টে ধরা হচ্ছে না"
 										})]
 									}),
-									!draftIsIncluded && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 flex items-start gap-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "h-4 w-4 text-amber-700 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "এই বিষয়টি বর্তমানে ফাঁকা রাখা হয়েছে, তাই পূর্ণমান, গ্রেড বা পাস-ফেল হিসাবে ধরা হচ্ছে না। নিচে কোনো নম্বর (০ সহ) বসালে এটি রেজাল্টে যুক্ত হবে।" })]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 											className: "flex flex-wrap items-center justify-between gap-2",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
-												className: "text-xs sm:text-sm font-bold text-emerald-950",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
+												className: "text-xs sm:text-sm font-bold text-emerald-950 flex items-center gap-1.5",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "h-4 w-4 text-emerald-700" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+													"১. ধারাবাহিক মূল্যায়ন (৪টি ক্ষেত্র) — পূর্ণমান:",
+													" ",
+													toBanglaDigit(editingSchema.caMax)
+												] })]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "text-xs font-bold text-emerald-800 tabular-nums",
 												children: [
-													"১. ধারাবাহিক মূল্যায়নে প্রাপ্ত নম্বর — পূর্ণমান:",
+													"প্রাপ্ত: ",
+													toBanglaDigit(draftDetail.continuousMarks),
+													" /",
 													" ",
 													toBanglaDigit(editingSchema.caMax)
 												]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-												className: "text-[11px] text-emerald-800 mt-0.5",
-												children: [
-													"সরাসরি ধারাবাহিক মূল্যায়নের মোট প্রাপ্ত নম্বর (০ থেকে",
-													" ",
-													toBanglaDigit(editingSchema.caMax),
-													") এন্ট্রি করুন"
-												]
-											})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "flex items-center gap-2 shrink-0",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-													id: "ca-total-marks-input",
-													type: "number",
-													inputMode: "numeric",
-													min: 0,
-													max: editingSchema.caMax,
-													value: draftIsIncluded ? draftDetail.continuousMarks : "",
-													placeholder: "ফাঁকা",
-													onFocus: (e) => e.target.select(),
-													onChange: (e) => {
-														const raw = e.target.value;
-														if (!draftIsIncluded && raw === "") return;
-														setDraftIsIncluded(true);
-														handleCaTotalChange(Number(raw), editingSchema.caMax);
-													},
-													className: "w-24 rounded-xl border-2 border-emerald-600/40 bg-white px-3 py-2 text-center text-base font-extrabold text-slate-950 tabular-nums focus:border-emerald-700 focus:outline-none"
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-													className: "text-sm font-bold text-emerald-950 tabular-nums",
-													children: ["/ ", toBanglaDigit(editingSchema.caMax)]
-												})]
 											})]
-										})
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
+											children: editingSchema.caParts.map((part) => {
+												const val = draftDetail.caBreakdown?.[part.key] ?? 0;
+												return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between gap-3",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+														className: "text-xs font-semibold text-slate-800 leading-snug flex-1",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+															className: "text-emerald-800 font-bold mr-1",
+															children: part.code
+														}), part.label]
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: "flex items-center gap-1.5 shrink-0",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+															type: "number",
+															min: 0,
+															max: part.max,
+															value: val,
+															onChange: (e) => handleCaPartChange(part.key, Number(e.target.value), part.max),
+															className: "w-16 rounded-lg border border-slate-300 px-2 py-1 text-center text-sm font-bold tabular-nums"
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+															className: "text-xs text-slate-500 tabular-nums",
+															children: ["/ ", toBanglaDigit(part.max)]
+														})]
+													})]
+												}, part.key);
+											})
+										})]
 									}),
 									editingSchema.saMax > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3",
@@ -3812,15 +5168,9 @@ function EvaluationPage({ profile, onNavigate }) {
 													inputMode: "numeric",
 													min: 0,
 													max: editingSchema.saMax,
-													value: draftIsIncluded ? draftDetail.summativeMarks : "",
-													placeholder: "ফাঁকা",
+													value: draftDetail.summativeMarks,
 													onFocus: (e) => e.target.select(),
-													onChange: (e) => {
-														const raw = e.target.value;
-														if (!draftIsIncluded && raw === "") return;
-														setDraftIsIncluded(true);
-														handleSaTotalChange(Number(raw), editingSchema.saMax);
-													},
+													onChange: (e) => handleSaTotalChange(Number(e.target.value), editingSchema.saMax),
 													className: "w-24 rounded-xl border-2 border-emerald-600/40 bg-emerald-50/30 px-3 py-2 text-center text-base font-extrabold text-slate-950 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none"
 												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 													className: "text-sm font-bold text-slate-700 tabular-nums",
@@ -4003,7 +5353,7 @@ function EvaluationPage({ profile, onNavigate }) {
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
 												"মেধাক্রম:",
 												" ",
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: marksheetRow.meritRank > 0 ? `${toBanglaDigit(marksheetRow.meritRank)} তম` : "—" })
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", { children: [toBanglaDigit(marksheetRow.meritRank), " তম"] })
 											] }),
 											marksheetRow.attendancePct !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 												className: "col-span-2",
@@ -4073,11 +5423,7 @@ function EvaluationPage({ profile, onNavigate }) {
 													})
 												]
 											}) }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tbody", { children: [marksheetRow.evaluatedSubjectCount === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-												colSpan: marksheetRow.isConsolidated ? 9 : 6,
-												className: "border border-slate-700 p-4 text-center text-slate-500",
-												children: "এই শিক্ষার্থীর কোনো বিষয়ে এখনো নম্বর এন্ট্রি করা হয়নি।"
-											}) }), marksheetRow.bySubject.filter((sub) => sub.isIncluded).map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: marksheetRow.bySubject.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 													className: "border border-slate-700 p-2 font-semibold text-slate-950",
 													children: row.schema.name
@@ -4087,50 +5433,12 @@ function EvaluationPage({ profile, onNavigate }) {
 													children: toBanglaDigit(row.schema.fullMarks)
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "border border-slate-700 p-1.5 text-center font-medium",
-													children: marksheetRow.isConsolidated ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: toBanglaDigit(row.detail.continuousMarks) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "no-print inline-flex items-center justify-center gap-1",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-															type: "number",
-															inputMode: "numeric",
-															min: 0,
-															max: row.schema.caMax,
-															value: row.detail.continuousMarks,
-															onFocus: (e) => e.target.select(),
-															onChange: (e) => handleDirectSubjectMarksChange(marksheetRow.record.id, row.schema, "ca", Number(e.target.value)),
-															"aria-label": `${row.schema.name} ধারাবাহিক প্রাপ্ত নম্বর`,
-															className: "w-14 h-7 rounded border border-emerald-400 bg-white px-1 text-center text-xs font-bold text-slate-950 focus:border-emerald-700 focus:outline-none tabular-nums"
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-[11px] text-slate-500",
-															children: ["/", toBanglaDigit(row.schema.caMax)]
-														})]
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: "hidden print:inline font-medium",
-														children: toBanglaDigit(row.detail.continuousMarks)
-													})] })
+													className: "border border-slate-700 p-2 text-center font-medium",
+													children: toBanglaDigit(row.detail.continuousMarks)
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "border border-slate-700 p-1.5 text-center font-medium",
-													children: row.schema.saMax === 0 ? "প্রযোজ্য নয়" : marksheetRow.isConsolidated ? toBanglaDigit(row.detail.summativeMarks) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "no-print inline-flex items-center justify-center gap-1",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-															type: "number",
-															inputMode: "numeric",
-															min: 0,
-															max: row.schema.saMax,
-															value: row.detail.summativeMarks,
-															onFocus: (e) => e.target.select(),
-															onChange: (e) => handleDirectSubjectMarksChange(marksheetRow.record.id, row.schema, "sa", Number(e.target.value)),
-															"aria-label": `${row.schema.name} সামষ্টিক প্রাপ্ত নম্বর`,
-															className: "w-14 h-7 rounded border border-slate-300 bg-white px-1 text-center text-xs font-bold text-slate-950 focus:border-emerald-700 focus:outline-none tabular-nums"
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-[11px] text-slate-500",
-															children: ["/", toBanglaDigit(row.schema.saMax)]
-														})]
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: "hidden print:inline font-medium",
-														children: toBanglaDigit(row.detail.summativeMarks)
-													})] })
+													className: "border border-slate-700 p-2 text-center font-medium",
+													children: row.schema.saMax > 0 ? toBanglaDigit(row.detail.summativeMarks) : "প্রযোজ্য নয়"
 												}),
 												marksheetRow.isConsolidated && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
@@ -4154,7 +5462,7 @@ function EvaluationPage({ profile, onNavigate }) {
 													className: "border border-slate-700 p-2 text-center font-bold text-slate-950",
 													children: row.nctbGrade.grade
 												})
-											] }, row.schema.id))] }),
+											] }, row.schema.id)) }),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 												className: "bg-slate-100 font-bold text-slate-950",
 												children: [
@@ -4164,15 +5472,15 @@ function EvaluationPage({ profile, onNavigate }) {
 													}),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 														className: "border border-slate-700 p-2 text-center",
-														children: marksheetRow.maxTotal > 0 ? toBanglaDigit(marksheetRow.maxTotal) : "—"
+														children: toBanglaDigit(marksheetRow.maxTotal)
 													}),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 														className: "border border-slate-700 p-2 text-center",
-														children: marksheetRow.maxTotal > 0 ? toBanglaDigit(marksheetRow.caTotal) : "—"
+														children: toBanglaDigit(marksheetRow.caTotal)
 													}),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 														className: "border border-slate-700 p-2 text-center",
-														children: marksheetRow.saMaxTotal > 0 ? toBanglaDigit(marksheetRow.saTotal) : "—"
+														children: grandFullTotals.totalSaMax > 0 ? toBanglaDigit(marksheetRow.saTotal) : "—"
 													}),
 													marksheetRow.isConsolidated && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
 														colSpan: 3,
@@ -4181,7 +5489,7 @@ function EvaluationPage({ profile, onNavigate }) {
 													}),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 														className: "border border-slate-700 p-2 text-center",
-														children: marksheetRow.maxTotal > 0 ? toBanglaDigit(marksheetRow.grandTotal) : "—"
+														children: toBanglaDigit(marksheetRow.grandTotal)
 													}),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 														className: "border border-slate-700 p-2 text-center",
@@ -4221,14 +5529,19 @@ function EvaluationPage({ profile, onNavigate }) {
 										className: "rounded-xl border-2 border-slate-800 bg-slate-50 text-slate-950 p-3.5 flex flex-wrap justify-between gap-3 text-sm sm:text-base font-bold tabular-nums mb-3",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-												"মোট প্রাপ্ত:",
+												"মোট প্রাপ্ত: ",
+												toBanglaDigit(marksheetRow.grandTotal),
+												" /",
 												" ",
-												marksheetRow.maxTotal > 0 ? `${toBanglaDigit(marksheetRow.grandTotal)} / ${toBanglaDigit(marksheetRow.maxTotal)} (${toBanglaDigit(Math.round(marksheetRow.percentage))}%)` : "—"
+												toBanglaDigit(marksheetRow.maxTotal),
+												" (",
+												toBanglaDigit(Math.round(marksheetRow.percentage)),
+												"%)"
 											] }),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-												"মেধাক্রম:",
-												" ",
-												marksheetRow.meritRank > 0 ? `${toBanglaDigit(marksheetRow.meritRank)} তম` : "—"
+												"মেধাক্রম: ",
+												toBanglaDigit(marksheetRow.meritRank),
+												" তম"
 											] }),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
 												"গ্রেড: ",

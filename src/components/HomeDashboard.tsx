@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   ArrowUpRight,
   UserCheck,
+  Monitor,
 } from 'lucide-react';
 import { RouteKey, TeacherProfile } from '../types';
 import { toBanglaDigit } from '../utils/bangla';
@@ -22,6 +23,7 @@ interface HomeDashboardProps {
   onNavigate: (route: RouteKey) => void;
   onPrefetch: (route: RouteKey) => void;
   onOpenProfile: () => void;
+  onOpenDesktopLink: () => void;
 }
 
 interface ExamModuleDef {
@@ -132,6 +134,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigate,
   onPrefetch,
   onOpenProfile,
+  onOpenDesktopLink,
 }) => {
   const [storageTick, setStorageTick] = useState(0);
 
@@ -204,6 +207,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           >
             <UserCheck className="h-4 w-4" aria-hidden="true" />
             <span>বিদ্যালয় তথ্য</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenDesktopLink}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition-colors whitespace-nowrap"
+          >
+            <Monitor className="h-4 w-4 text-emerald-200" aria-hidden="true" />
+            <span>পিসি লিংক</span>
           </button>
 
           <img

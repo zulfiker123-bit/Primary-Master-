@@ -6,6 +6,7 @@ import {
   Users,
   Award,
   UserCheck,
+  Monitor,
 } from 'lucide-react';
 import { RouteKey } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -16,6 +17,7 @@ interface HeaderProps {
   onNavigate: (route: RouteKey) => void;
   onPrefetch: (route: RouteKey) => void;
   onOpenProfile: () => void;
+  onOpenDesktopLink: () => void;
 }
 
 const NAV_LINKS: { route: RouteKey; label: string }[] = [
@@ -35,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onPrefetch,
   onOpenProfile,
+  onOpenDesktopLink,
 }) => {
   const isCertRoute =
     currentRoute === 'certificate_general' ||
@@ -90,6 +93,15 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton />
+            <button
+              type="button"
+              onClick={onOpenDesktopLink}
+              title="পিসি লিংক"
+              aria-label="পিসি লিংক"
+              className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-100 hover:bg-white/20 hover:text-white transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            >
+              <Monitor className="h-4 w-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={onOpenProfile}

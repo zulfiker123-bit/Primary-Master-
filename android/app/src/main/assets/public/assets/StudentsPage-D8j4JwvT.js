@@ -1,41 +1,11 @@
 import { r as __toESM } from "./rolldown-runtime-SbdDWaPq.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CVQ4gMeL.js";
-import { B as Grid2x2, C as Scissors, D as Plus, E as Printer, F as LayoutGrid, G as FileSpreadsheet, J as FileDown, N as LoaderCircle, P as ListChecks, Q as ExternalLink, S as Search, T as RefreshCw, W as FileText, Y as FileCheck2, a as UserPlus, b as Share2, d as Trash2, dt as CircleAlert, et as Download, f as Tag, g as SquareCheckBig, h as Square, i as User, k as Pencil, lt as CircleCheck, mt as Camera, nt as CreditCard, ot as ClipboardPaste, p as Table2, pt as Check, r as Users, s as Upload, st as ClipboardList, t as X, ut as CircleArrowUp, v as SlidersHorizontal, vt as CalendarClock, w as RotateCcw, wt as ArrowUpRight, xt as BookOpenCheck } from "./vendor-ui-CEYkt3AX.js";
-import { n as smartExportWord, t as PageShell } from "./PageShell-IXrDXyRz.js";
-import { c as DPE_LOGO_SRC, d as OfficialWatermark, h as getFormattedBanglaDate, l as GOVT_MONOGRAM_SRC, m as downloadJsonFile, r as CLASS_LEVELS, t as useLocalStorage, u as OfficialA4Letterhead, v as toBanglaDigit } from "./index-N3Wr2xxv.js";
-import { t as STUDENT_RELIGIONS } from "./types-Bij4-037.js";
-import { a as exportStudentsToExcel, c as normalizePhone, d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, i as downloadStudentExcelTemplate, l as normalizeReligion, n as createEmptySheetRow, o as normalizeClassLevel, p as parseStudentsFromExcel, r as detectAndMapMatrix, s as normalizeGender, t as applyColumnMappingToMatrix, u as normalizeSection } from "./studentExcel-CANliQ7N.js";
-import { a as evaluateFlnEntryOverall, c as summarizeStudentFlnMonth, d as FLN_MONTHS, i as computeSuggestedMathScore, l as FLN_INDICATORS_BY_CLASS, m as getMonthTargetForClass, o as findStudentFlnRecord, p as buildInitialFlnRecords, t as allocatePercentagesTo100, u as FLN_LEVEL_META } from "./flnStudentSync-QuusRLfH.js";
-import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-CJLfO7hw.js";
-// src/components/StudentIdCardStudio.tsx
+import { $ as Camera, C as Printer, D as LoaderCircle, F as FileSpreadsheet, K as ClipboardPaste, L as FileDown, N as Grid2x2, O as ListChecks, P as FileText, Q as Check, R as FileCheck2, S as RefreshCw, T as Pencil, U as Download, W as CreditCard, X as CircleArrowUp, Y as CircleCheck, Z as CircleAlert, _ as SlidersHorizontal, a as UserPlus, b as Scissors, d as Trash2, et as CalendarClock, f as Tag, h as SquareCheckBig, i as User, k as LayoutGrid, m as Square, p as Table2, q as ClipboardList, r as Users, s as Upload, t as X, v as Share2, w as Plus, x as RotateCcw, y as Search } from "./vendor-ui-Dy3Wq1BL.js";
+import { i as smartExportWord, n as exportElementToA4Pdf, r as PageShell, t as triggerSmartPrint } from "./printHelper-8GhhipW4.js";
+import { f as OfficialA4Letterhead, l as toBanglaDigit, n as CLASS_LEVELS, o as downloadJsonFile, p as OfficialWatermark, s as getFormattedBanglaDate, t as useLocalStorage } from "./index-zzSaZK3v.js";
+import { a as exportStudentsToExcel, c as normalizePhone, d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, i as downloadStudentExcelTemplate, l as normalizeReligion, n as createEmptySheetRow, o as normalizeClassLevel, p as parseStudentsFromExcel, r as detectAndMapMatrix, s as normalizeGender, t as applyColumnMappingToMatrix, u as normalizeSection } from "./studentExcel-CGmL87n0.js";
+// src/utils/photoResize.ts
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
-var import_jsx_runtime = require_jsx_runtime();
-var CARD_THEMES = {
-	emerald: {
-		label: "সরকারি সবুজ",
-		headerBg: "#0F2922",
-		accentBg: "#ECFDF5",
-		accentText: "#065F46",
-		border: "#065F46",
-		footerBg: "#0F2922"
-	},
-	navy: {
-		label: "প্রাতিষ্ঠানিক নীল",
-		headerBg: "#172554",
-		accentBg: "#EFF6FF",
-		accentText: "#1E40AF",
-		border: "#1E3A8A",
-		footerBg: "#172554"
-	},
-	maroon: {
-		label: "ঐতিহ্যবাহী মেরুন",
-		headerBg: "#64131E",
-		accentBg: "#FFF1F2",
-		accentText: "#9F1239",
-		border: "#881337",
-		footerBg: "#64131E"
-	}
-};
 function resizePhotoToDataUrl(file) {
 	return new Promise((resolve, reject) => {
 		const reader = new FileReader();
@@ -69,829 +39,6 @@ function resizePhotoToDataUrl(file) {
 		reader.readAsDataURL(file);
 	});
 }
-var StudentIdCardStudio = ({ students, filteredStudents, selectedClass, profile, sheetRef, selectedIds, onChangeSelectedIds, onUpdateStudentPhoto, onAddQuickStudent, onPrint, onExportPdf, exportingPdf, onExportWord, exportingWord = false }) => {
-	const [scope, setScope] = (0, import_react.useState)("filtered");
-	const [layoutMode, setLayoutMode] = (0, import_react.useState)("front_only");
-	const [themeKey, setThemeKey] = (0, import_react.useState)("emerald");
-	const [sessionYear, setSessionYear] = (0, import_react.useState)("২০২৬");
-	const [showQuickForm, setShowQuickForm] = (0, import_react.useState)(false);
-	const defaultQuickClass = CLASS_LEVELS.includes(selectedClass) ? selectedClass : "পঞ্চম শ্রেণি";
-	const [quickStudent, setQuickStudent] = (0, import_react.useState)({
-		classLevel: defaultQuickClass,
-		section: "ক শাখা",
-		roll: "",
-		name: "",
-		gender: "ছাত্র",
-		religion: "ইসলাম",
-		fatherName: "",
-		motherName: "",
-		dob: "",
-		guardianPhone: "",
-		village: "",
-		bloodGroup: "",
-		photoDataUrl: void 0,
-		sessionYear: "২০২৬"
-	});
-	const theme = CARD_THEMES[themeKey];
-	const cardStudents = (0, import_react.useMemo)(() => {
-		if (scope === "all") return students;
-		if (scope === "selected") {
-			const idSet = new Set(selectedIds);
-			const picked = students.filter((s) => idSet.has(s.id));
-			return picked.length > 0 ? picked : filteredStudents;
-		}
-		return filteredStudents;
-	}, [
-		scope,
-		students,
-		filteredStudents,
-		selectedIds
-	]);
-	const toggleSelect = (id) => {
-		if (selectedIds.includes(id)) onChangeSelectedIds(selectedIds.filter((x) => x !== id));
-		else onChangeSelectedIds([...selectedIds, id]);
-	};
-	const selectAllFiltered = () => {
-		onChangeSelectedIds(filteredStudents.map((s) => s.id));
-		setScope("selected");
-	};
-	const handleQuickPhoto = async (e) => {
-		const file = e.target.files?.[0];
-		e.target.value = "";
-		if (!file) return;
-		try {
-			const dataUrl = await resizePhotoToDataUrl(file);
-			setQuickStudent((prev) => ({
-				...prev,
-				photoDataUrl: dataUrl
-			}));
-		} catch {}
-	};
-	const handleRowPhotoUpload = async (studentId, e) => {
-		const file = e.target.files?.[0];
-		e.target.value = "";
-		if (!file) return;
-		try {
-			onUpdateStudentPhoto(studentId, await resizePhotoToDataUrl(file));
-		} catch {}
-	};
-	const handleQuickSubmit = (e) => {
-		e.preventDefault();
-		if (!quickStudent.name.trim()) return;
-		onAddQuickStudent({
-			...quickStudent,
-			roll: quickStudent.roll.trim() || toBanglaDigit(String(filteredStudents.length + 1).padStart(2, "0")),
-			sessionYear
-		});
-		setShowQuickForm(false);
-		setQuickStudent({
-			classLevel: defaultQuickClass,
-			section: "ক শাখা",
-			roll: "",
-			name: "",
-			gender: "ছাত্র",
-			religion: "ইসলাম",
-			fatherName: "",
-			motherName: "",
-			dob: "",
-			guardianPhone: "",
-			village: "",
-			bloodGroup: "",
-			photoDataUrl: void 0,
-			sessionYear
-		});
-	};
-	const schoolName = profile.school || "৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়";
-	const schoolAddress = `${profile.villagePost ? profile.villagePost + ", " : ""}${profile.upazila || "আশাশুনি"}, ${profile.district || "সাতক্ষীরা"}`;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-4",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "no-print rounded-2xl bg-white border border-stone-200 p-4 space-y-4",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-2.5",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "h-10 w-10 rounded-xl bg-emerald-950 text-white flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreditCard, {
-								className: "h-5 w-5",
-								"aria-hidden": "true"
-							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: "text-sm sm:text-base font-bold text-slate-900",
-							children: "শিক্ষার্থী আইডি কার্ড স্টুডিও (Portrait · ৩.৩৭ × ২.১২ ইঞ্চি)"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs text-slate-500",
-							children: "লোগো, স্কুলের নাম, শিক্ষার্থীর নাম, বাবার নাম, শ্রেণি, রোল ও অভিভাবকের মোবাইলসহ পোর্ট্রেট আইডি কার্ড (A4 প্রিন্ট/PDF)"
-						})] })]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-wrap items-center gap-2",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: () => setShowQuickForm((v) => !v),
-								className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserPlus, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "নতুন কার্ড তৈরি" })]
-							}),
-							onExportWord && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: onExportWord,
-								disabled: exportingWord || cardStudents.length === 0,
-								className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60 whitespace-nowrap",
-								children: [exportingWord ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
-									className: "h-4 w-4 animate-spin",
-									"aria-hidden": "true"
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: exportingWord ? "Word তৈরি হচ্ছে..." : "আইডি কার্ড Word (.docx)" })]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: onExportPdf,
-								disabled: exportingPdf || cardStudents.length === 0,
-								className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 whitespace-nowrap",
-								children: [exportingPdf ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
-									className: "h-4 w-4 animate-spin",
-									"aria-hidden": "true"
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileDown, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: exportingPdf ? "PDF তৈরি হচ্ছে..." : "আইডি কার্ড PDF (A4)" })]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: onPrint,
-								disabled: cardStudents.length === 0,
-								className: "inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0F2922] px-3.5 text-xs font-semibold text-white hover:bg-emerald-950 disabled:opacity-60 whitespace-nowrap",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Printer, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-									"A4 প্রিন্ট (",
-									toBanglaDigit(cardStudents.length),
-									" জন)"
-								] })]
-							})
-						]
-					})]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "grid grid-cols-1 md:grid-cols-4 gap-3 text-xs",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-							className: "block font-semibold text-slate-600 mb-1",
-							children: "কার্ড প্রিন্ট তালিকা"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-							value: scope,
-							onChange: (e) => setScope(e.target.value),
-							className: "w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 font-medium text-slate-800",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
-									value: "filtered",
-									children: [
-										selectedClass,
-										" (",
-										toBanglaDigit(filteredStudents.length),
-										" জন)"
-									]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
-									value: "selected",
-									children: [
-										"নির্বাচিত শিক্ষার্থী (",
-										toBanglaDigit(selectedIds.length),
-										" জন)"
-									]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
-									value: "all",
-									children: [
-										"সকল শ্রেণি (",
-										toBanglaDigit(students.length),
-										" জন)"
-									]
-								})
-							]
-						})] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-							className: "block font-semibold text-slate-600 mb-1",
-							children: "কার্ডের লেআউট"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-							value: layoutMode,
-							onChange: (e) => setLayoutMode(e.target.value),
-							className: "w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 font-medium text-slate-800",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-								value: "front_only",
-								children: "শুধু সামনের দিক — Portrait (১ পৃষ্ঠায় ৯টি কার্ড)"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-								value: "front_and_back",
-								children: "সামনে + পেছনে দুই পাশ — Portrait জোড়া"
-							})]
-						})] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-							className: "block font-semibold text-slate-600 mb-1",
-							children: "কার্ডের রঙের থিম"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "flex gap-1.5",
-							children: Object.keys(CARD_THEMES).map((key) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => setThemeKey(key),
-								className: `flex-1 h-10 rounded-xl border text-[11px] font-semibold transition-colors whitespace-nowrap px-2 ${themeKey === key ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"}`,
-								children: CARD_THEMES[key].label
-							}, key))
-						})] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-							className: "block font-semibold text-slate-600 mb-1",
-							children: "শিক্ষাবর্ষ / মেয়াদ"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-							type: "text",
-							value: sessionYear,
-							onChange: (e) => setSessionYear(e.target.value),
-							placeholder: "২০২৬",
-							className: "w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 font-semibold text-slate-800"
-						})] })
-					]
-				}),
-				showQuickForm && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-					onSubmit: handleQuickSubmit,
-					className: "rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-xs font-bold text-emerald-950",
-								children: "দ্রুত নতুন শিক্ষার্থীর তথ্য ও ছবি যোগ করে আইডি কার্ড তৈরি করুন"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => setShowQuickForm(false),
-								className: "text-xs text-slate-500 hover:text-slate-800 font-semibold",
-								children: "বন্ধ করুন"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "শ্রেণি"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
-									value: quickStudent.classLevel,
-									onChange: (e) => setQuickStudent({
-										...quickStudent,
-										classLevel: e.target.value
-									}),
-									className: "w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5",
-									children: CLASS_LEVELS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: c,
-										children: c
-									}, c))
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "শিক্ষার্থীর নাম *"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									required: true,
-									value: quickStudent.name,
-									onChange: (e) => setQuickStudent({
-										...quickStudent,
-										name: e.target.value
-									}),
-									placeholder: "পূর্ণ নাম লিখুন",
-									className: "w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5"
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "রোল নং"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: quickStudent.roll,
-									onChange: (e) => setQuickStudent({
-										...quickStudent,
-										roll: e.target.value
-									}),
-									placeholder: "০৩",
-									className: "w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5"
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "শাখা"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: quickStudent.section,
-									onChange: (e) => setQuickStudent({
-										...quickStudent,
-										section: e.target.value
-									}),
-									placeholder: "ক শাখা",
-									className: "w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5"
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "পিতার নাম"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: quickStudent.fatherName,
-									onChange: (e) => setQuickStudent({
-										...quickStudent,
-										fatherName: e.target.value
-									}),
-									className: "w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5"
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "মাতার নাম"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: quickStudent.motherName,
-									onChange: (e) => setQuickStudent({
-										...quickStudent,
-										motherName: e.target.value
-									}),
-									className: "w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5"
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "ধর্ম, জন্ম তারিখ ও রক্তের গ্রুপ"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex gap-1",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
-											value: quickStudent.religion || "ইসলাম",
-											onChange: (e) => setQuickStudent({
-												...quickStudent,
-												religion: e.target.value
-											}),
-											"aria-label": "ধর্ম",
-											className: "w-1/3 h-9 rounded-lg border border-slate-200 bg-white px-1",
-											children: STUDENT_RELIGIONS.map((rel) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: rel,
-												children: rel
-											}, rel))
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-											type: "text",
-											value: quickStudent.dob,
-											onChange: (e) => setQuickStudent({
-												...quickStudent,
-												dob: e.target.value
-											}),
-											placeholder: "১২/০৫/২০১৬",
-											className: "w-2/5 h-9 rounded-lg border border-slate-200 bg-white px-1.5"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-											value: quickStudent.bloodGroup || "",
-											onChange: (e) => setQuickStudent({
-												...quickStudent,
-												bloodGroup: e.target.value
-											}),
-											className: "w-1/4 h-9 rounded-lg border border-slate-200 bg-white px-1",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "",
-												children: "রক্ত"
-											}), [
-												"A+",
-												"A-",
-												"B+",
-												"B-",
-												"O+",
-												"O-",
-												"AB+",
-												"AB-"
-											].map((bg) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: bg,
-												children: bg
-											}, bg))]
-										})
-									]
-								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "block font-semibold text-slate-600 mb-1",
-									children: "অভিভাবকের মোবাইল ও গ্রাম"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex gap-1.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-										type: "tel",
-										value: quickStudent.guardianPhone,
-										onChange: (e) => setQuickStudent({
-											...quickStudent,
-											guardianPhone: e.target.value
-										}),
-										placeholder: "017...",
-										className: "w-1/2 h-9 rounded-lg border border-slate-200 bg-white px-2"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-										type: "text",
-										value: quickStudent.village,
-										onChange: (e) => setQuickStudent({
-											...quickStudent,
-											village: e.target.value
-										}),
-										placeholder: "গ্রাম",
-										className: "w-1/2 h-9 rounded-lg border border-slate-200 bg-white px-2"
-									})]
-								})] })
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap items-center justify-between gap-2 pt-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-								className: "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, {
-										className: "h-3.5 w-3.5 text-emerald-700",
-										"aria-hidden": "true"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: quickStudent.photoDataUrl ? "ছবি পরিবর্তন করুন" : "শিক্ষার্থীর ছবি আপলোড করুন" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-										type: "file",
-										accept: "image/*",
-										onChange: handleQuickPhoto,
-										className: "hidden"
-									})
-								]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "submit",
-								className: "inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-800 px-4 text-xs font-semibold text-white hover:bg-emerald-900",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "তালিকায় যোগ ও কার্ড তৈরি করুন" })]
-							})]
-						})
-					]
-				}),
-				filteredStudents.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "border-t border-stone-100 pt-3 space-y-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-wrap items-center justify-between gap-2 text-xs",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "font-semibold text-slate-700",
-							children: [
-								"কার্ড নির্বাচন ও ছবি আপলোড (",
-								selectedClass,
-								"):"
-							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: selectAllFiltered,
-								className: "text-emerald-800 font-semibold hover:underline",
-								children: "সবাইকে নির্বাচন করুন"
-							}), selectedIds.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => onChangeSelectedIds([]),
-								className: "text-slate-500 hover:text-slate-800",
-								children: "নির্বাচন মুছুন"
-							})]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2",
-						children: filteredStudents.map((st) => {
-							const isPicked = selectedIds.includes(st.id);
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: `flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${isPicked ? "border-emerald-400 bg-emerald-50/70" : "border-stone-200 bg-stone-50/60"}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => {
-										toggleSelect(st.id);
-										setScope("selected");
-									},
-									className: "flex items-center gap-2 min-w-0 text-left flex-1",
-									children: [
-										isPicked ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SquareCheckBig, { className: "h-4 w-4 text-emerald-700 shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Square, { className: "h-4 w-4 text-slate-400 shrink-0" }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-											className: "font-bold text-slate-700 tabular-nums shrink-0",
-											children: [toBanglaDigit(st.roll), "."]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "font-semibold text-slate-900 truncate",
-											children: st.name
-										})
-									]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									className: "inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-stone-100 shrink-0",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, {
-											className: "h-3.5 w-3.5 text-emerald-700",
-											"aria-hidden": "true"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: st.photoDataUrl ? "ছবি বদল" : "ছবি দিন" }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-											type: "file",
-											accept: "image/*",
-											onChange: (e) => handleRowPhotoUpload(st.id, e),
-											className: "hidden"
-										})
-									]
-								})]
-							}, st.id);
-						})
-					})]
-				})
-			]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			ref: sheetRef,
-			className: "print-only-sheet preserve-card-scale rounded-2xl bg-white border border-stone-200 p-4 sm:p-6 shadow-xs",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3 text-[11px] text-slate-600",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-					className: "font-bold text-slate-900",
-					children: [schoolName, " — শিক্ষার্থী পরিচয়পত্র (Portrait · ৩.৩৭ × ২.১২ ইঞ্চি)"]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-					"মোট কার্ড: ",
-					toBanglaDigit(cardStudents.length),
-					"টি · শিক্ষাবর্ষ: ",
-					sessionYear,
-					" (A4 মার্জিনবিহীন)"
-				] })]
-			}), cardStudents.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "py-14 text-center text-sm text-slate-500",
-				children: "আইডি কার্ড তৈরি করার জন্য উপরে “নতুন কার্ড তৈরি” অথবা শিক্ষার্থী রেজিস্টারে শিক্ষার্থী যোগ করুন।"
-			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: `grid gap-3 ${layoutMode === "front_only" ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 print:grid-cols-3 justify-items-center" : "grid-cols-1 justify-items-center"}`,
-				children: cardStudents.map((student) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					style: {
-						breakInside: "avoid",
-						pageBreakInside: "avoid"
-					},
-					className: `${layoutMode === "front_and_back" ? "flex flex-col sm:flex-row items-center gap-3 p-2 border border-dashed border-slate-300 rounded-lg bg-slate-50/40" : "p-1 border border-dashed border-slate-300 rounded-lg"}`,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						style: {
-							width: "2.12in",
-							height: "3.37in",
-							borderColor: theme.border,
-							backgroundColor: "#FFFFFF"
-						},
-						className: "relative overflow-hidden rounded-lg border-2 flex flex-col justify-between text-slate-900 shadow-2xs shrink-0 box-border",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								"aria-hidden": "true",
-								className: "pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.055]",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-									src: GOVT_MONOGRAM_SRC,
-									alt: "",
-									className: "w-28 h-28 object-contain"
-								})
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								style: { backgroundColor: theme.headerBg },
-								className: "relative z-10 px-2 pt-1.5 pb-1.5 text-white shrink-0",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center justify-between gap-1",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-												src: GOVT_MONOGRAM_SRC,
-												alt: "জাতীয় মনোগ্রাম",
-												className: "h-6 w-6 rounded-full bg-white p-0.5 object-contain shrink-0"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "text-[6.8px] font-semibold text-emerald-100 text-center leading-tight",
-												children: [
-													"গণপ্রজাতন্ত্রী বাংলাদেশ সরকার",
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-													"প্রাথমিক শিক্ষা অধিদপ্তর"
-												]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-												src: DPE_LOGO_SRC,
-												alt: "বিদ্যালয়/অধিদপ্তর লোগো",
-												className: "h-6 w-6 rounded-md bg-white p-0.5 object-contain shrink-0"
-											})
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "mt-1 text-center text-[9.2px] font-extrabold leading-tight text-white line-clamp-2",
-										children: schoolName
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "mt-0.5 text-center",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-											className: "inline-block rounded-xs bg-white/15 px-1.5 py-0.5 text-[7px] font-bold tracking-wide text-amber-200",
-											children: ["শিক্ষার্থী পরিচয়পত্র · ", student.sessionYear || sessionYear]
-										})
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "relative z-10 flex-1 flex flex-col items-center justify-between px-2.5 py-1.5 min-h-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex flex-col items-center shrink-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										style: { borderColor: theme.border },
-										className: "w-[21mm] h-[24mm] rounded-md border-2 overflow-hidden bg-slate-100 flex items-center justify-center shadow-2xs",
-										children: student.photoDataUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-											src: student.photoDataUrl,
-											alt: student.name,
-											className: "w-full h-full object-cover"
-										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex flex-col items-center justify-center text-slate-400",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, {
-												className: "h-7 w-7",
-												"aria-hidden": "true"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[7px] font-semibold mt-0.5",
-												children: "ছবি"
-											})]
-										})
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										style: { color: theme.accentText },
-										className: "mt-1 text-center text-[10.5px] font-extrabold leading-tight line-clamp-2",
-										children: student.name
-									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									style: {
-										backgroundColor: theme.accentBg,
-										borderColor: "#CBD5E1"
-									},
-									className: "w-full rounded-md border px-2 py-1.5 text-[8.2px] leading-[1.38] space-y-0.5",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-baseline justify-between gap-1 border-b border-slate-200/80 pb-0.5",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-semibold text-slate-600 shrink-0",
-												children: "শ্রেণি:"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "font-bold text-slate-950 text-right truncate",
-												children: [student.classLevel, student.section && student.section !== "প্রযোজ্য নয়" ? ` (${student.section})` : ""]
-											})]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-baseline justify-between gap-1 border-b border-slate-200/80 pb-0.5 tabular-nums",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-semibold text-slate-600 shrink-0",
-												children: "রোল নং:"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												style: { color: theme.accentText },
-												className: "font-extrabold text-[9px] text-right",
-												children: toBanglaDigit(student.roll || "—")
-											})]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-baseline justify-between gap-1 border-b border-slate-200/80 pb-0.5",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-semibold text-slate-600 shrink-0",
-												children: "বাবার নাম:"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-semibold text-slate-900 text-right truncate",
-												children: student.fatherName || "—"
-											})]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-baseline justify-between gap-1 tabular-nums",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-semibold text-slate-600 shrink-0",
-												children: "অভিভাবক:"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-bold text-slate-950 font-mono text-[8.3px] text-right",
-												children: student.guardianPhone || "—"
-											})]
-										})
-									]
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								style: { backgroundColor: theme.footerBg },
-								className: "relative z-10 px-2 py-1 flex items-center justify-between gap-1 text-[6.6px] text-white shrink-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-emerald-100 truncate max-w-[52%]",
-									children: schoolAddress
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "border-t border-white/60 pt-0.5 font-bold text-amber-200 shrink-0",
-									children: "প্রধান শিক্ষকের স্বাক্ষর"
-								})]
-							})
-						]
-					}), layoutMode === "front_and_back" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						style: {
-							width: "2.12in",
-							height: "3.37in",
-							borderColor: theme.border,
-							backgroundColor: "#FFFFFF"
-						},
-						className: "relative overflow-hidden rounded-lg border-2 flex flex-col justify-between text-slate-900 shadow-2xs shrink-0 box-border",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								"aria-hidden": "true",
-								className: "pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.05]",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-									src: "/assets/aistudio/IMG_37af5b1e-49c8-43ce-b5f9-886334f0761d_f8bf63d3.png",
-									alt: "",
-									className: "w-24 h-24 object-contain"
-								})
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								style: { backgroundColor: theme.headerBg },
-								className: "relative z-10 px-2 py-1.5 text-center text-white shrink-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-[8.5px] font-bold tracking-wide",
-									children: "জরুরি তথ্য ও নির্দেশনাবলি"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-[7px] text-emerald-100 truncate mt-0.5",
-									children: schoolName
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "relative z-10 px-2.5 py-2 text-[8px] leading-[1.45] space-y-1 flex-1",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "truncate",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-											className: "text-slate-700",
-											children: "মাতার নাম: "
-										}), student.motherName || "—"]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "truncate tabular-nums",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-											className: "text-slate-700",
-											children: "জন্ম তারিখ: "
-										}), student.dob ? toBanglaDigit(student.dob) : "—"]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "truncate",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-												className: "text-slate-700",
-												children: "রক্তের গ্রুপ: "
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-bold text-rose-700",
-												children: student.bloodGroup || "—"
-											}),
-											student.religion ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-												" · ",
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-													className: "text-slate-700",
-													children: "ধর্ম: "
-												}),
-												student.religion
-											] }) : null
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "truncate",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-											className: "text-slate-700",
-											children: "গ্রাম/ঠিকানা: "
-										}), student.village || "—"]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "line-clamp-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-											className: "text-slate-700",
-											children: "বিদ্যালয়ের ঠিকানা: "
-										}), schoolAddress]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "truncate tabular-nums",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-											className: "text-slate-700",
-											children: "বিদ্যালয় মোবাইল: "
-										}), profile.phone || "—"]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										className: "truncate tabular-nums",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-											className: "text-slate-700",
-											children: "আইডি নং: "
-										}), student.stipendId || student.id.slice(-6).toUpperCase()]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										style: { backgroundColor: theme.accentBg },
-										className: "rounded border border-slate-200 px-2 py-1.5 mt-1.5 text-[7.1px] text-slate-700 leading-snug space-y-0.5",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-												className: "font-bold text-slate-900",
-												children: "জরুরি নির্দেশনা:"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "১. বিদ্যালয়ে অবস্থানকালে পরিচয়পত্র সাথে রাখা বাধ্যতামূলক।" }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "২. কার্ডটি হারিয়ে গেলে বিদ্যালয় বা অভিভাবকের নম্বরে যোগাযোগ করুন।" })
-										]
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								style: { backgroundColor: theme.footerBg },
-								className: "relative z-10 px-2.5 py-1 flex items-center justify-between text-[7px] text-emerald-100 shrink-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "পোর্ট্রেট (৩.৩৭×২.১২\")" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-semibold text-white",
-									children: ["মেয়াদ: ", student.sessionYear || sessionYear]
-								})]
-							})
-						]
-					})]
-				}, student.id))
-			})]
-		})]
-	});
-};
 // src/utils/examPrintHelpers.ts
 var EXAM_TITLE_PRESETS = [
 	"১ম প্রান্তিক মূল্যায়ন ২০২৬",
@@ -1129,6 +276,7 @@ function buildExamSeatPlan({ students, mode, seatsPerBench, benchesPerRoom, room
 	};
 }
 // src/components/StudentAdmitCardStudio.tsx
+var import_jsx_runtime = require_jsx_runtime();
 var DEFAULT_FIELDS_STANDARD = {
 	showMonogramLogo: true,
 	showSchoolAddress: true,
@@ -2565,7 +1713,7 @@ var StudentAdmitCardStudio = ({ students, filteredStudents, selectedClass, profi
 	});
 };
 // src/components/StudentSummaryDashboard.tsx
-var StudentSummaryDashboard = ({ allStudents, filteredStudents, selectedClass, selectedSection, flnRecords = [], selectedFlnMonth = (/* @__PURE__ */ new Date()).getMonth(), onOpenFlnPage }) => {
+var StudentSummaryDashboard = ({ allStudents, filteredStudents, selectedClass, selectedSection }) => {
 	const [scope, setScope] = (0, import_react.useState)("class");
 	const stats = (0, import_react.useMemo)(() => {
 		const source = scope === "class" ? filteredStudents : allStudents;
@@ -2573,62 +1721,17 @@ var StudentSummaryDashboard = ({ allStudents, filteredStudents, selectedClass, s
 		const boys = source.filter((s) => s.gender === "ছাত্র").length;
 		const girls = source.filter((s) => s.gender === "ছাত্রী").length;
 		const boysPct = total > 0 ? Math.round(boys / total * 100) : 0;
-		const girlsPct = total > 0 ? 100 - boysPct : 0;
-		let flnMastered = 0;
-		let flnDeveloping = 0;
-		let flnRemedial = 0;
-		let flnPending = 0;
-		let wpmSum = 0;
-		let wpmCount = 0;
-		let flnPctSum = 0;
-		let flnAssessed = 0;
-		source.forEach((student) => {
-			const rec = findStudentFlnRecord(student, flnRecords);
-			const summary = summarizeStudentFlnMonth(rec, student.classLevel, selectedFlnMonth);
-			if (!summary.hasData || !summary.overall) flnPending += 1;
-			else {
-				flnAssessed += 1;
-				flnPctSum += summary.percent;
-				if (summary.overall === "mastered") flnMastered += 1;
-				else if (summary.overall === "developing") flnDeveloping += 1;
-				else flnRemedial += 1;
-				if (typeof summary.readingWpm === "number" && summary.readingWpm > 0) {
-					wpmSum += summary.readingWpm;
-					wpmCount += 1;
-				}
-			}
-		});
-		const avgWpm = wpmCount > 0 ? Math.round(wpmSum / wpmCount) : 0;
-		const avgFlnPct = flnAssessed > 0 ? Math.round(flnPctSum / flnAssessed) : 0;
-		const [flnMasteredPct, flnDevelopingPct, flnRemedialPct, flnPendingPct] = allocatePercentagesTo100([
-			flnMastered,
-			flnDeveloping,
-			flnRemedial,
-			flnPending
-		]);
 		return {
 			total,
 			boys,
 			girls,
 			boysPct,
-			girlsPct,
-			flnMastered,
-			flnDeveloping,
-			flnRemedial,
-			flnPending,
-			flnMasteredPct,
-			flnDevelopingPct,
-			flnRemedialPct,
-			flnPendingPct,
-			avgWpm,
-			avgFlnPct
+			girlsPct: total > 0 ? 100 - boysPct : 0
 		};
 	}, [
 		allStudents,
 		filteredStudents,
-		flnRecords,
-		scope,
-		selectedFlnMonth
+		scope
 	]);
 	const radius = 36;
 	const circumference = 2 * Math.PI * radius;
@@ -2638,684 +1741,253 @@ var StudentSummaryDashboard = ({ allStudents, filteredStudents, selectedClass, s
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		"aria-label": "শিক্ষার্থী সারসংক্ষেপ ড্যাশবোর্ড",
 		className: "no-print mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 mb-4",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2.5 min-w-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, {
-							className: "h-4.5 w-4.5",
-							"aria-hidden": "true"
-						})
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "min-w-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: "text-sm sm:text-base font-bold text-slate-900",
-							children: "শিক্ষার্থী পরিসংখ্যান ও লিঙ্গভিত্তিক অনুপাত"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs text-slate-500 truncate",
-							children: scopeLabel
-						})]
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					role: "group",
-					"aria-label": "পরিসংখ্যান পরিসর নির্বাচন",
-					className: "inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 shrink-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => setScope("class"),
-						"aria-pressed": scope === "class",
-						className: `rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${scope === "class" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
-						children: [
-							"নির্বাচিত শ্রেণি (",
-							toBanglaDigit(filteredStudents.length),
-							")"
-						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => setScope("all"),
-						"aria-pressed": scope === "all",
-						className: `rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${scope === "all" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
-						children: [
-							"সকল শ্রেণি (",
-							toBanglaDigit(allStudents.length),
-							")"
-						]
-					})]
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "grid grid-cols-1 lg:grid-cols-12 gap-5 items-center",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 rounded-xl bg-slate-50/70 border border-slate-200/80",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-4",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-xs font-medium text-slate-500",
-									children: "মোট শিক্ষার্থী"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-1 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums",
-									children: [toBanglaDigit(stats.total), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "ml-1 text-xs font-medium text-slate-500",
-										children: "জন"
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-1 text-xs text-slate-500 tabular-nums",
-									children: [
-										"বিদ্যালয়ে মোট: ",
-										toBanglaDigit(allStudents.length),
-										" জন"
-									]
-								})
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-4",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-xs font-medium text-slate-500",
-									children: "মোট ছাত্র"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-1 text-2xl sm:text-3xl font-bold text-blue-700 tabular-nums",
-									children: [toBanglaDigit(stats.boys), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "ml-1 text-xs font-medium text-slate-500",
-										children: "জন"
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-1 text-xs font-medium text-blue-700 tabular-nums",
-									children: [
-										"শতকরা হার: ",
-										toBanglaDigit(stats.boysPct),
-										"%"
-									]
-								})
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-4",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-xs font-medium text-slate-500",
-									children: "মোট ছাত্রী"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-1 text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums",
-									children: [toBanglaDigit(stats.girls), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "ml-1 text-xs font-medium text-slate-500",
-										children: "জন"
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-1 text-xs font-medium text-emerald-700 tabular-nums",
-									children: [
-										"শতকরা হার: ",
-										toBanglaDigit(stats.girlsPct),
-										"%"
-									]
-								})
-							]
-						})
-					]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "lg:col-span-5 flex items-center gap-4 sm:gap-5",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "relative h-24 w-24 shrink-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-							viewBox: "0 0 100 100",
-							className: "h-full w-full -rotate-90",
-							role: "img",
-							"aria-label": `ছাত্র ${stats.boysPct} শতাংশ এবং ছাত্রী ${stats.girlsPct} শতাংশ`,
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "50",
-									cy: "50",
-									r: radius,
-									fill: "none",
-									stroke: "#e2e8f0",
-									strokeWidth: "12"
-								}),
-								stats.total > 0 && stats.boys > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "50",
-									cy: "50",
-									r: radius,
-									fill: "none",
-									stroke: "#2563eb",
-									strokeWidth: "12",
-									strokeDasharray: `${boysStroke} ${circumference}`,
-									strokeDashoffset: 0
-								}),
-								stats.total > 0 && stats.girls > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "50",
-									cy: "50",
-									r: radius,
-									fill: "none",
-									stroke: "#059669",
-									strokeWidth: "12",
-									strokeDasharray: `${girlsStroke} ${circumference}`,
-									strokeDashoffset: -boysStroke
-								})
-							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "absolute inset-0 flex flex-col items-center justify-center text-center",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-base font-bold text-slate-900 leading-none tabular-nums",
-								children: toBanglaDigit(stats.total)
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-[11px] text-slate-500 mt-0.5",
-								children: "মোট"
-							})]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex-1 min-w-0 space-y-2.5",
-						children: stats.total === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs text-slate-500",
-							children: "এই পরিসরে এখনো কোনো শিক্ষার্থীর তথ্য নেই। নতুন ভর্তি বা Excel আপলোড করলে অনুপাত দেখা যাবে।"
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-							viewBox: "0 0 100 8",
-							preserveAspectRatio: "none",
-							className: "h-2.5 w-full overflow-hidden rounded-full bg-slate-100",
-							"aria-hidden": "true",
-							children: [stats.boysPct > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-								x: 0,
-								y: 0,
-								width: stats.boysPct,
-								height: 8,
-								fill: "#2563eb"
-							}), stats.girlsPct > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-								x: stats.boysPct,
-								y: 0,
-								width: stats.girlsPct,
-								height: 8,
-								fill: "#059669"
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "space-y-1.5 text-xs",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-between gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "inline-flex items-center gap-2 font-medium text-slate-700",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "h-2.5 w-2.5 rounded-xs bg-blue-600 shrink-0",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ছাত্র" })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-semibold text-slate-900 tabular-nums",
-									children: [
-										toBanglaDigit(stats.boys),
-										" জন (",
-										toBanglaDigit(stats.boysPct),
-										"%)"
-									]
-								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-between gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "inline-flex items-center gap-2 font-medium text-slate-700",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "h-2.5 w-2.5 rounded-xs bg-emerald-600 shrink-0",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ছাত্রী" })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-semibold text-slate-900 tabular-nums",
-									children: [
-										toBanglaDigit(stats.girls),
-										" জন (",
-										toBanglaDigit(stats.girlsPct),
-										"%)"
-									]
-								})]
-							})]
-						})] })
-					})]
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2.5 min-w-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-800 shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpenCheck, {
-							className: "h-4 w-4",
-							"aria-hidden": "true"
-						})
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "min-w-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "text-xs font-bold text-slate-800",
-							children: [
-								"শিক্ষার্থীদের FLN অবস্থা (",
-								FLN_MONTHS[selectedFlnMonth]?.name || "চলতি মাস",
-								")"
-							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-[11px] text-slate-500",
-							children: stats.avgWpm > 0 || stats.avgFlnPct > 0 ? `সার্বিক FLN: ${toBanglaDigit(stats.avgFlnPct)}% · গড় পঠন গতি: ${toBanglaDigit(stats.avgWpm)} শব্দ/মিনিট` : "মাসিক FLN মূল্যায়ন থেকে স্বয়ংক্রিয়ভাবে % হিসাবকৃত"
-						})]
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center gap-2",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: `inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums ${FLN_LEVEL_META.mastered.badgeClass}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: FLN_LEVEL_META.mastered.symbol }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-								"অর্জিত: ",
-								toBanglaDigit(stats.flnMastered),
-								" জন (",
-								toBanglaDigit(stats.flnMasteredPct),
-								"%)"
-							] })]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: `inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums ${FLN_LEVEL_META.developing.badgeClass}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: FLN_LEVEL_META.developing.symbol }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-								"অগ্রসরমান: ",
-								toBanglaDigit(stats.flnDeveloping),
-								" জন (",
-								toBanglaDigit(stats.flnDevelopingPct),
-								"%)"
-							] })]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: `inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums ${FLN_LEVEL_META.remedial.badgeClass}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: FLN_LEVEL_META.remedial.symbol }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-								"সহায়তা প্রয়োজন: ",
-								toBanglaDigit(stats.flnRemedial),
-								" জন (",
-								toBanglaDigit(stats.flnRemedialPct),
-								"%)"
-							] })]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 tabular-nums",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-								"মূল্যায়ন বাকি: ",
-								toBanglaDigit(stats.flnPending),
-								" জন (",
-								toBanglaDigit(stats.flnPendingPct),
-								"%)"
-							] })
-						}),
-						onOpenFlnPage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: onOpenFlnPage,
-							className: "inline-flex items-center gap-1 rounded-lg border border-emerald-700/30 bg-emerald-50/70 px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মাসিক FLN" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowUpRight, {
-								className: "h-3.5 w-3.5",
-								"aria-hidden": "true"
-							})]
-						})
-					]
-				})]
-			})
-		]
-	});
-};
-// src/components/StudentFlnModal.tsx
-var LEVELS = [
-	"mastered",
-	"developing",
-	"remedial"
-];
-var StudentFlnModal = ({ student, flnRecord, initialMonthIndex, onClose, onSaveMonthEntry, onOpenFullFlnPage }) => {
-	const [monthIndex, setMonthIndex] = (0, import_react.useState)(initialMonthIndex);
-	(0, import_react.useEffect)(() => {
-		setMonthIndex(initialMonthIndex);
-	}, [initialMonthIndex, student?.id]);
-	const classLevel = student?.classLevel || "তৃতীয় শ্রেণি";
-	const indicators = (0, import_react.useMemo)(() => FLN_INDICATORS_BY_CLASS[classLevel] || FLN_INDICATORS_BY_CLASS["তৃতীয় শ্রেণি"], [classLevel]);
-	const monthTarget = (0, import_react.useMemo)(() => getMonthTargetForClass(monthIndex, classLevel), [monthIndex, classLevel]);
-	const existingEntry = flnRecord?.months[String(monthIndex)];
-	const [readingWpm, setReadingWpm] = (0, import_react.useState)(monthTarget.readingWpmGoal);
-	const [mathScore, setMathScore] = (0, import_react.useState)(68);
-	const [mathScoreManual, setMathScoreManual] = (0, import_react.useState)(false);
-	const [indicatorMap, setIndicatorMap] = (0, import_react.useState)({});
-	const [remark, setRemark] = (0, import_react.useState)("");
-	(0, import_react.useEffect)(() => {
-		if (!student) return;
-		if (existingEntry) {
-			setReadingWpm(existingEntry.readingWpm ?? monthTarget.readingWpmGoal);
-			setMathScore(existingEntry.mathScore ?? computeSuggestedMathScore(existingEntry.indicators || {}, classLevel));
-			setMathScoreManual(Boolean(existingEntry.mathScoreManual));
-			setIndicatorMap({ ...existingEntry.indicators });
-			setRemark(existingEntry.remark || "");
-		} else {
-			setReadingWpm(monthTarget.readingWpmGoal);
-			const defaults = {};
-			indicators.forEach((ind) => {
-				defaults[ind.id] = "developing";
-			});
-			setIndicatorMap(defaults);
-			setMathScore(computeSuggestedMathScore(defaults, classLevel));
-			setMathScoreManual(false);
-			setRemark("");
-		}
-	}, [
-		student,
-		monthIndex,
-		existingEntry,
-		indicators,
-		classLevel,
-		monthTarget.readingWpmGoal
-	]);
-	if (!student) return null;
-	const previewSummary = evaluateFlnEntryOverall({
-		readingWpm,
-		mathScore,
-		mathScoreManual,
-		indicators: indicatorMap,
-		remark
-	}, classLevel);
-	const handleIndicatorChange = (indicatorId, domain, lvl) => {
-		const nextMap = {
-			...indicatorMap,
-			[indicatorId]: lvl
-		};
-		setIndicatorMap(nextMap);
-		if (domain === "গণিত" && !mathScoreManual) setMathScore(computeSuggestedMathScore(nextMap, classLevel));
-	};
-	const handleMarkAllMastered = () => {
-		const nextMap = {};
-		indicators.forEach((ind) => {
-			nextMap[ind.id] = "mastered";
-		});
-		setIndicatorMap(nextMap);
-		setReadingWpm((prev) => Math.max(prev || 0, monthTarget.readingWpmGoal));
-		setMathScore((prev) => mathScoreManual ? Math.max(prev || 0, 90) : computeSuggestedMathScore(nextMap, classLevel));
-		if (!remark.trim()) setRemark("প্রান্তিক যোগ্যতা অর্জিত");
-	};
-	const handleSubmit = (e) => {
-		e.preventDefault();
-		onSaveMonthEntry(student, monthIndex, {
-			readingWpm: Math.max(0, Number(readingWpm) || 0),
-			mathScore: Math.max(0, Math.min(100, Number(mathScore) || 0)),
-			mathScoreManual,
-			indicators: indicatorMap,
-			remark: remark.trim()
-		});
-		onClose();
-	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4",
-		role: "dialog",
-		"aria-modal": "true",
-		"aria-labelledby": "student-fln-modal-title",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "w-full max-w-2xl rounded-2xl bg-white shadow-xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 mb-4",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 bg-slate-50/70",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-3 min-w-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpenCheck, {
-							className: "h-5 w-5",
-							"aria-hidden": "true"
-						})
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "min-w-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
-							id: "student-fln-modal-title",
-							className: "text-base sm:text-lg font-bold text-slate-900 truncate",
-							children: [student.name, " — FLN মূল্যায়ন ও প্রোফাইল"]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "text-xs text-slate-500",
-							children: [
-								student.classLevel,
-								" · রোল: ",
-								toBanglaDigit(student.roll),
-								" · ",
-								student.section
-							]
-						})]
+				className: "flex items-center gap-2.5 min-w-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 shrink-0",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, {
+						className: "h-4.5 w-4.5",
+						"aria-hidden": "true"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "min-w-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "text-sm sm:text-base font-bold text-slate-900",
+						children: "শিক্ষার্থী পরিসংখ্যান ও লিঙ্গভিত্তিক অনুপাত"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs text-slate-500 truncate",
+						children: scopeLabel
 					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					type: "button",
-					onClick: onClose,
-					"aria-label": "বন্ধ করুন",
-					className: "rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 shrink-0",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
 				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-				onSubmit: handleSubmit,
-				className: "overflow-y-auto p-5 space-y-5",
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				role: "group",
+				"aria-label": "পরিসংখ্যান পরিসর নির্বাচন",
+				className: "inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 shrink-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setScope("class"),
+					"aria-pressed": scope === "class",
+					className: `rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${scope === "class" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
+					children: [
+						"নির্বাচিত শ্রেণি (",
+						toBanglaDigit(filteredStudents.length),
+						")"
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setScope("all"),
+					"aria-pressed": scope === "all",
+					className: `rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${scope === "all" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
+					children: [
+						"সকল শ্রেণি (",
+						toBanglaDigit(allStudents.length),
+						")"
+					]
+				})]
+			})]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "grid grid-cols-1 lg:grid-cols-12 gap-5 items-center",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 rounded-xl bg-slate-50/70 border border-slate-200/80",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between gap-2 mb-2",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-xs font-bold text-slate-700",
-							children: "১২ মাসের FLN অবস্থা (মাস নির্বাচন করুন)"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: onOpenFullFlnPage,
-							className: "inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:underline whitespace-nowrap",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "মাসিক FLN পাতায় যান" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLink, {
-								className: "h-3.5 w-3.5",
-								"aria-hidden": "true"
-							})]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "grid grid-cols-4 sm:grid-cols-6 gap-1.5",
-						children: FLN_MONTHS.map((m) => {
-							const entry = flnRecord?.months[String(m.index)];
-							const isSelected = monthIndex === m.index;
-							const evalMonth = entry ? evaluateFlnEntryOverall(entry, classLevel) : null;
-							const meta = evalMonth ? FLN_LEVEL_META[evalMonth.overall] : null;
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: () => setMonthIndex(m.index),
-								className: `rounded-xl border px-2 py-1.5 text-center transition-colors ${isSelected ? "border-emerald-700 bg-[#0F2922] text-white" : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100"}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "text-[11px] font-bold",
-									children: m.short
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: `text-[10px] mt-0.5 font-semibold ${isSelected ? "text-emerald-200" : meta ? meta.textClass : "text-slate-400"}`,
-									children: meta ? `${meta.symbol} ${meta.shortLabel}` : "— বাকি"
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs font-medium text-slate-500",
+								children: "মোট শিক্ষার্থী"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums",
+								children: [toBanglaDigit(stats.total), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "ml-1 text-xs font-medium text-slate-500",
+									children: "জন"
 								})]
-							}, m.index);
-						})
-					})] }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-1 text-xs",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap items-center justify-between gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-bold text-slate-900",
-								children: [FLN_MONTHS[monthIndex]?.name, " মাসের FLN লক্ষ্যমাত্রা"]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-semibold text-emerald-800 tabular-nums",
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-xs text-slate-500 tabular-nums",
 								children: [
-									"পঠন লক্ষ্য: ",
-									toBanglaDigit(monthTarget.readingWpmGoal),
-									" শব্দ/মিনিট"
+									"বিদ্যালয়ে মোট: ",
+									toBanglaDigit(allStudents.length),
+									" জন"
 								]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "text-slate-600",
-							children: [
-								"বাংলা: ",
-								monthTarget.literacyBanglaTarget,
-								" · গণিত: ",
-								monthTarget.numeracyMathTarget
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-							className: "block text-xs font-semibold text-slate-700 mb-1",
-							children: "পঠন গতি (শব্দ/মিনিট - WPM)"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-							type: "number",
-							min: 0,
-							max: 200,
-							value: readingWpm,
-							onChange: (e) => setReadingWpm(Number(e.target.value) || 0),
-							className: "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold tabular-nums focus:border-emerald-700 focus:outline-none"
-						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between mb-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "block text-xs font-semibold text-slate-700",
-								children: "গণিত সংখ্যাবোধ ও দক্ষতা (%)"
-							}), mathScoreManual ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => {
-									setMathScoreManual(false);
-									setMathScore(computeSuggestedMathScore(indicatorMap, classLevel));
-								},
-								className: "text-[11px] font-semibold text-emerald-700 hover:underline",
-								children: "অটো % বসান"
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-[10px] font-semibold text-emerald-700",
-								children: "সূচক থেকে অটো %"
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-							type: "number",
-							min: 0,
-							max: 100,
-							value: mathScore,
-							onChange: (e) => {
-								setMathScoreManual(true);
-								setMathScore(Math.min(100, Math.max(0, Number(e.target.value) || 0)));
-							},
-							className: "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold tabular-nums focus:border-emerald-700 focus:outline-none"
-						})] })]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "space-y-2.5",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap items-center justify-between gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "text-xs font-bold text-slate-800",
-								children: [
-									"সাক্ষরতা ও সংখ্যাজ্ঞান সূচক (",
-									toBanglaDigit(previewSummary.masteredCount),
-									"/",
-									toBanglaDigit(previewSummary.totalIndicators),
-									" অর্জিত · অটো:",
-									" ",
-									toBanglaDigit(previewSummary.percent),
-									"%)"
-								]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: handleMarkAllMastered,
-								className: "inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, {
-									className: "h-3.5 w-3.5",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "সব অর্জিত করুন" })]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "space-y-2",
-							children: indicators.map((ind) => {
-								const current = indicatorMap[ind.id] || "developing";
-								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "rounded-xl border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-											className: "text-xs font-bold text-slate-900",
-											children: [
-												ind.domain,
-												" (",
-												ind.competencyCode,
-												") — ",
-												ind.title
-											]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "text-[11px] text-slate-500 mt-0.5",
-											children: ind.targetBenchmark
-										})]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "flex items-center gap-1 shrink-0",
-										children: LEVELS.map((lvl) => {
-											const meta = FLN_LEVEL_META[lvl];
-											return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-												type: "button",
-												onClick: () => handleIndicatorChange(ind.id, ind.domain, lvl),
-												className: `rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${current === lvl ? meta.badgeClass : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"}`,
-												children: [
-													meta.symbol,
-													" ",
-													meta.shortLabel
-												]
-											}, lvl);
-										})
-									})]
-								}, ind.id);
 							})
-						})]
+						]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-						className: "block text-xs font-semibold text-slate-700 mb-1",
-						children: "শিক্ষকের মন্তব্য (ঐচ্ছিক)"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-						type: "text",
-						value: remark,
-						onChange: (e) => setRemark(e.target.value),
-						placeholder: "যেমন: পঠন সাবলীল, নিয়মিত অনুশীলন প্রয়োজন...",
-						className: "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-					})] }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "text-xs font-semibold text-slate-600 space-y-0.5",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-								"সর্বমোট অবস্থা:",
-								" ",
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: FLN_LEVEL_META[previewSummary.overall].textClass,
-									children: [
-										FLN_LEVEL_META[previewSummary.overall].symbol,
-										" ",
-										FLN_LEVEL_META[previewSummary.overall].label,
-										" (",
-										toBanglaDigit(previewSummary.percent),
-										"%)"
-									]
-								})
-							] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "text-[11px] text-slate-500 tabular-nums",
+						className: "p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs font-medium text-slate-500",
+								children: "মোট ছাত্র"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-2xl sm:text-3xl font-bold text-blue-700 tabular-nums",
+								children: [toBanglaDigit(stats.boys), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "ml-1 text-xs font-medium text-slate-500",
+									children: "জন"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-xs font-medium text-blue-700 tabular-nums",
 								children: [
-									"বাংলা: ",
-									toBanglaDigit(previewSummary.domainPercents["বাংলা"]),
-									"% · English:",
-									" ",
-									toBanglaDigit(previewSummary.domainPercents.English),
-									"% · গণিত:",
-									" ",
-									toBanglaDigit(previewSummary.domainPercents["গণিত"]),
+									"শতকরা হার: ",
+									toBanglaDigit(stats.boysPct),
 									"%"
 								]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: onClose,
-								className: "rounded-xl border border-slate-200 px-4 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50",
-								children: "বাতিল"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "submit",
-								className: "rounded-xl bg-[#0F2922] px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-900",
-								children: "FLN সংরক্ষণ করুন"
-							})]
-						})]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs font-medium text-slate-500",
+								children: "মোট ছাত্রী"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums",
+								children: [toBanglaDigit(stats.girls), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "ml-1 text-xs font-medium text-slate-500",
+									children: "জন"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-xs font-medium text-emerald-700 tabular-nums",
+								children: [
+									"শতকরা হার: ",
+									toBanglaDigit(stats.girlsPct),
+									"%"
+								]
+							})
+						]
 					})
 				]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "lg:col-span-5 flex items-center gap-4 sm:gap-5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "relative h-24 w-24 shrink-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 100 100",
+						className: "h-full w-full -rotate-90",
+						role: "img",
+						"aria-label": `ছাত্র ${stats.boysPct} শতাংশ এবং ছাত্রী ${stats.girlsPct} শতাংশ`,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+								cx: "50",
+								cy: "50",
+								r: radius,
+								fill: "none",
+								stroke: "#e2e8f0",
+								strokeWidth: "12"
+							}),
+							stats.total > 0 && stats.boys > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+								cx: "50",
+								cy: "50",
+								r: radius,
+								fill: "none",
+								stroke: "#2563eb",
+								strokeWidth: "12",
+								strokeDasharray: `${boysStroke} ${circumference}`,
+								strokeDashoffset: 0
+							}),
+							stats.total > 0 && stats.girls > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+								cx: "50",
+								cy: "50",
+								r: radius,
+								fill: "none",
+								stroke: "#059669",
+								strokeWidth: "12",
+								strokeDasharray: `${girlsStroke} ${circumference}`,
+								strokeDashoffset: -boysStroke
+							})
+						]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "absolute inset-0 flex flex-col items-center justify-center text-center",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-base font-bold text-slate-900 leading-none tabular-nums",
+							children: toBanglaDigit(stats.total)
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] text-slate-500 mt-0.5",
+							children: "মোট"
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex-1 min-w-0 space-y-2.5",
+					children: stats.total === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs text-slate-500",
+						children: "এই পরিসরে এখনো কোনো শিক্ষার্থীর তথ্য নেই। নতুন শিক্ষার্থী যোগ বা Excel আপলোড করলে অনুপাত দেখা যাবে।"
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 100 8",
+						preserveAspectRatio: "none",
+						className: "h-2.5 w-full overflow-hidden rounded-full bg-slate-100",
+						"aria-hidden": "true",
+						children: [stats.boysPct > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+							x: 0,
+							y: 0,
+							width: stats.boysPct,
+							height: 8,
+							fill: "#2563eb"
+						}), stats.girlsPct > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+							x: stats.boysPct,
+							y: 0,
+							width: stats.girlsPct,
+							height: 8,
+							fill: "#059669"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "space-y-1.5 text-xs",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "inline-flex items-center gap-2 font-medium text-slate-700",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "h-2.5 w-2.5 rounded-xs bg-blue-600 shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ছাত্র" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "font-semibold text-slate-900 tabular-nums",
+								children: [
+									toBanglaDigit(stats.boys),
+									" জন (",
+									toBanglaDigit(stats.boysPct),
+									"%)"
+								]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "inline-flex items-center gap-2 font-medium text-slate-700",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "h-2.5 w-2.5 rounded-xs bg-emerald-600 shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ছাত্রী" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "font-semibold text-slate-900 tabular-nums",
+								children: [
+									toBanglaDigit(stats.girls),
+									" জন (",
+									toBanglaDigit(stats.girlsPct),
+									"%)"
+								]
+							})]
+						})]
+					})] })
+				})]
 			})]
-		})
+		})]
 	});
 };
+// src/types.ts
+var STUDENT_RELIGIONS = [
+	"ইসলাম",
+	"হিন্দু",
+	"বৌদ্ধ",
+	"খ্রিষ্টান",
+	"অন্যান্য"
+];
 // src/components/StudentPasteSheet.tsx
 var SHEET_FIELD_OPTIONS = [
 	{
@@ -4056,7 +2728,7 @@ var StudentPasteSheet = ({ defaultClass, onImportStudents, onCloseToRegister }) 
 					className: "flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-xs text-slate-600",
-						children: "সংরক্ষণের পর সব শিক্ষার্থী রেজিস্টারে ও পোর্ট্রেট আইডি কার্ডে স্বয়ংক্রিয়ভাবে যুক্ত হবে।"
+						children: "সংরক্ষণের পর সব শিক্ষার্থী রেজিস্টারে ও এডমিট কার্ডে স্বয়ংক্রিয়ভাবে যুক্ত হবে।"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex flex-wrap items-center gap-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -4802,12 +3474,9 @@ var INITIAL_STUDENTS = [{
 	guardianPhone: "01812334455",
 	village: "মাড়িয়ালা"
 }];
-function StudentsPage({ profile, onNavigate }) {
+function StudentsPage({ profile, onNavigate, initialViewMode = "register" }) {
 	const [students, setStudents] = useLocalStorage("students_list_v1", INITIAL_STUDENTS);
-	const [flnRecords, setFlnRecords] = useLocalStorage("monthly_fln_records_v1", buildInitialFlnRecords());
-	const [selectedFlnMonth, setSelectedFlnMonth] = (0, import_react.useState)(() => (/* @__PURE__ */ new Date()).getMonth());
-	const [activeFlnStudent, setActiveFlnStudent] = (0, import_react.useState)(null);
-	const [viewMode, setViewMode] = (0, import_react.useState)("register");
+	const [viewMode, setViewMode] = (0, import_react.useState)(initialViewMode);
 	const [selectedIdCardIds, setSelectedIdCardIds] = (0, import_react.useState)([]);
 	const [examTitle, setExamTitle] = (0, import_react.useState)(EXAM_TITLE_PRESETS[2]);
 	const [seatPlanConfig, setSeatPlanConfig] = (0, import_react.useState)({
@@ -4824,7 +3493,6 @@ function StudentsPage({ profile, onNavigate }) {
 	const [search, setSearch] = (0, import_react.useState)("");
 	const [showAddModal, setShowAddModal] = (0, import_react.useState)(false);
 	const [editingStudentId, setEditingStudentId] = (0, import_react.useState)(null);
-	const [initialFlnLevel, setInitialFlnLevel] = (0, import_react.useState)("");
 	const [excelBusy, setExcelBusy] = (0, import_react.useState)(false);
 	const [excelStatus, setExcelStatus] = (0, import_react.useState)(null);
 	const [excelImportPreview, setExcelImportPreview] = (0, import_react.useState)(null);
@@ -4909,38 +3577,8 @@ function StudentsPage({ profile, onNavigate }) {
 		seatPlanConfig.roomStartNumber,
 		seatPlanConfig.roomPrefix
 	]);
-	const handleSaveStudentFln = (student, monthIndex, entry) => {
-		const monthKey = String(monthIndex);
-		const directId = `fln-imp-${student.id}`;
-		const targetName = student.name.trim().toLowerCase();
-		setFlnRecords((prev) => {
-			const idx = prev.findIndex((r) => r.id === directId || r.classLevel === student.classLevel && r.studentName.trim().toLowerCase() === targetName);
-			if (idx !== -1) return prev.map((rec, i) => i === idx ? {
-				...rec,
-				classLevel: student.classLevel,
-				roll: student.roll,
-				studentName: student.name,
-				months: {
-					...rec.months,
-					[monthKey]: entry
-				}
-			} : rec);
-			return [...prev, {
-				id: directId,
-				classLevel: student.classLevel,
-				roll: student.roll,
-				studentName: student.name,
-				months: { [monthKey]: entry }
-			}];
-		});
-		setExcelStatus({
-			type: "success",
-			message: `${student.name}-এর ${FLN_MONTHS[monthIndex]?.name || ""} মাসের FLN তথ্য সংরক্ষণ করা হয়েছে।`
-		});
-	};
 	const resetStudentModalForm = () => {
 		setEditingStudentId(null);
-		setInitialFlnLevel("");
 		setForm({
 			classLevel: selectedClass === ALL_CLASSES_OPTION ? "পঞ্চম শ্রেণি" : selectedClass,
 			section: "প্রযোজ্য নয়",
@@ -4959,7 +3597,6 @@ function StudentsPage({ profile, onNavigate }) {
 	};
 	const openEditStudentModal = (student) => {
 		setEditingStudentId(student.id);
-		setInitialFlnLevel("");
 		setForm({
 			classLevel: student.classLevel || "পঞ্চম শ্রেণি",
 			section: student.section || "প্রযোজ্য নয়",
@@ -5004,21 +3641,6 @@ function StudentsPage({ profile, onNavigate }) {
 			roll: resolvedRoll
 		};
 		setStudents((prev) => [...prev, createdStudent]);
-		if (initialFlnLevel) {
-			const inds = FLN_INDICATORS_BY_CLASS[createdStudent.classLevel] || FLN_INDICATORS_BY_CLASS["তৃতীয় শ্রেণি"];
-			const target = getMonthTargetForClass(selectedFlnMonth, createdStudent.classLevel);
-			const indMap = {};
-			inds.forEach((ind) => {
-				indMap[ind.id] = initialFlnLevel;
-			});
-			const defaultWpm = initialFlnLevel === "mastered" ? target.readingWpmGoal : initialFlnLevel === "developing" ? Math.max(10, Math.round(target.readingWpmGoal * .75)) : Math.max(5, Math.round(target.readingWpmGoal * .45));
-			handleSaveStudentFln(createdStudent, selectedFlnMonth, {
-				readingWpm: defaultWpm,
-				mathScore: initialFlnLevel === "mastered" ? 85 : initialFlnLevel === "developing" ? 68 : 45,
-				indicators: indMap,
-				remark: FLN_LEVEL_META[initialFlnLevel].label
-			});
-		}
 		setShowAddModal(false);
 		resetStudentModalForm();
 	};
@@ -5029,19 +3651,7 @@ function StudentsPage({ profile, onNavigate }) {
 		} : st));
 		setExcelStatus({
 			type: "success",
-			message: "শিক্ষার্থীর ছবি আইডি কার্ডের জন্য সংরক্ষণ করা হয়েছে।"
-		});
-	};
-	const handleAddQuickIdCardStudent = (studentData) => {
-		const newId = `st-${Date.now()}`;
-		setStudents((prev) => [...prev, {
-			...studentData,
-			id: newId
-		}]);
-		setSelectedIdCardIds((prev) => [...prev, newId]);
-		setExcelStatus({
-			type: "success",
-			message: `${studentData.name}-এর তথ্য ও আইডি কার্ড তৈরি হয়েছে।`
+			message: "শিক্ষার্থীর ছবি সংরক্ষণ করা হয়েছে।"
 		});
 	};
 	const handleModalPhotoSelected = async (e) => {
@@ -5206,14 +3816,9 @@ function StudentsPage({ profile, onNavigate }) {
 	const [exportingPdf, setExportingPdf] = (0, import_react.useState)(false);
 	const [exportingWord, setExportingWord] = (0, import_react.useState)(false);
 	const sheetRef = (0, import_react.useRef)(null);
-	const idCardSheetRef = (0, import_react.useRef)(null);
 	const admitCardSheetRef = (0, import_react.useRef)(null);
 	const seatPlanSheetRef = (0, import_react.useRef)(null);
 	const getActivePrintableTarget = () => {
-		if (viewMode === "id_cards") return {
-			el: idCardSheetRef.current,
-			prefix: "student-id-cards"
-		};
 		if (viewMode === "admit_cards") return {
 			el: admitCardSheetRef.current,
 			prefix: "admit-cards"
@@ -5277,29 +3882,20 @@ function StudentsPage({ profile, onNavigate }) {
 		});
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(PageShell, {
-		title: "শিক্ষার্থীর তথ্য, প্রবেশপত্র, সিট প্ল্যান ও আইডি কার্ড",
-		subtitle: "শ্রেণিভিত্তিক শিক্ষার্থী প্রোফাইল, প্রবেশপত্র (Admit Card), পরীক্ষার সিট প্ল্যান, আইডি কার্ড, Excel সেভ/আপলোড এবং A4 প্রিন্ট",
+		title: "শিক্ষার্থী তথ্য, এডমিট কার্ড ও সিট প্লান",
+		subtitle: "শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, পরীক্ষার প্রবেশপত্র (Admit Card), সিট প্লান এবং A4 প্রিন্ট",
 		onNavigate,
 		onPrint: handlePrintActive,
-		printLabel: viewMode === "id_cards" ? "আইডি কার্ড প্রিন্ট (A4)" : viewMode === "admit_cards" ? "প্রবেশপত্র প্রিন্ট (A4)" : viewMode === "seat_plan" ? "সিট প্ল্যান প্রিন্ট (A4)" : "A4 প্রিন্ট",
+		printLabel: viewMode === "admit_cards" ? "এডমিট কার্ড প্রিন্ট (A4)" : viewMode === "seat_plan" ? "সিট প্লান প্রিন্ট (A4)" : "A4 প্রিন্ট",
 		onExportPdf: handleExportPdf,
 		exportingPdf,
-		pdfLabel: viewMode === "id_cards" ? "আইডি কার্ড PDF" : viewMode === "admit_cards" ? "প্রবেশপত্র PDF" : viewMode === "seat_plan" ? "সিট প্ল্যান PDF" : "PDF সংরক্ষণ",
+		pdfLabel: viewMode === "admit_cards" ? "এডমিট কার্ড PDF" : viewMode === "seat_plan" ? "সিট প্লান PDF" : "PDF সংরক্ষণ",
 		onExportWord: handleExportWord,
 		exportingWord,
-		wordLabel: viewMode === "id_cards" ? "আইডি কার্ড Word (.docx)" : viewMode === "admit_cards" ? "প্রবেশপত্র Word (.docx)" : viewMode === "seat_plan" ? "সিট প্ল্যান Word (.docx)" : "Word (.docx)",
+		wordLabel: viewMode === "admit_cards" ? "এডমিট কার্ড Word (.docx)" : viewMode === "seat_plan" ? "সিট প্লান Word (.docx)" : "Word (.docx)",
 		actions: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex flex-wrap items-center gap-2",
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => onNavigate("continuous_attendance"),
-					className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ListChecks, {
-						className: "h-4 w-4 text-emerald-700",
-						"aria-hidden": "true"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "দৈনিক হাজিরা" })]
-				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
 					onClick: () => {
@@ -5407,10 +4003,7 @@ function StudentsPage({ profile, onNavigate }) {
 				allStudents: students,
 				filteredStudents: filtered,
 				selectedClass,
-				selectedSection,
-				flnRecords,
-				selectedFlnMonth,
-				onOpenFlnPage: () => onNavigate("monthly_fln")
+				selectedSection
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "no-print mb-5 rounded-2xl bg-white border border-slate-200 p-4 space-y-3",
@@ -5481,16 +4074,6 @@ function StudentsPage({ profile, onNavigate }) {
 									children: "অনুল্লিখিত"
 								})
 							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
-							value: selectedFlnMonth,
-							onChange: (e) => setSelectedFlnMonth(Number(e.target.value)),
-							"aria-label": "FLN মাস নির্বাচন",
-							className: "rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-sm font-medium text-emerald-950",
-							children: FLN_MONTHS.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
-								value: m.index,
-								children: ["FLN: ", m.name]
-							}, m.index))
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "relative flex-1 min-w-[200px]",
@@ -5601,15 +4184,6 @@ function StudentsPage({ profile, onNavigate }) {
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
-							onClick: () => setViewMode("id_cards"),
-							className: `inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${viewMode === "id_cards" ? "bg-[#0F2922] text-white" : "bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreditCard, {
-								className: "h-4 w-4",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "আইডি কার্ড (A4)" })]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
 							onClick: () => setViewMode("paste_sheet"),
 							className: `inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${viewMode === "paste_sheet" ? "bg-blue-700 text-white" : "bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100"}`,
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table2, {
@@ -5627,21 +4201,6 @@ function StudentsPage({ profile, onNavigate }) {
 				defaultClass: selectedClass,
 				onImportStudents: handleImportFromPasteSheet,
 				onCloseToRegister: () => setViewMode("register")
-			}) : viewMode === "id_cards" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StudentIdCardStudio, {
-				students,
-				filteredStudents: filtered,
-				selectedClass,
-				profile,
-				sheetRef: idCardSheetRef,
-				selectedIds: selectedIdCardIds,
-				onChangeSelectedIds: setSelectedIdCardIds,
-				onUpdateStudentPhoto: handleUpdateStudentPhoto,
-				onAddQuickStudent: handleAddQuickIdCardStudent,
-				onPrint: handlePrintActive,
-				onExportPdf: handleExportPdf,
-				exportingPdf,
-				onExportWord: handleExportWord,
-				exportingWord
 			}) : viewMode === "admit_cards" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StudentAdmitCardStudio, {
 				students,
 				filteredStudents: filtered,
@@ -5683,8 +4242,8 @@ function StudentsPage({ profile, onNavigate }) {
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfficialA4Letterhead, {
 					schoolName: profile.school,
 					addressLine: `${profile.villagePost ? profile.villagePost + ", " : ""}${profile.upazila}, ${profile.district}`,
-					documentTitle: `শিক্ষার্থী তালিকা, রেজিস্টার ও FLN — ${selectedClass}`,
-					subtitle: `মোট শিক্ষার্থী: ${toBanglaDigit(filtered.length)} জন · FLN মাস: ${FLN_MONTHS[selectedFlnMonth]?.name || ""}`,
+					documentTitle: `শিক্ষার্থী তালিকা ও তথ্য — ${selectedClass}`,
+					subtitle: `মোট শিক্ষার্থী: ${toBanglaDigit(filtered.length)} জন`,
 					compact: true
 				}), filtered.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "py-10 text-center text-sm text-slate-500",
@@ -5692,7 +4251,7 @@ function StudentsPage({ profile, onNavigate }) {
 				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "overflow-x-auto",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
-						className: "w-full border-collapse border border-slate-300 text-xs sm:text-sm min-w-[980px]",
+						className: "w-full border-collapse border border-slate-300 text-xs sm:text-sm min-w-[820px]",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 							className: "bg-slate-100 text-slate-800 text-left",
 							children: [
@@ -5729,177 +4288,99 @@ function StudentsPage({ profile, onNavigate }) {
 									children: "গ্রাম"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
-									className: "border border-slate-300 p-2",
-									children: "FLN তথ্য"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 									className: "no-print border border-slate-300 p-2 text-center",
 									children: "অ্যাকশন"
 								})
 							]
-						}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: filtered.map((s) => {
-							const matchedFln = findStudentFlnRecord(s, flnRecords);
-							const flnSummary = summarizeStudentFlnMonth(matchedFln, s.classLevel, selectedFlnMonth);
-							const flnMeta = flnSummary.overall ? FLN_LEVEL_META[flnSummary.overall] : null;
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
-								className: "hover:bg-slate-50",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2 text-center font-bold tabular-nums",
-										children: toBanglaDigit(s.roll || "-")
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2 font-semibold",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center gap-2",
-											children: [s.photoDataUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-												src: s.photoDataUrl,
-												alt: s.name,
-												className: "h-7 w-6 rounded object-cover border border-slate-200 shrink-0"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: s.name }), selectedClass === ALL_CLASSES_OPTION && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-												className: "text-[11px] font-normal text-emerald-700",
-												children: [s.classLevel, s.section && s.section !== "প্রযোজ্য নয়" ? ` · ${s.section}` : ""]
-											})] })]
-										})
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2",
-										children: s.gender || "ছাত্র"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2 whitespace-nowrap",
-										children: s.religion || "—"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
-										className: "border border-slate-300 p-2 text-xs",
-										children: [
-											"পিতা: ",
-											s.fatherName || "-",
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-											"মাতা: ",
-											s.motherName || "-"
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2 tabular-nums",
-										children: toBanglaDigit(s.dob || "-")
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2 font-mono text-xs",
-										children: s.guardianPhone || "-"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2",
-										children: s.village || "-"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "border border-slate-300 p-2",
-										children: flnSummary.hasData && flnMeta ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "space-y-1",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex flex-wrap items-center gap-1.5",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-														className: `inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums ${flnMeta.badgeClass}`,
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: flnMeta.symbol }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-															flnMeta.shortLabel,
-															" (",
-															toBanglaDigit(flnSummary.percent),
-															"%)"
-														] })]
-													}), flnSummary.isFallbackMonth && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-														className: "text-[10px] text-slate-500",
-														children: [
-															"(",
-															flnSummary.monthName,
-															")"
-														]
-													})]
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "text-[11px] text-slate-600 tabular-nums whitespace-nowrap",
-													children: [
-														"পঠন: ",
-														toBanglaDigit(flnSummary.readingWpm ?? 0),
-														" WPM · গণিত:",
-														" ",
-														toBanglaDigit(flnSummary.mathScore ?? 0),
-														"%"
-													]
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "text-[10px] text-slate-500 tabular-nums",
-													children: [
-														"সূচক: ",
-														toBanglaDigit(flnSummary.masteredCount),
-														"/",
-														toBanglaDigit(flnSummary.totalIndicators),
-														" অর্জিত"
-													]
-												})
-											]
-										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center justify-between gap-2",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[11px] text-slate-400",
-												children: "মূল্যায়ন বাকি"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-												type: "button",
-												onClick: () => setActiveFlnStudent(s),
-												className: "no-print text-[11px] font-semibold text-emerald-800 hover:underline whitespace-nowrap",
-												children: "+ লিখুন"
-											})]
-										})
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-										className: "no-print border border-slate-300 p-2 text-center",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "inline-flex items-center gap-1",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-													type: "button",
-													onClick: () => setActiveFlnStudent(s),
-													title: "এই শিক্ষার্থীর FLN তথ্য দেখুন ও আপডেট করুন",
-													className: "inline-flex h-8 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 text-[11px] font-semibold text-blue-800 hover:bg-blue-100 whitespace-nowrap",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpenCheck, {
-														className: "h-3.5 w-3.5",
-														"aria-hidden": "true"
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "FLN" })]
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-													type: "button",
-													onClick: () => {
-														setSelectedIdCardIds([s.id]);
-														setViewMode("id_cards");
-													},
-													title: "এই শিক্ষার্থীর আইডি কার্ড দেখুন ও প্রিন্ট করুন",
-													className: "inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreditCard, {
-														className: "h-3.5 w-3.5",
-														"aria-hidden": "true"
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "আইডি কার্ড" })]
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-													type: "button",
-													onClick: () => openEditStudentModal(s),
-													title: "শিক্ষার্থীর তথ্য ও ধর্ম সম্পাদনা করুন",
-													"aria-label": "শিক্ষার্থীর তথ্য সম্পাদনা",
-													className: "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3.5 w-3.5" })
-												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-													type: "button",
-													onClick: () => setStudents((prev) => prev.filter((x) => x.id !== s.id)),
-													"aria-label": "শিক্ষার্থী মুছুন",
-													className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-rose-50",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" })
-												})
-											]
-										})
+						}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: filtered.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+							className: "hover:bg-slate-50",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2 text-center font-bold tabular-nums",
+									children: toBanglaDigit(s.roll || "-")
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2 font-semibold",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2",
+										children: [s.photoDataUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+											src: s.photoDataUrl,
+											alt: s.name,
+											className: "h-7 w-6 rounded object-cover border border-slate-200 shrink-0"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: s.name }), selectedClass === ALL_CLASSES_OPTION && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+											className: "text-[11px] font-normal text-emerald-700",
+											children: [s.classLevel, s.section && s.section !== "প্রযোজ্য নয়" ? ` · ${s.section}` : ""]
+										})] })]
 									})
-								]
-							}, s.id);
-						}) })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2",
+									children: s.gender || "ছাত্র"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2 whitespace-nowrap",
+									children: s.religion || "—"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+									className: "border border-slate-300 p-2 text-xs",
+									children: [
+										"পিতা: ",
+										s.fatherName || "-",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+										"মাতা: ",
+										s.motherName || "-"
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2 tabular-nums",
+									children: toBanglaDigit(s.dob || "-")
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2 font-mono text-xs",
+									children: s.guardianPhone || "-"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "border border-slate-300 p-2",
+									children: s.village || "-"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "no-print border border-slate-300 p-2 text-center",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "inline-flex items-center gap-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												type: "button",
+												onClick: () => {
+													setSelectedIdCardIds([s.id]);
+													setViewMode("admit_cards");
+												},
+												title: "এই শিক্ষার্থীর এডমিট কার্ড দেখুন ও প্রিন্ট করুন",
+												className: "inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreditCard, {
+													className: "h-3.5 w-3.5",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "এডমিট" })]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => openEditStudentModal(s),
+												title: "শিক্ষার্থীর তথ্য ও ধর্ম সম্পাদনা করুন",
+												"aria-label": "শিক্ষার্থীর তথ্য সম্পাদনা",
+												className: "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3.5 w-3.5" })
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => setStudents((prev) => prev.filter((x) => x.id !== s.id)),
+												"aria-label": "শিক্ষার্থী মুছুন",
+												className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-rose-50",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" })
+											})
+										]
+									})
+								})
+							]
+						}, s.id)) })]
 					})
 				})]
 			}),
@@ -6137,41 +4618,11 @@ function StudentsPage({ profile, onNavigate }) {
 									}, bg))]
 								})] })]
 							}),
-							!editingStudentId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-								className: "block text-xs font-semibold text-slate-600 mb-1",
-								children: [
-									"প্রাথমিক FLN অবস্থা (",
-									FLN_MONTHS[selectedFlnMonth]?.name,
-									") — ঐচ্ছিক"
-								]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-								value: initialFlnLevel,
-								onChange: (e) => setInitialFlnLevel(e.target.value),
-								className: "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: "",
-										children: "পরে মূল্যায়ন করবো"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: "mastered",
-										children: "● অর্জিত (দক্ষ)"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: "developing",
-										children: "◐ অগ্রসরমান (মধ্যম)"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: "remedial",
-										children: "▲ সহায়তা প্রয়োজন"
-									})
-								]
-							})] }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-xs font-semibold text-slate-600",
-									children: "আইডি কার্ডের ছবি (ঐচ্ছিক):"
+									children: "এডমিট কার্ডের ছবি (ঐচ্ছিক):"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
 									className: "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50",
 									children: [
@@ -6347,17 +4798,6 @@ function StudentsPage({ profile, onNavigate }) {
 						})
 					]
 				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StudentFlnModal, {
-				student: activeFlnStudent,
-				flnRecord: activeFlnStudent ? findStudentFlnRecord(activeFlnStudent, flnRecords) : void 0,
-				initialMonthIndex: selectedFlnMonth,
-				onClose: () => setActiveFlnStudent(null),
-				onSaveMonthEntry: handleSaveStudentFln,
-				onOpenFullFlnPage: () => {
-					setActiveFlnStudent(null);
-					onNavigate("monthly_fln");
-				}
 			})
 		]
 	});

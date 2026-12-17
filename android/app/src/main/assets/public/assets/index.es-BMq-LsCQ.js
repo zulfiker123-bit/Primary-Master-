@@ -1,5 +1,5 @@
 import { r as __toESM, t as __commonJSMin } from "./rolldown-runtime-SbdDWaPq.js";
-import { n as _typeof$1 } from "./jspdf.es.min-CQb0WQ8B.js";
+import { n as _typeof$1 } from "./jspdf.es.min-CXUMYqJc.js";
 // node_modules/core-js/internals/global-this.js
 var require_global_this = /* @__PURE__ */ __commonJSMin(((exports, module, this$2) => {
 	var check = function(it) {

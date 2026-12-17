@@ -118,4 +118,6 @@ export interface EvaluationRecord {
   promotionNote?: string;
   /** শ্রেণি-ভিত্তিক বিষয়সমূহের বিস্তারিত ধারাবাহিক + প্রশ্নকাঠামো-ভিত্তিক সামষ্টিক নম্বর */
   subjectDetails?: Record<string, SubjectAssessmentDetail>;
+  /** শুধুমাত্র নম্বর এন্ট্রিকৃত বিষয়গুলোর ওপর ফলাফল হিসাব করা হবে কি না */
+  onlyEnteredSubjects?: boolean;
 }

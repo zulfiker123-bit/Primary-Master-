@@ -1,9 +1,8 @@
 import { r as __toESM } from "./rolldown-runtime-SbdDWaPq.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CVQ4gMeL.js";
-import { E as Printer, J as FileDown, N as LoaderCircle, W as FileText, c as Type, r as Users } from "./vendor-ui-CEYkt3AX.js";
-import { a as usePrintPreferences, n as smartExportWord, t as PageShell } from "./PageShell-IXrDXyRz.js";
-import { d as OfficialWatermark, h as getFormattedBanglaDate, r as CLASS_LEVELS, t as useLocalStorage, u as OfficialA4Letterhead, v as toBanglaDigit } from "./index-N3Wr2xxv.js";
-import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-CJLfO7hw.js";
+import { C as Printer, D as LoaderCircle, L as FileDown, P as FileText, c as Type, r as Users } from "./vendor-ui-Dy3Wq1BL.js";
+import { a as usePrintPreferences, i as smartExportWord, n as exportElementToA4Pdf, r as PageShell, t as triggerSmartPrint } from "./printHelper-8GhhipW4.js";
+import { f as OfficialA4Letterhead, l as toBanglaDigit, n as CLASS_LEVELS, p as OfficialWatermark, s as getFormattedBanglaDate, t as useLocalStorage } from "./index-zzSaZK3v.js";
 // src/pages/CertificatesPage.tsx
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();
@@ -16,10 +15,10 @@ function computeBaseBodyFontPx(charCount) {
 	if (charCount <= 840) return 12.8;
 	return 11.5;
 }
-function CertificatesPage({ profile, onNavigate, printReady = false, onTogglePrintReady }) {
+function CertificatesPage({ profile, onNavigate, initialCertType = "general", printReady = false, onTogglePrintReady }) {
 	const [registeredStudents] = useLocalStorage("students_list_v1", []);
 	const [printPrefs] = usePrintPreferences();
-	const [certType, setCertType] = (0, import_react.useState)("testimonial");
+	const [certType, setCertType] = (0, import_react.useState)(initialCertType);
 	const [studentName, setStudentName] = (0, import_react.useState)("সাদিয়া আক্তার");
 	const [gender, setGender] = (0, import_react.useState)("ছাত্রী");
 	const [fatherName, setFatherName] = (0, import_react.useState)("মো: কামাল উদ্দিন");
@@ -42,12 +41,12 @@ function CertificatesPage({ profile, onNavigate, printReady = false, onTogglePri
 	const certRef = (0, import_react.useRef)(null);
 	const certFrameRef = (0, import_react.useRef)(null);
 	const certContentRef = (0, import_react.useRef)(null);
-	const certHeading = certType === "testimonial" ? "প্রশংসাপত্র (Testimonial)" : certType === "certificate" ? "সমাপনী ও কৃতিত্ব সনদপত্র (Certificate)" : certType === "tc" ? "বিদ্যালয় ছাড়পত্র (Transfer Certificate / TC)" : "প্রত্যয়নপত্র";
+	const certHeading = certType === "testimonial" ? "প্রশংসা পত্র (Testimonial)" : certType === "tc" ? "ছাড়পত্র (Transfer Certificate / TC)" : "প্রত্যয়ন পত্র";
 	const pronoun = "সে";
 	const poss = "তার";
 	const secondParagraphText = (0, import_react.useMemo)(() => {
 		if (certType === "tc") return `${pronoun} বিদ্যালয়ের সকল পাওনাদি পরিশোধ করেছে এবং অভিভাবকের আবেদনের পরিপ্রেক্ষিতে ${poss} অন্য বিদ্যালয়ে ভর্তির নিমিত্তে এই ছাড়পত্র (TC) প্রদান করা হলো। অত্র বিদ্যালয়ে অধ্যয়নকালে ${poss} স্বভাব-চরিত্র ও উপস্থিতি সন্তোষজনক ছিল।`;
-		if (certType === "certificate") return `${pronoun} অত্র বিদ্যালয়ের ধারাবাহিক ও সামষ্টিক মূল্যায়ন এবং সকল প্রান্তিক যোগ্যতা (FLN) সফলভাবে অর্জন করেছে। ${poss} মেধা, নৈতিক আচরণ ও সহপাঠক্রমিক কৃতিত্বের স্বীকৃতিস্বরূপ এই সনদপত্র (Certificate) প্রদান করা হলো।`;
+		if (certType === "general") return `আমার জানামতে ${pronoun} অত্র বিদ্যালয়ের একজন নিয়মিত শিক্ষার্থী এবং ${poss} স্বভাব-চরিত্র উত্তম। ${poss} ব্যক্তিগত ও শিক্ষাগত প্রয়োজনে এই প্রত্যয়ন পত্র প্রদান করা হলো।`;
 		return `আমার জানামতে ${pronoun} একজন মেধাবী, বিনয়ী ও সুশৃঙ্খল শিক্ষার্থী। বিদ্যালয়ের সকল সহপাঠক্রমিক কার্যক্রমে ${poss} অংশগ্রহণ প্রশংসনীয় ছিল। আমি ${poss} জীবনের সর্বাঙ্গীণ উন্নতি ও উজ্জ্বল ভবিষ্যৎ কামনা করি।`;
 	}, [
 		certType,
@@ -160,8 +159,8 @@ function CertificatesPage({ profile, onNavigate, printReady = false, onTogglePri
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [printReady, onTogglePrintReady]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(PageShell, {
-		title: "প্রশংসাপত্র, সার্টিফিকেট ও ছাড়পত্র (TC)",
-		subtitle: "A4 Landscape (২৯৭ × ২১০ মিমি) ফুল পেজে মার্জিনবিহীন (০ মিমি) প্রিন্ট ও PDF · লেখার বিস্তার অনুযায়ী স্বয়ংক্রিয় ফন্ট স্কেলিং",
+		title: "প্রত্যয়ন পত্র, প্রশংসা পত্র ও ছাড়পত্র (TC)",
+		subtitle: "A4 Landscape (২৯৭ × ২১০ মিমি) ফুল পেজে প্রিন্ট ও PDF · লেখার বিস্তার অনুযায়ী স্বয়ংক্রিয় ফন্ট স্কেলিং",
 		onNavigate,
 		onPrint: handlePrintLandscape,
 		printLabel: "ফুল পেজ প্রিন্ট (Landscape)",
@@ -185,23 +184,19 @@ function CertificatesPage({ profile, onNavigate, printReady = false, onTogglePri
 						className: "block text-xs font-semibold text-slate-600 mb-1.5",
 						children: "সনদ / পত্রের ধরন নির্বাচন করুন"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "grid grid-cols-2 gap-2",
+						className: "grid grid-cols-3 gap-2",
 						children: [
 							{
-								id: "testimonial",
-								label: "প্রশংসাপত্র"
+								id: "general",
+								label: "প্রত্যয়ন পত্র"
 							},
 							{
-								id: "certificate",
-								label: "সার্টিফিকেট (সনদ)"
+								id: "testimonial",
+								label: "প্রশংসা পত্র"
 							},
 							{
 								id: "tc",
 								label: "ছাড়পত্র (TC)"
-							},
-							{
-								id: "general",
-								label: "প্রত্যয়নপত্র"
 							}
 						].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",

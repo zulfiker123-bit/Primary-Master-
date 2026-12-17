@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
 import { Header } from './components/Header';
 import { HomeDashboard } from './components/HomeDashboard';
-import { ProfileModal } from './components/Modals';
+import { ProfileModal, DesktopLinkModal } from './components/Modals';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdateBanner } from './components/UpdateBanner';
 import { DEFAULT_PROFILE } from './data/curriculum';
@@ -97,6 +97,7 @@ export default function App() {
     DEFAULT_PROFILE
   );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [desktopModalOpen, setDesktopModalOpen] = useState(false);
   const [printReady, setPrintReady] = useState(false);
 
   const handleSaveProfile = useCallback(
@@ -169,6 +170,7 @@ export default function App() {
           onNavigate={handleNavigate}
           onPrefetch={handlePrefetch}
           onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenDesktopLink={() => setDesktopModalOpen(true)}
         />
       )}
 
@@ -179,6 +181,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onPrefetch={handlePrefetch}
             onOpenProfile={() => setProfileModalOpen(true)}
+            onOpenDesktopLink={() => setDesktopModalOpen(true)}
           />
         ) : (
           <Suspense fallback={<RouteSkeleton />}>
@@ -237,6 +240,11 @@ export default function App() {
         onClose={() => setProfileModalOpen(false)}
         profile={profile}
         onSave={handleSaveProfile}
+      />
+
+      <DesktopLinkModal
+        isOpen={desktopModalOpen}
+        onClose={() => setDesktopModalOpen(false)}
       />
 
       <UpdateBanner />
