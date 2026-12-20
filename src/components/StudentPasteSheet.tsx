@@ -722,7 +722,7 @@ export const StudentPasteSheet: React.FC<StudentPasteSheetProps> = ({
         {/* Save Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
           <p className="text-xs text-slate-600">
-            সংরক্ষণের পর সব শিক্ষার্থী রেজিস্টারে ও এডমিট কার্ডে স্বয়ংক্রিয়ভাবে যুক্ত হবে।
+            সংরক্ষণের পর সব শিক্ষার্থী রেজিস্টারে ও পোর্ট্রেট আইডি কার্ডে স্বয়ংক্রিয়ভাবে যুক্ত হবে।
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button

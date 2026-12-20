@@ -1,15 +1,42 @@
 export type RouteKey =
   | 'home'
-  | 'mark_entry'
-  | 'exam_results'
-  | 'merit_list'
-  | 'marksheet'
   | 'students'
-  | 'admit_cards'
-  | 'seat_plan'
-  | 'certificate_general'
-  | 'certificate_testimonial'
-  | 'certificate_tc';
+  | 'continuous_attendance'
+  | 'evaluation'
+  | 'monthly_fln'
+  | 'school_routine'
+  | 'applications'
+  | 'certificates'
+  | 'school_portal'
+  | 'notices'
+  | 'admin_dashboard'
+  | 'portfolio'
+  | 'about'
+  | 'contact'
+  | 'privacy_policy'
+  | 'terms'
+  | 'return_refund'
+  | 'delivery_policy'
+  | 'pricing';
+
+export type ManagedModuleKey =
+  | 'students'
+  | 'continuous_attendance'
+  | 'evaluation'
+  | 'monthly_fln'
+  | 'school_routine'
+  | 'applications'
+  | 'certificates'
+  | 'school_portal';
+
+export interface FeatureSettings {
+  showNoticeTicker: boolean;
+  tickerLabel: string;
+  showHeroVisual?: boolean;
+  showDeveloperSpotlight: boolean;
+  apkDownloadUrl?: string;
+  enabledModules: Record<ManagedModuleKey, boolean>;
+}
 
 export interface TeacherProfile {
   name: string;
@@ -121,3 +148,155 @@ export interface EvaluationRecord {
   /** শুধুমাত্র নম্বর এন্ট্রিকৃত বিষয়গুলোর ওপর ফলাফল হিসাব করা হবে কি না */
   onlyEnteredSubjects?: boolean;
 }
+
+export interface NoticeItem {
+  id: string;
+  title: string;
+  category: 'অফিসিয়াল নোটিশ' | 'অ্যাপ আপডেট' | 'প্রশিক্ষণ বিজ্ঞপ্তি';
+  date: string;
+  summary: string;
+  body: string;
+  isImportant?: boolean;
+  isActive?: boolean;
+  showInTicker?: boolean;
+}
+
+export interface PortalLinkItem {
+  name: string;
+  badge: string;
+  description: string;
+  url: string;
+}
+
+export type DailyAttendanceStatus = 'P' | 'A' | 'L';
+export type DailyPiLevel = 'A' | 'B' | 'C' | 'D';
+
+export interface DailyAttendanceStudentEntry {
+  status: DailyAttendanceStatus;
+  pi?: DailyPiLevel;
+  homeworkDone?: boolean;
+  subject?: string;
+  note?: string;
+}
+
+export interface DailyAttendanceDayRecord {
+  date: string;
+  classLevel: string;
+  isHoliday?: boolean;
+  holidayTitle?: string;
+  entries: Record<string, DailyAttendanceStudentEntry>;
+}
+
+export interface ContinuousAttendanceStore {
+  days: Record<string, DailyAttendanceDayRecord>;
+  workingDaysOverrides?: Record<string, number>;
+}
+
+export interface ClassRoutineSlot {
+  id: string;
+  classLevel: string;
+  day: string;
+  period: number;
+  time: string;
+  subject: string;
+  teacherName: string;
+}
+
+export interface ExamRoutineEntry {
+  id: string;
+  term: '১ম প্রান্তিক' | '২য় প্রান্তিক' | '৩য় প্রান্তিক';
+  classLevel: string;
+  date: string;
+  dayName: string;
+  time: string;
+  subject: string;
+  room: string;
+}
+
+export interface AcademicHolidayItem {
+  id: string;
+  sl: string;
+  title: string;
+  dateText: string;
+  days: string;
+  type: 'সরকারি ছুটি' | 'জাতীয় দিবস' | 'অবকাশ' | 'বিদ্যালয় অনুষ্ঠান';
+}
+
+export interface SchoolRoutineStore {
+  assemblyTime: string;
+  tiffinTime: string;
+  classSlots: ClassRoutineSlot[];
+  examEntries: ExamRoutineEntry[];
+  holidays: AcademicHolidayItem[];
+}
+
+export interface OnlineAdmissionApplication {
+  id: string;
+  submittedAt: string;
+  sessionYear: string;
+  classLevel: string;
+  studentName: string;
+  gender: 'ছাত্র' | 'ছাত্রী';
+  religion: string;
+  dob: string;
+  birthRegNo: string;
+  fatherName: string;
+  motherName: string;
+  guardianPhone: string;
+  village: string;
+  previousSchool?: string;
+  status: 'অপেক্ষমাণ' | 'অনুমোদিত' | 'বাতিল';
+}
+
+export interface StaffDirectoryMember {
+  id: string;
+  name: string;
+  designation: string;
+  qualification: string;
+  phone: string;
+  email?: string;
+  joiningDate?: string;
+  subjects?: string;
+  isHeadTeacher?: boolean;
+  photoDataUrl?: string;
+}
+
+export interface SmcMember {
+  id: string;
+  name: string;
+  role: string;
+  category: string;
+  phone: string;
+}
+
+export interface GalleryPhotoItem {
+  id: string;
+  title: string;
+  category: string;
+  dateText: string;
+  caption: string;
+  imageDataUrl: string;
+}
+
+export interface SchoolPortalInfoMeta {
+  eiin: string;
+  emisCode: string;
+  establishedYear: string;
+  motto: string;
+  history: string;
+  headTeacherMessage: string;
+  presidentName: string;
+  presidentMessage: string;
+  bannerHighlight: string;
+}
+
+export interface SchoolPortalStore {
+  schoolInfo: SchoolPortalInfoMeta;
+  admissions: OnlineAdmissionApplication[];
+  staff: StaffDirectoryMember[];
+  smcMembers: SmcMember[];
+  gallery: GalleryPhotoItem[];
+}
+
+
+

@@ -17,7 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { DPE_LOGO_SRC, GOVT_MONOGRAM_SRC } from './OfficialEmblems';
-import { resizePhotoToDataUrl } from '../utils/photoResize';
+import { resizePhotoToDataUrl } from './StudentIdCardStudio';
 import { Student, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
 import {

@@ -14,7 +14,6 @@ import {
   Printer,
   SlidersHorizontal,
   Trash2,
-  Trophy,
   Upload,
   UserPlus,
   X,
@@ -30,8 +29,10 @@ import {
   StudentPromotionCandidate,
 } from '../components/EvaluationPromotionModal';
 import {
+  buildCaBreakdownForRatio,
   CaRowItem,
   ContinuousAssessmentPanel,
+  PiLevelSpec,
 } from '../components/ContinuousAssessmentPanel';
 import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialEmblems';
 import { PageShell } from '../components/PageShell';
@@ -77,11 +78,10 @@ import { smartExportWord } from '../utils/wordExport';
 interface EvaluationPageProps {
   profile: TeacherProfile;
   onNavigate: (route: RouteKey) => void;
-  initialWorkspace?: EvaluationWorkspaceTab;
 }
 
 type GradingDisplayMode = 'nctb_2026' | 'gpa_5' | 'both';
-type EvaluationWorkspaceTab = 'continuous' | 'results' | 'merit' | 'marksheet';
+type EvaluationWorkspaceTab = 'continuous' | 'results';
 
 interface ComputedSubjectRow {
   schema: SubjectEvalSchema2026;
@@ -189,18 +189,14 @@ function formatRollNumber(roll: string): number {
   return Number.isNaN(parsed) ? 9999 : parsed;
 }
 
-export default function EvaluationPage({
-  profile,
-  onNavigate,
-  initialWorkspace = 'continuous',
-}: EvaluationPageProps) {
+export default function EvaluationPage({ profile, onNavigate }: EvaluationPageProps) {
   const [records, setRecords] = useLocalStorage<EvaluationRecord[]>(
     'evaluation_records_v1',
     INITIAL_RECORDS
   );
   const [students, setStudents] = useLocalStorage<Student[]>('students_list_v1', []);
 
-  const [activeWorkspace, setActiveWorkspace] = useState<EvaluationWorkspaceTab>(initialWorkspace);
+  const [activeWorkspace, setActiveWorkspace] = useState<EvaluationWorkspaceTab>('continuous');
   const [selectedClass, setSelectedClass] = useState('পঞ্চম শ্রেণি');
   const [selectedTerm, setSelectedTerm] = useState<string>('৩য় প্রান্তিক');
   const [gradingMode, setGradingMode] = useState<GradingDisplayMode>('both');
@@ -721,76 +717,41 @@ export default function EvaluationPage({
     });
   }, [evaluatedRows, activeSchemas, effectiveCaSubject]);
 
-  const handleUpdateTotalMark = (
+  const handleUpdateCaPart = (
     recordId: string,
     schema: SubjectEvalSchema2026,
-    totalMarks: number
+    partKey: CaPartKey,
+    value: number
   ) => {
     if (isConsolidatedMode) return;
-    const safeVal = Number.isFinite(totalMarks) ? totalMarks : 0;
-    const clamped = Math.max(0, Math.min(schema.fullMarks, Math.round(safeVal)));
+    const partMax =
+      schema.caParts.find((p) => p.key === partKey)?.max ?? schema.caMax;
+    const safeVal = Number.isFinite(value) ? value : 0;
+    const clamped = Math.max(0, Math.min(partMax, Math.round(safeVal)));
 
     setRecords((prev) =>
       prev.map((r) => {
         if (r.id !== recordId) return r;
         const currentDetail = resolveSubjectDetail2026(r, schema);
-        const built = buildDetailForSchema2026(schema, clamped);
-        const nextDetail: SubjectAssessmentDetail = {
-          ...built,
-          piRemark: currentDetail.piRemark,
+        const prevBd = currentDetail.caBreakdown || {};
+        const nextBd: Record<CaPartKey, number> = {
+          textbookWork: prevBd.textbookWork ?? 0,
+          classActivity: prevBd.classActivity ?? 0,
+          comprehension: prevBd.comprehension ?? 0,
+          classTest: prevBd.classTest ?? 0,
+          [partKey]: clamped,
         };
-        const updated: EvaluationRecord = {
-          ...r,
-          subjectDetails: {
-            ...(r.subjectDetails || {}),
-            [schema.name]: nextDetail,
-          },
-        };
-        if (schema.legacyField) {
-          updated[schema.legacyField] = clamped;
-        }
-        return updated;
-      })
-    );
-  };
-
-  const handleUpdateCaTotal = (
-    recordId: string,
-    schema: SubjectEvalSchema2026,
-    caMarks: number
-  ) => {
-    if (isConsolidatedMode) return;
-    const safeVal = Number.isFinite(caMarks) ? caMarks : 0;
-    const clamped = Math.max(0, Math.min(schema.caMax, Math.round(safeVal)));
-
-    const nextBd: Record<CaPartKey, number> = {
-      textbookWork: 0,
-      classActivity: 0,
-      comprehension: 0,
-      classTest: 0,
-    };
-    let allocated = 0;
-    if (schema.caMax > 0 && schema.caParts.length > 0) {
-      schema.caParts.forEach((part, idx) => {
-        const val =
-          idx === schema.caParts.length - 1
-            ? Math.max(0, Math.min(part.max, clamped - allocated))
-            : Math.min(part.max, Math.round((part.max / schema.caMax) * clamped));
-        nextBd[part.key] = val;
-        allocated += val;
-      });
-    }
-
-    setRecords((prev) =>
-      prev.map((r) => {
-        if (r.id !== recordId) return r;
-        const currentDetail = resolveSubjectDetail2026(r, schema);
+        const nextCa =
+          nextBd.textbookWork +
+          nextBd.classActivity +
+          nextBd.comprehension +
+          nextBd.classTest;
         const nextDetail: SubjectAssessmentDetail = {
           ...currentDetail,
           caBreakdown: nextBd,
-          continuousMarks: clamped,
+          continuousMarks: nextCa,
         };
-        const nextTotal = clamped + nextDetail.summativeMarks;
+        const nextTotal = nextCa + nextDetail.summativeMarks;
         const updated: EvaluationRecord = {
           ...r,
           subjectDetails: {
@@ -806,59 +767,95 @@ export default function EvaluationPage({
     );
   };
 
-  const handleUpdateSaTotal = (
+  const handleApplyPiLevel = (
+    recordIds: string[],
+    schema: SubjectEvalSchema2026,
+    piLevel: PiLevelSpec
+  ) => {
+    if (isConsolidatedMode || recordIds.length === 0) return;
+    const targetSet = new Set(recordIds);
+    const { continuousMarks, caBreakdown } = buildCaBreakdownForRatio(
+      schema,
+      piLevel.ratio
+    );
+
+    setRecords((prev) =>
+      prev.map((r) => {
+        if (!targetSet.has(r.id)) return r;
+        const currentDetail = resolveSubjectDetail2026(r, schema);
+        const nextDetail: SubjectAssessmentDetail = {
+          ...currentDetail,
+          continuousMarks,
+          caBreakdown,
+          piRemark: piLevel.remark,
+        };
+        const nextTotal = continuousMarks + nextDetail.summativeMarks;
+        const updated: EvaluationRecord = {
+          ...r,
+          subjectDetails: {
+            ...(r.subjectDetails || {}),
+            [schema.name]: nextDetail,
+          },
+        };
+        if (schema.legacyField) {
+          updated[schema.legacyField] = nextTotal;
+        }
+        return updated;
+      })
+    );
+
+    setStatusMessage(
+      `${toBanglaDigit(recordIds.length)} জন শিক্ষার্থীর "${schema.shortName}" বিষয়ে পারদর্শিতার সূচক (${piLevel.shortLabel}) প্রয়োগ করা হয়েছে।`
+    );
+  };
+
+  const handleUpdateCaRemark = (
     recordId: string,
     schema: SubjectEvalSchema2026,
-    saMarks: number
+    remark: string
   ) => {
     if (isConsolidatedMode) return;
-    const safeVal = Number.isFinite(saMarks) ? saMarks : 0;
-    const clamped = Math.max(0, Math.min(schema.saMax, Math.round(safeVal)));
-
-    const nextPartScores: Record<string, number> = {};
-    const nextSections: Partial<Record<QuestionTypeTag, number>> = {};
-    let allocated = 0;
-    if (schema.saMax > 0 && schema.saParts.length > 0) {
-      schema.saParts.forEach((p, idx) => {
-        const partVal =
-          idx === schema.saParts.length - 1
-            ? Math.max(0, Math.min(p.maxMarks, clamped - allocated))
-            : Math.min(p.maxMarks, Math.round((p.maxMarks / schema.saMax) * clamped));
-        nextPartScores[p.id] = partVal;
-        nextSections[p.questionType] = (nextSections[p.questionType] || 0) + partVal;
-        allocated += partVal;
-      });
-    }
-
     setRecords((prev) =>
       prev.map((r) => {
         if (r.id !== recordId) return r;
         const currentDetail = resolveSubjectDetail2026(r, schema);
-        const nextDetail: SubjectAssessmentDetail = {
-          ...currentDetail,
-          saPartScores: nextPartScores,
-          saSections: nextSections,
-          summativeMarks: clamped,
-        };
-        const nextTotal = nextDetail.continuousMarks + clamped;
-        const updated: EvaluationRecord = {
+        return {
           ...r,
           subjectDetails: {
             ...(r.subjectDetails || {}),
-            [schema.name]: nextDetail,
+            [schema.name]: {
+              ...currentDetail,
+              piRemark: remark,
+            },
           },
         };
-        if (schema.legacyField) {
-          updated[schema.legacyField] = nextTotal;
-        }
-        return updated;
       })
     );
   };
 
-  const handleDeleteEvaluationRow = (recordId: string) => {
+  const handleUpdateRowQuality = (
+    recordId: string,
+    qualityKey: 'activity' | 'discipline' | 'behavior',
+    value: QualityRating
+  ) => {
     if (isConsolidatedMode) return;
-    setRecords((prev) => prev.filter((item) => item.id !== recordId));
+    setRecords((prev) =>
+      prev.map((r) => {
+        if (r.id !== recordId) return r;
+        const base = r.personalQualities || {
+          activity: 'ক' as QualityRating,
+          discipline: 'ক' as QualityRating,
+          behavior: 'ক' as QualityRating,
+        };
+        return {
+          ...r,
+          personalQualities: {
+            ...base,
+            [qualityKey]: value,
+          },
+        };
+      })
+    );
   };
 
   const openPromotionForSingle = (row: ComputedStudentRow) => {
@@ -1263,73 +1260,62 @@ export default function EvaluationPage({
     return null;
   };
 
-  const meritSheetRef = useRef<HTMLDivElement>(null);
-
   const getActiveSheetElement = () =>
     activeWorkspace === 'continuous'
       ? continuousSheetRef.current
-      : activeWorkspace === 'merit'
-      ? meritSheetRef.current
       : resultSheetRef.current;
 
   const activeSheetFilename =
     activeWorkspace === 'continuous'
-      ? `mark-entry-${selectedClass}-${selectedTerm}-${effectiveCaSubject}`.replace(/\s+/g, '-')
-      : activeWorkspace === 'merit'
-      ? `merit-list-${selectedClass}-${selectedTerm}`.replace(/\s+/g, '-')
+      ? `continuous-assessment-${selectedClass}-${selectedTerm}-${effectiveCaSubject}`.replace(
+          /\s+/g,
+          '-'
+        )
       : `result-sheet-${selectedClass}-${selectedTerm}`.replace(/\s+/g, '-');
 
   return (
     <PageShell
-      title="মার্ক এন্ট্রি, পরীক্ষার ফলাফল, মেধাক্রম ও মার্কশিট"
-      subtitle="বিষয়ভিত্তিক নম্বর এন্ট্রি, ফলাফল বিবরণী, মেধাক্রম তালিকা ও শিক্ষার্থীর মার্কশিট প্রিন্ট/PDF"
+      title="ধারাবাহিক মূল্যায়ন ও রেজাল্ট শিট (২০২৬)"
+      subtitle="NCTB ২০২৬ শিক্ষাক্রম অনুযায়ী বিষয়ভিত্তিক ধারাবাহিক মূল্যায়ন, পারদর্শিতার সূচক (PI), সামষ্টিক ফলাফল ও মার্কশিট"
       onNavigate={onNavigate}
       onPrint={() =>
         triggerSmartPrint({
           element: getActiveSheetElement(),
           filename: activeSheetFilename,
-          orientation: activeWorkspace === 'merit' ? 'portrait' : 'landscape',
+          orientation: 'landscape',
         })
       }
       printLabel={
         activeWorkspace === 'continuous'
-          ? 'মার্ক এন্ট্রি প্রিন্ট'
-          : activeWorkspace === 'merit'
-          ? 'মেধাক্রম প্রিন্ট'
+          ? 'ধারাবাহিক রেজিস্টার প্রিন্ট'
           : 'রেজাল্ট শিট প্রিন্ট'
       }
       onExportPdf={() =>
-        handleExportPdf(
-          getActiveSheetElement(),
-          activeSheetFilename,
-          activeWorkspace === 'merit' ? 'portrait' : 'landscape'
-        )
+        handleExportPdf(getActiveSheetElement(), activeSheetFilename, 'landscape')
       }
       exportingPdf={exportingPdf}
       pdfLabel={
-        activeWorkspace === 'continuous'
-          ? 'মার্ক এন্ট্রি PDF'
-          : activeWorkspace === 'merit'
-          ? 'মেধাক্রম PDF'
-          : 'রেজাল্ট শিট PDF'
+        activeWorkspace === 'continuous' ? 'ধারাবাহিক PDF' : 'রেজাল্ট শিট PDF'
       }
       onExportWord={() =>
-        handleExportWord(
-          getActiveSheetElement(),
-          activeSheetFilename,
-          activeWorkspace === 'merit' ? 'portrait' : 'landscape'
-        )
+        handleExportWord(getActiveSheetElement(), activeSheetFilename, 'landscape')
       }
       exportingWord={exportingWord}
       wordLabel={
         activeWorkspace === 'continuous'
-          ? 'মার্ক এন্ট্রি Word (.docx)'
-          : activeWorkspace === 'merit'
-          ? 'মেধাক্রম Word (.docx)'
+          ? 'ধারাবাহিক Word (.docx)'
           : 'রেজাল্ট শিট Word (.docx)'
       }
       actions={
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('continuous_attendance')}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0"
+          >
+            <ClipboardCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <span>দৈনিক হাজিরা খাতা</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowExcelModal(true)}
@@ -1360,7 +1346,7 @@ export default function EvaluationPage({
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div
             role="tablist"
-            aria-label="পরীক্ষা কর্মক্ষেত্র"
+            aria-label="মূল্যায়ন কর্মক্ষেত্র"
             className="inline-flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1"
           >
             <button
@@ -1375,7 +1361,7 @@ export default function EvaluationPage({
               }`}
             >
               <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-              <span>মার্ক এন্ট্রি</span>
+              <span>ধারাবাহিক মূল্যায়ন (PI ও নম্বর)</span>
             </button>
             <button
               type="button"
@@ -1389,35 +1375,7 @@ export default function EvaluationPage({
               }`}
             >
               <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              <span>পরীক্ষার ফলাফল</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeWorkspace === 'merit'}
-              onClick={() => setActiveWorkspace('merit')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
-                activeWorkspace === 'merit'
-                  ? 'bg-emerald-900 text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-white/70'
-              }`}
-            >
-              <Trophy className="h-4 w-4" aria-hidden="true" />
-              <span>মেধাক্রম</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeWorkspace === 'marksheet'}
-              onClick={() => setActiveWorkspace('marksheet')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
-                activeWorkspace === 'marksheet'
-                  ? 'bg-emerald-900 text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-white/70'
-              }`}
-            >
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>মার্কশিট</span>
+              <span>রেজাল্ট শিট, মেধাক্রম ও মার্কশিট</span>
             </button>
           </div>
 
@@ -1468,46 +1426,51 @@ export default function EvaluationPage({
             </select>
           </div>
 
-          {activeWorkspace !== 'continuous' && (
-            <div className="min-w-[215px]">
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                গ্রেডেশন পদ্ধতি
-              </label>
-              <select
-                value={gradingMode}
-                onChange={(e) => setGradingMode(e.target.value as GradingDisplayMode)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              >
-                <option value="both">NCTB ২০২৬ (A–D) + GPA (৫.০০) উভয়</option>
-                <option value="nctb_2026">NCTB ২০২৬ প্রাথমিক গ্রেড (A / B / C / D)</option>
-                <option value="gpa_5">প্রচলিত GPA গ্রেড (A+ থেকে F / ৫.০০)</option>
-              </select>
-            </div>
-          )}
+          <div className="min-w-[215px]">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              গ্রেডেশন পদ্ধতি
+            </label>
+            <select
+              value={gradingMode}
+              onChange={(e) => setGradingMode(e.target.value as GradingDisplayMode)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+            >
+              <option value="both">NCTB ২০২৬ (A–D) + GPA (৫.০০) উভয়</option>
+              <option value="nctb_2026">NCTB ২০২৬ প্রাথমিক গ্রেড (A / B / C / D)</option>
+              <option value="gpa_5">প্রচলিত GPA গ্রেড (A+ থেকে F / ৫.০০)</option>
+            </select>
+          </div>
 
-          {activeWorkspace !== 'continuous' && (
-            <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={() => setShowExcelModal(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-100 whitespace-nowrap shrink-0"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-blue-700" />
+              <span>Excel ফরম্যাট / আপলোড</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowGuidelineModal(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0"
+            >
+              <BookOpenCheck className="h-4 w-4 text-emerald-700" />
+              <span>২০২৬ নম্বর বণ্টন নির্দেশিকা</span>
+            </button>
+
+            {evaluatedRows.length > 0 && (
               <button
                 type="button"
-                onClick={() => setShowGuidelineModal(true)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                onClick={openPromotionForBulk}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 text-xs font-semibold text-white hover:bg-amber-700 whitespace-nowrap shrink-0"
               >
-                <BookOpenCheck className="h-4 w-4 text-emerald-700" />
-                <span>২০২৬ নম্বর বণ্টন নির্দেশিকা</span>
+                <ArrowUpCircle className="h-4 w-4" />
+                <span>শ্রেণি প্রমোট (ফেলসহ)</span>
               </button>
-
-              {evaluatedRows.length > 0 && (
-                <button
-                  type="button"
-                  onClick={openPromotionForBulk}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 text-xs font-semibold text-white hover:bg-amber-700 whitespace-nowrap shrink-0"
-                >
-                  <ArrowUpCircle className="h-4 w-4" />
-                  <span>শ্রেণি প্রমোট (ফেলসহ)</span>
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Add Student Row + Import from Student Registry */}
@@ -1523,7 +1486,7 @@ export default function EvaluationPage({
                 value={newRoll}
                 onChange={(e) => setNewRoll(e.target.value)}
                 placeholder="০৫"
-                className="w-full h-10 rounded-xl border border-slate-200 px-3 text-sm focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div className="flex-1 min-w-[160px]">
@@ -1535,12 +1498,12 @@ export default function EvaluationPage({
                 value={newStudentName}
                 onChange={(e) => setNewStudentName(e.target.value)}
                 placeholder="শিক্ষার্থীর নাম লিখুন"
-                className="w-full h-10 rounded-xl border border-slate-200 px-3 text-sm focus:border-emerald-700 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-900 px-4 text-xs font-semibold text-white hover:bg-emerald-950 whitespace-nowrap shrink-0"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-900 px-4 text-xs font-semibold text-white hover:bg-emerald-950"
             >
               <Plus className="h-4 w-4" />
               <span>যোগ করুন</span>
@@ -1551,7 +1514,7 @@ export default function EvaluationPage({
             <button
               type="button"
               onClick={handleImportClassStudents}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap shrink-0"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
             >
               <UserPlus className="h-4 w-4" />
               <span>
@@ -1561,54 +1524,51 @@ export default function EvaluationPage({
           )}
         </div>
 
-        {/* Summary KPI Strip & Structure Info (shown on results / merit / marksheet tabs only) */}
-        {activeWorkspace !== 'continuous' && (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
-                <span className="text-slate-500 block text-[11px]">মোট শিক্ষার্থী ও পূর্ণমান</span>
-                <span className="font-bold text-slate-900 text-sm">
-                  {toBanglaDigit(classStats.total)} জন · পূর্ণমান{' '}
-                  {toBanglaDigit(grandFullTotals.totalFullMarks)}
-                </span>
-              </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2">
-                <span className="text-emerald-800 block text-[11px]">সকল বিষয়ে উত্তীর্ণ</span>
-                <span className="font-bold text-emerald-950 text-sm">
-                  {toBanglaDigit(classStats.passedCount)} জন
-                </span>
-              </div>
-              <div className="rounded-xl border border-rose-200 bg-rose-50/60 px-3 py-2">
-                <span className="text-rose-800 block text-[11px]">ফেলকৃত বিষয় আছে</span>
-                <span className="font-bold text-rose-900 text-sm">
-                  {toBanglaDigit(classStats.failedCount)} জন
-                </span>
-              </div>
-              <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2">
-                <span className="text-amber-900 block text-[11px]">প্রমোটেড (শর্তসাপেক্ষসহ)</span>
-                <span className="font-bold text-amber-950 text-sm">
-                  {toBanglaDigit(classStats.promotedCount)} জন
-                </span>
-              </div>
-            </div>
+        {/* Summary KPI Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+            <span className="text-slate-500 block text-[11px]">মোট শিক্ষার্থী ও পূর্ণমান</span>
+            <span className="font-bold text-slate-900 text-sm">
+              {toBanglaDigit(classStats.total)} জন · পূর্ণমান{' '}
+              {toBanglaDigit(grandFullTotals.totalFullMarks)}
+            </span>
+          </div>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2">
+            <span className="text-emerald-800 block text-[11px]">সকল বিষয়ে উত্তীর্ণ</span>
+            <span className="font-bold text-emerald-950 text-sm">
+              {toBanglaDigit(classStats.passedCount)} জন
+            </span>
+          </div>
+          <div className="rounded-xl border border-rose-200 bg-rose-50/60 px-3 py-2">
+            <span className="text-rose-800 block text-[11px]">ফেলকৃত বিষয় আছে</span>
+            <span className="font-bold text-rose-900 text-sm">
+              {toBanglaDigit(classStats.failedCount)} জন
+            </span>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2">
+            <span className="text-amber-900 block text-[11px]">প্রমোটেড (শর্তসাপেক্ষসহ)</span>
+            <span className="font-bold text-amber-950 text-sm">
+              {toBanglaDigit(classStats.promotedCount)} জন
+            </span>
+          </div>
+        </div>
 
-            <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-4 w-4 text-emerald-700 shrink-0" />
-                <span>
-                  {isPrePrimary
-                    ? 'প্রাক-প্রাথমিক: ৩টি বিষয়ে ৫০ করে সর্বমোট ১৫০ নম্বর (১০০% ধারাবাহিক পর্যবেক্ষণ)।'
-                    : selectedClass === 'প্রথম শ্রেণি' || selectedClass === 'দ্বিতীয় শ্রেণি'
-                    ? '১ম ও ২য় শ্রেণি (NCTB ২০২৬): ৭টি বিষয়ে মোট ৫০০ নম্বর — বাংলা, ইংরেজি, গণিত (ধারাবাহিক ৫০ + সামষ্টিক ৫০ = ১০০) এবং বাকি ৪টি বিষয় ৫০ নম্বর করে ১০০% ধারাবাহিক।'
-                    : `${selectedClass} (NCTB ২০২৬): ৮টি বিষয়ে মোট ৭০০ নম্বর — ৬টি মূল বিষয় (ধারাবাহিক ৩০ + সামষ্টিক ৭০ = ১০০) এবং শিল্পকলা ও স্বাস্থ্য শিক্ষা ৫০ নম্বর করে ১০০% ধারাবাহিক।`}
-                </span>
-              </div>
-              <span className="font-semibold text-emerald-800">
-                পাস: ৪০% (বিশেষ চাহিদা ৩৩%)
-              </span>
-            </div>
-          </>
-        )}
+        {/* Assessment Structure Info Banner */}
+        <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+          <div className="flex items-center gap-2">
+            <ClipboardCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+            <span>
+              {isPrePrimary
+                ? 'প্রাক-প্রাথমিক: ৩টি বিষয়ে ৫০ করে সর্বমোট ১৫০ নম্বর (১০০% ধারাবাহিক পর্যবেক্ষণ)।'
+                : selectedClass === 'প্রথম শ্রেণি' || selectedClass === 'দ্বিতীয় শ্রেণি'
+                ? '১ম ও ২য় শ্রেণি (NCTB ২০২৬): ৭টি বিষয়ে মোট ৫০০ নম্বর — বাংলা, ইংরেজি, গণিত (ধারাবাহিক ৫০ + সামষ্টিক ৫০ = ১০০) এবং বাকি ৪টি বিষয় ৫০ নম্বর করে ১০০% ধারাবাহিক।'
+                : `${selectedClass} (NCTB ২০২৬): ৮টি বিষয়ে মোট ৭০০ নম্বর — ৬টি মূল বিষয় (ধারাবাহিক ৩০ + সামষ্টিক ৭০ = ১০০) এবং শিল্পকলা ও স্বাস্থ্য শিক্ষা ৫০ নম্বর করে ১০০% ধারাবাহিক।`}
+            </span>
+          </div>
+          <span className="font-semibold text-emerald-800">
+            পাস: ৪০% (বিশেষ চাহিদা ৩৩%) · নম্বরে ক্লিক করে ধারাবাহিক ও সামষ্টিক মোট নম্বর বসান
+          </span>
+        </div>
 
         {statusMessage && (
           <div className="rounded-xl border border-emerald-300 bg-emerald-100/80 px-3.5 py-2 text-xs font-semibold text-emerald-950 flex items-center justify-between gap-2">
@@ -1624,7 +1584,7 @@ export default function EvaluationPage({
         )}
       </div>
 
-      {/* Active Workspace View: Simple Mark Entry Sheet vs Result Sheet */}
+      {/* Active Workspace View: Continuous Assessment Tracker vs Result Sheet */}
       {activeWorkspace === 'continuous' ? (
         <ContinuousAssessmentPanel
           classLevel={selectedClass}
@@ -1639,179 +1599,13 @@ export default function EvaluationPage({
             setSelectedTerm(nextTerm);
             setMarksheetStudentKey(null);
           }}
-          onUpdateTotalMark={handleUpdateTotalMark}
-          onUpdateCaTotal={handleUpdateCaTotal}
-          onUpdateSaTotal={handleUpdateSaTotal}
-          onDeleteRow={handleDeleteEvaluationRow}
+          onUpdateCaPart={handleUpdateCaPart}
+          onApplyPiLevel={handleApplyPiLevel}
+          onUpdateRemark={handleUpdateCaRemark}
+          onUpdateQuality={handleUpdateRowQuality}
           onOpenDetailedModal={openDetailedEditor}
           sheetRef={continuousSheetRef}
         />
-      ) : activeWorkspace === 'merit' ? (
-        <div
-          ref={meritSheetRef}
-          className="relative overflow-hidden print-only-sheet rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-xs text-slate-900"
-        >
-          <OfficialWatermark opacityClass="opacity-[0.04]" />
-          <div className="relative z-10">
-            <OfficialA4Letterhead
-              schoolName={profile.school}
-              addressLine={`${profile.villagePost ? profile.villagePost + ', ' : ''}${profile.upazila}, ${profile.district}`}
-              documentTitle={`মেধাক্রম তালিকা (Merit List) — ${selectedTerm}`}
-              subtitle={`শ্রেণি: ${selectedClass} · মোট পরীক্ষার্থী: ${toBanglaDigit(evaluatedRows.length)} জন · পূর্ণমান: ${toBanglaDigit(grandFullTotals.totalFullMarks)}`}
-              compact
-            />
-
-            {evaluatedRows.length === 0 ? (
-              <div className="py-10 text-center text-sm text-slate-500">
-                এই শ্রেণি ও প্রান্তিকে এখনো কোনো ফলাফল রেকর্ড নেই।
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-slate-400 text-xs sm:text-sm tabular-nums">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-900">
-                      <th className="border border-slate-400 p-2">মেধাক্রম</th>
-                      <th className="border border-slate-400 p-2">রোল</th>
-                      <th className="border border-slate-400 p-2 text-left">শিক্ষার্থীর নাম</th>
-                      <th className="border border-slate-400 p-2">মোট নম্বর</th>
-                      <th className="border border-slate-400 p-2">শতকরা হার</th>
-                      <th className="border border-slate-400 p-2">গ্রেড ও জিপিএ</th>
-                      <th className="border border-slate-400 p-2">ফলাফল</th>
-                      <th className="no-print border border-slate-400 p-2">মার্কশিট</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-center">
-                    {[...evaluatedRows]
-                      .sort((a, b) => a.meritRank - b.meritRank)
-                      .map((row) => (
-                        <tr key={row.record.id} className="hover:bg-slate-50">
-                          <td className="border border-slate-400 p-2 font-extrabold text-emerald-900">
-                            {toBanglaDigit(row.meritRank)} তম
-                          </td>
-                          <td className="border border-slate-400 p-2 font-semibold">
-                            {toBanglaDigit(row.record.roll)}
-                          </td>
-                          <td className="border border-slate-400 p-2 text-left font-semibold text-slate-900">
-                            {row.record.studentName}
-                          </td>
-                          <td className="border border-slate-400 p-2 font-bold">
-                            {toBanglaDigit(row.grandTotal)} / {toBanglaDigit(row.maxTotal)}
-                          </td>
-                          <td className="border border-slate-400 p-2">
-                            {toBanglaDigit(Math.round(row.percentage))}%
-                          </td>
-                          <td className="border border-slate-400 p-2">
-                            {renderGradeCell(row.nctbOverall, row.gpaOverall)}
-                          </td>
-                          <td className="border border-slate-400 p-2">
-                            {row.passedAllSubjects ? (
-                              <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900">
-                                উত্তীর্ণ
-                              </span>
-                            ) : (
-                              <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-800">
-                                অকৃতকার্য ({toBanglaDigit(row.failedSubjects.length)})
-                              </span>
-                            )}
-                          </td>
-                          <td className="no-print border border-slate-400 p-2">
-                            <button
-                              type="button"
-                              onClick={() => setMarksheetStudentKey(row.record.id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800"
-                            >
-                              <FileText className="h-3.5 w-3.5" />
-                              <span>মার্কশিট</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <div className="mt-10 pt-4 flex items-end justify-between text-xs text-slate-700">
-              <div className="text-center">
-                <p className="font-medium text-slate-500 mb-6">
-                  তারিখ: {getFormattedBanglaDate()}
-                </p>
-                <p className="border-t border-slate-600 pt-1 px-4">শ্রেণি শিক্ষকের স্বাক্ষর</p>
-              </div>
-              <div className="text-center">
-                <p className="border-t border-slate-600 pt-1 px-5 font-semibold">
-                  প্রধান শিক্ষকের স্বাক্ষর ও সিল
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : activeWorkspace === 'marksheet' ? (
-        <div className="no-print rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4">
-          <div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                শিক্ষার্থীর মার্কশিট তালিকা ({selectedClass} · {selectedTerm})
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                যেকোনো শিক্ষার্থীর মার্কশিট দেখতে, প্রিন্ট করতে অথবা PDF/Word ডাউনলোড করতে বাটনে ক্লিক করুন
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-slate-600 tabular-nums">
-              মোট: {toBanglaDigit(evaluatedRows.length)} জন
-            </span>
-          </div>
-
-          {evaluatedRows.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">
-              এই শ্রেণি ও প্রান্তিকে এখনো কোনো শিক্ষার্থীর নম্বর এন্ট্রি করা হয়নি।
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {evaluatedRows.map((row) => (
-                <div
-                  key={row.record.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900 truncate">
-                        {row.record.studentName}
-                      </p>
-                      <p className="text-xs text-slate-600 tabular-nums mt-0.5">
-                        রোল: {toBanglaDigit(row.record.roll)} · মেধাক্রম: {toBanglaDigit(row.meritRank)} তম
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
-                        row.passedAllSubjects
-                          ? 'bg-emerald-100 text-emerald-900'
-                          : 'bg-rose-100 text-rose-800'
-                      }`}
-                    >
-                      {row.nctbOverall.grade}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-slate-700 tabular-nums border-t border-slate-200/80 pt-2.5">
-                    <span>
-                      মোট: <strong>{toBanglaDigit(row.grandTotal)}</strong> /{' '}
-                      {toBanglaDigit(row.maxTotal)} ({toBanglaDigit(Math.round(row.percentage))}%)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setMarksheetStudentKey(row.record.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2922] px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-950"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      <span>মার্কশিট দেখুন</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       ) : (
         <div
           ref={resultSheetRef}

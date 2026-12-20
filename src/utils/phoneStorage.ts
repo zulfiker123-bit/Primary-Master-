@@ -11,16 +11,11 @@ export const LAST_BACKUP_STORAGE_KEY = 'last_backup_at';
 
 export const APP_STORAGE_KEYS = [
   'teacher_profile_data',
-  'students_list_v1',
-  'evaluation_records_v1',
-  'print_preferences_v1',
-  LAST_BACKUP_STORAGE_KEY,
-] as const;
-
-export const LEGACY_NON_EXAM_KEYS = [
   'app_notices_v1',
   'app_feature_settings_v1',
   'last_seen_notices_count',
+  'students_list_v1',
+  'evaluation_records_v1',
   'monthly_fln_records_v1',
   'teacher_forum_v1',
   'custom_lesson_plans_v1',
@@ -35,6 +30,7 @@ export const LEGACY_NON_EXAM_KEYS = [
   'annual_lp_selected_year_v1',
   'lesson_reminder_prefs_v1',
   'last_seen_lesson_reminder_date_v1',
+  'print_preferences_v1',
   'custom_daily_stories_v1',
   'read_daily_stories_v1',
   'cocurricular_progress_v1',
@@ -44,11 +40,16 @@ export const LEGACY_NON_EXAM_KEYS = [
   'continuous_attendance_records_v1',
   'school_routine_data_v1',
   'school_portal_data_v1',
+  LAST_BACKUP_STORAGE_KEY,
 ] as const;
 
 export interface LocalDatabaseSummary {
   students: number;
   evaluations: number;
+  notices: number;
+  attendanceDays: number;
+  portals: number;
+  flnRecords: number;
   hasProfile: boolean;
   totalKeys: number;
   totalSizeBytes: number;
@@ -62,6 +63,7 @@ export interface BackupFilePreview {
   teacherName: string;
   studentsCount: number;
   evaluationsCount: number;
+  noticesCount: number;
 }
 
 export interface PhoneStorageStatus {
@@ -242,22 +244,11 @@ export async function hydratePhoneStorage(): Promise<void> {
     // ignore
   }
 
-  // Remove obsolete non-exam data from localStorage & IndexedDB
-  for (const oldKey of LEGACY_NON_EXAM_KEYS) {
-    try {
-      window.localStorage.removeItem(oldKey);
-    } catch {
-      // ignore
-    }
-  }
-  void idbDeleteItems([...LEGACY_NON_EXAM_KEYS]);
-
   const idbItems = await idbGetAllItems();
 
-  // Restore any exam-related keys present in IndexedDB that are missing from localStorage
+  // Restore any keys present in IndexedDB that are missing from localStorage
   for (const [key, value] of Object.entries(idbItems)) {
     if (key.startsWith('user_vault::')) continue;
-    if ((LEGACY_NON_EXAM_KEYS as readonly string[]).includes(key)) continue;
     try {
       if (window.localStorage.getItem(key) === null) {
         window.localStorage.setItem(key, value);
@@ -354,10 +345,22 @@ export function getLocalDatabaseSummary(): LocalDatabaseSummary {
     }
   }
 
+  const attendanceObj = safeReadJson('continuous_attendance_records_v1') as {
+    days?: Record<string, unknown>;
+  } | null;
+  const attendanceDays =
+    attendanceObj && attendanceObj.days && typeof attendanceObj.days === 'object'
+      ? Object.keys(attendanceObj.days).length
+      : 0;
+
   const lastBackupRaw = safeReadJson(LAST_BACKUP_STORAGE_KEY);
   return {
     students: safeArrayCount('students_list_v1'),
     evaluations: safeArrayCount('evaluation_records_v1'),
+    notices: safeArrayCount('app_notices_v1'),
+    attendanceDays,
+    portals: safeArrayCount('custom_portals_v1'),
+    flnRecords: safeArrayCount('monthly_fln_records_v1'),
     hasProfile: Boolean(safeReadJson('teacher_profile_data')),
     totalKeys,
     totalSizeBytes,
@@ -366,14 +369,43 @@ export function getLocalDatabaseSummary(): LocalDatabaseSummary {
 }
 
 export function collectFullOfflineBundle(): Record<string, unknown> {
+  const rawLocalStorage: Record<string, string> = {};
+  if (typeof window !== 'undefined') {
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (!key) continue;
+        const val = window.localStorage.getItem(key);
+        if (val !== null) {
+          rawLocalStorage[key] = val;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   return {
     app: 'primary-teacher-assistant',
     exportedAt: new Date().toISOString(),
-    version: 4,
+    version: 3,
     profile: safeReadJson('teacher_profile_data'),
+    notices: safeReadJson('app_notices_v1'),
+    featureSettings: safeReadJson('app_feature_settings_v1'),
+    seenNoticesCount: safeReadJson('last_seen_notices_count'),
     students: safeReadJson('students_list_v1'),
     evaluations: safeReadJson('evaluation_records_v1'),
-    printPreferences: safeReadJson('print_preferences_v1'),
+    flnRecords: safeReadJson('monthly_fln_records_v1'),
+    forumPosts: safeReadJson('teacher_forum_v1'),
+    lessonPlans: safeReadJson('custom_lesson_plans_v1'),
+    questions: safeReadJson('custom_questions_v1'),
+    bookNotes: safeReadJson('custom_book_notes_v1'),
+    videos: safeReadJson('edu_videos_v1'),
+    portals: safeReadJson('custom_portals_v1'),
+    continuousAttendance: safeReadJson('continuous_attendance_records_v1'),
+    schoolRoutine: safeReadJson('school_routine_data_v1'),
+    schoolPortal: safeReadJson('school_portal_data_v1'),
+    rawLocalStorage,
   };
 }
 
@@ -405,6 +437,8 @@ export function inspectBackupFile(rawText: string): BackupFilePreview {
   const hasKnownSection =
     'profile' in parsed ||
     'students' in parsed ||
+    'notices' in parsed ||
+    'flnRecords' in parsed ||
     'evaluations' in parsed ||
     'rawLocalStorage' in parsed;
 
@@ -424,15 +458,14 @@ export function inspectBackupFile(rawText: string): BackupFilePreview {
     teacherName: typeof profileObj?.name === 'string' ? profileObj.name : 'নির্ধারিত নয়',
     studentsCount: Array.isArray(parsed.students) ? parsed.students.length : 0,
     evaluationsCount: Array.isArray(parsed.evaluations) ? parsed.evaluations.length : 0,
+    noticesCount: Array.isArray(parsed.notices) ? parsed.notices.length : 0,
   };
 }
 
 export async function restoreFullDatabaseBundle(parsed: Record<string, unknown>): Promise<void> {
   const restoredKeys = new Set<string>();
-  const allowedKeys = new Set<string>(APP_STORAGE_KEYS);
 
   const writeKey = (key: string, value: unknown, alreadyRaw = false) => {
-    if (!allowedKeys.has(key)) return;
     try {
       const serialized = alreadyRaw ? String(value) : JSON.stringify(value);
       window.localStorage.setItem(key, serialized);
@@ -444,7 +477,7 @@ export async function restoreFullDatabaseBundle(parsed: Record<string, unknown>)
 
   if (parsed.rawLocalStorage && typeof parsed.rawLocalStorage === 'object') {
     for (const [k, v] of Object.entries(parsed.rawLocalStorage as Record<string, unknown>)) {
-      if (typeof v === 'string' && allowedKeys.has(k)) {
+      if (typeof v === 'string') {
         writeKey(k, v, true);
       }
     }
@@ -453,14 +486,50 @@ export async function restoreFullDatabaseBundle(parsed: Record<string, unknown>)
   if (parsed.profile && typeof parsed.profile === 'object') {
     writeKey('teacher_profile_data', parsed.profile);
   }
+  if (Array.isArray(parsed.notices)) {
+    writeKey('app_notices_v1', parsed.notices);
+  }
+  if (parsed.featureSettings && typeof parsed.featureSettings === 'object') {
+    writeKey('app_feature_settings_v1', parsed.featureSettings);
+  }
+  if (typeof parsed.seenNoticesCount === 'number') {
+    writeKey('last_seen_notices_count', parsed.seenNoticesCount);
+  }
   if (Array.isArray(parsed.students)) {
     writeKey('students_list_v1', parsed.students);
   }
   if (Array.isArray(parsed.evaluations)) {
     writeKey('evaluation_records_v1', parsed.evaluations);
   }
-  if (parsed.printPreferences && typeof parsed.printPreferences === 'object') {
-    writeKey('print_preferences_v1', parsed.printPreferences);
+  if (Array.isArray(parsed.flnRecords)) {
+    writeKey('monthly_fln_records_v1', parsed.flnRecords);
+  }
+  if (Array.isArray(parsed.forumPosts)) {
+    writeKey('teacher_forum_v1', parsed.forumPosts);
+  }
+  if (Array.isArray(parsed.lessonPlans)) {
+    writeKey('custom_lesson_plans_v1', parsed.lessonPlans);
+  }
+  if (Array.isArray(parsed.questions)) {
+    writeKey('custom_questions_v1', parsed.questions);
+  }
+  if (Array.isArray(parsed.bookNotes)) {
+    writeKey('custom_book_notes_v1', parsed.bookNotes);
+  }
+  if (Array.isArray(parsed.videos)) {
+    writeKey('edu_videos_v1', parsed.videos);
+  }
+  if (Array.isArray(parsed.portals)) {
+    writeKey('custom_portals_v1', parsed.portals);
+  }
+  if (parsed.continuousAttendance && typeof parsed.continuousAttendance === 'object') {
+    writeKey('continuous_attendance_records_v1', parsed.continuousAttendance);
+  }
+  if (parsed.schoolRoutine && typeof parsed.schoolRoutine === 'object') {
+    writeKey('school_routine_data_v1', parsed.schoolRoutine);
+  }
+  if (parsed.schoolPortal && typeof parsed.schoolPortal === 'object') {
+    writeKey('school_portal_data_v1', parsed.schoolPortal);
   }
 
   for (const key of restoredKeys) {
