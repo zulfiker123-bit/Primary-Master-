@@ -1,0 +1,6 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/primary.nadufm.edu.bd
+    - /bin/mkdir -p "$DEPLOYPATH"
+    - /bin/sh -c 'for item in ./* ./.htaccess; do [ -e "$item" ] || continue; /bin/cp -rf "$item" "$DEPLOYPATH/"; done'

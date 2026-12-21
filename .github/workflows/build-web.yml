@@ -52,6 +52,33 @@ jobs:
               --latest=false
           fi
 
+      - name: Push built dist/ to deploy branch (for ExonHost cPanel Git)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DEPLOY_DIR=$(mktemp -d)
+          AUTH_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$AUTH_URL" deploy >/dev/null 2>&1; then
+            git clone --depth 1 --branch deploy "$AUTH_URL" "$DEPLOY_DIR"
+            find "$DEPLOY_DIR" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          else
+            git -C "$DEPLOY_DIR" init -b deploy
+            git -C "$DEPLOY_DIR" remote add origin "$AUTH_URL"
+          fi
+          cp -a dist/. "$DEPLOY_DIR/"
+          cp .cpanel.yml "$DEPLOY_DIR/.cpanel.yml"
+          test -f "$DEPLOY_DIR/.htaccess"
+          test -f "$DEPLOY_DIR/.cpanel.yml"
+          git -C "$DEPLOY_DIR" config user.name "github-actions[bot]"
+          git -C "$DEPLOY_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$DEPLOY_DIR" add -A -f
+          if git -C "$DEPLOY_DIR" diff --cached --quiet; then
+            echo "No changes in dist/ — deploy branch already up to date."
+          else
+            git -C "$DEPLOY_DIR" commit -m "Deploy web build #${{ github.run_number }}"
+            git -C "$DEPLOY_DIR" push -u origin deploy
+          fi
+
       - name: Check ExonHost FTP secrets
         id: check_ftp
         env:
@@ -63,7 +90,7 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "ExonHost FTP secrets not configured yet — skipping auto-deploy (ZIP build completed)."
+            echo "ExonHost FTP secrets not configured — using deploy branch / ZIP."
           fi
 
       - name: Auto-Deploy dist/ to ExonHost cPanel
