@@ -447,6 +447,7 @@ export const StudentSeatPlanStudio: React.FC<StudentSeatPlanStudioProps> = ({
             return (
               <div
                 key={`room-${room.roomNo}`}
+                data-a4-page="true"
                 className={`relative overflow-hidden ${
                   !isLastRoom
                     ? 'print:break-after-page pb-6 border-b-2 border-dashed border-slate-300 print:border-none print:pb-0'
@@ -576,6 +577,7 @@ export const StudentSeatPlanStudio: React.FC<StudentSeatPlanStudioProps> = ({
             return (
               <div
                 key={`sticker-page-${pageIdx}`}
+                data-a4-page="true"
                 className={`${
                   !isLast
                     ? 'print:break-after-page pb-4 border-b-2 border-dotted border-slate-200 print:border-none print:pb-0'

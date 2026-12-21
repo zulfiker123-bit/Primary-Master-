@@ -30,6 +30,7 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
     authReady,
     isAdmin,
     adminEmail,
+    isNativeAndroid,
     syncState,
     lastSyncedAt,
     pendingSyncCount,
@@ -124,7 +125,7 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
               <span className="font-mono font-semibold text-slate-800">
                 {accountMeta?.loginId || user.email || user.uid.slice(0, 10)}
               </span>
-              {!isAdmin && (
+              {!isAdmin && !isNativeAndroid && (
                 <span className="text-slate-500 ml-2">
                   · গ্লোবাল অ্যাডমিন: Google-এ {adminEmail}
                 </span>
@@ -193,7 +194,7 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
               আইডি ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে লগিন করুন
             </h2>
             <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-              প্রত্যেক শিক্ষকের নিজস্ব আইডি ও পাসওয়ার্ড অনুযায়ী শিক্ষার্থী, হাজিরা খাতা, মূল্যায়ন ও মাসিক FLN আলাদাভাবে সেভ থাকবে এবং যেকোনো ডিভাইস থেকে চালানো যাবে।
+              প্রত্যেক শিক্ষকের নিজস্ব আইডি ও পাসওয়ার্ড অনুযায়ী শিক্ষার্থী, পরীক্ষার মার্ক এন্ট্রি, ফলাফল, মার্কশিট ও সনদপত্র আলাদাভাবে সেভ থাকবে এবং যেকোনো ডিভাইস থেকে চালানো যাবে।
             </p>
           </div>
         </div>
@@ -293,20 +294,22 @@ export const DashboardAuthPanel: React.FC<DashboardAuthPanelProps> = ({ onOpenAu
             <span>{submitting ? 'যাচাই হচ্ছে...' : 'লগিন'}</span>
           </button>
 
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() =>
-              void loginWithGoogle().catch((e) =>
-                setErrorMsg(e instanceof Error ? e.message : 'Google লগিন ব্যর্থ হয়েছে।')
-              )
-            }
-            title="Google দিয়ে লগিন"
-            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0"
-          >
-            <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-            <span>Google</span>
-          </button>
+          {!isNativeAndroid && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() =>
+                void loginWithGoogle().catch((e) =>
+                  setErrorMsg(e instanceof Error ? e.message : 'Google লগিন ব্যর্থ হয়েছে।')
+                )
+              }
+              title="Google দিয়ে লগিন"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Google</span>
+            </button>
+          )}
         </div>
       </form>
     </section>

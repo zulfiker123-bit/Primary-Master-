@@ -1095,7 +1095,15 @@ export async function downloadEvaluationExcelTemplate({
 
   const safeClass = resolvedClass.replace(/\s+/g, '-');
   const safeTerm = resolvedTerm.replace(/\s+/g, '-');
-  XLSX.writeFile(wb, `result-template-${safeClass}-${safeTerm}.xlsx`);
+  const arrayBuf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const { saveBlobToDevice } = await import('./deviceDownload');
+  await saveBlobToDevice(
+    new Blob([arrayBuf], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    `result-template-${safeClass}-${safeTerm}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
 }
 
 export async function exportEvaluationResultsToExcel({
@@ -1278,5 +1286,13 @@ export async function exportEvaluationResultsToExcel({
 
   const safeClass = classLevel.replace(/\s+/g, '-');
   const safeTerm = term.replace(/\s+/g, '-');
-  XLSX.writeFile(wb, `result-sheet-${safeClass}-${safeTerm}.xlsx`);
+  const arrayBuf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const { saveBlobToDevice } = await import('./deviceDownload');
+  await saveBlobToDevice(
+    new Blob([arrayBuf], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    `result-sheet-${safeClass}-${safeTerm}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
 }

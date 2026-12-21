@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { scheduleCloudDatasetPush } from '../services/cloudSync';
 import { idbSetItem } from '../utils/phoneStorage';
 
 function isPlainObject(val: unknown): val is Record<string, unknown> {
@@ -70,6 +71,8 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       if (serialized) {
         void idbSetItem(key, serialized);
       }
+
+      scheduleCloudDatasetPush(key, nextValue);
 
       // Defer cross-component storage sync events outside React's state updater/render phase
       queueMicrotask(() => {

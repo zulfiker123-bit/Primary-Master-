@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { exportElementToA4Pdf } from './pdfExport';
 import { buildCustomPrintFontCss, getPrintPreferences, PrintPreferences } from './printPreferences';
 
@@ -13,6 +14,9 @@ export interface PrintStatusDetail {
   state: 'loading' | 'success' | 'error' | 'idle';
   message: string;
 }
+
+const PRINT_PORTAL_ID = 'pm-print-portal';
+const PRINTING_BODY_CLASS = 'pm-printing-portal';
 
 function emitPrintStatus(detail: PrintStatusDetail) {
   if (typeof window === 'undefined') return;
@@ -49,9 +53,16 @@ function applyDynamicA4PrintStyle(
         padding: 0 !important;
         ${
           fitSinglePage
-            ? `width: ${pageW} !important; height: ${pageH} !important; overflow: hidden !important;`
+            ? `width: calc(${pageW} - ${marginMm * 2}mm) !important; height: calc(${pageH} - ${marginMm * 2}mm) !important; overflow: hidden !important;`
             : ''
         }
+      }
+      .a4-landscape-sheet {
+        width: calc(297mm - ${marginMm * 2}mm) !important;
+        max-width: calc(297mm - ${marginMm * 2}mm) !important;
+        height: calc(210mm - ${marginMm * 2}mm) !important;
+        min-height: calc(210mm - ${marginMm * 2}mm) !important;
+        max-height: calc(210mm - ${marginMm * 2}mm) !important;
       }
     }
   `;
@@ -79,9 +90,48 @@ function findPrintableElement(explicit?: HTMLElement | null): HTMLElement | null
   return document.querySelector<HTMLElement>('main') || document.body;
 }
 
+function cleanupPrintPortal() {
+  if (typeof document === 'undefined') return;
+  document.body.classList.remove(PRINTING_BODY_CLASS);
+  const existing = document.getElementById(PRINT_PORTAL_ID);
+  if (existing) {
+    existing.remove();
+  }
+}
+
+function mountIsolatedPrintPortal(targetEl: HTMLElement): () => void {
+  cleanupPrintPortal();
+
+  const portal = document.createElement('div');
+  portal.id = PRINT_PORTAL_ID;
+  const clone = targetEl.cloneNode(true) as HTMLElement;
+
+  clone.style.maxHeight = 'none';
+  clone.style.overflow = 'visible';
+  clone.style.boxShadow = 'none';
+  clone.style.borderRadius = '0';
+  clone.style.margin = '0 auto';
+
+  clone
+    .querySelectorAll<HTMLElement>(
+      '.overflow-x-auto, .overflow-y-auto, .max-h-72, .max-h-\\[92vh\\], .max-h-\\[94vh\\]'
+    )
+    .forEach((wrapper) => {
+      wrapper.style.overflow = 'visible';
+      wrapper.style.maxHeight = 'none';
+    });
+
+  portal.appendChild(clone);
+  document.body.appendChild(portal);
+  document.body.classList.add(PRINTING_BODY_CLASS);
+
+  return cleanupPrintPortal;
+}
+
 /**
- * Triggers native browser printing using user-configured A4 Margin (mm) & Font Size;
- * if blocked by a sandboxed iframe or unsupported WebView, falls back to downloading PDF.
+ * Prints cleanly via an isolated top-level `#pm-print-portal` (eliminating modal scroll clipping
+ * and background UI leakage). On native Capacitor Android/iOS (where `window.print()` is unsupported),
+ * or when browser printing is blocked in an iframe, generates and saves/shares an A4 PDF directly.
  */
 export async function triggerSmartPrint(options: SmartPrintOptions = {}): Promise<void> {
   if (typeof window === 'undefined') return;
@@ -89,27 +139,6 @@ export async function triggerSmartPrint(options: SmartPrintOptions = {}): Promis
   const orientation = options.orientation || 'portrait';
   const marginMm = options.marginMm ?? prefs.marginMm;
   const fitSinglePage = Boolean(options.fitSinglePage);
-
-  applyDynamicA4PrintStyle(orientation, prefs, marginMm, fitSinglePage);
-
-  let beforePrintFired = false;
-  const onBeforePrint = () => {
-    beforePrintFired = true;
-  };
-  window.addEventListener('beforeprint', onBeforePrint, { once: true });
-
-  try {
-    window.print();
-  } catch {
-    beforePrintFired = false;
-  }
-
-  await new Promise((resolve) => setTimeout(resolve, 220));
-  window.removeEventListener('beforeprint', onBeforePrint);
-
-  if (beforePrintFired) {
-    return;
-  }
 
   const targetEl = findPrintableElement(options.element);
   if (!targetEl) {
@@ -119,6 +148,69 @@ export async function triggerSmartPrint(options: SmartPrintOptions = {}): Promis
     });
     return;
   }
+
+  // Android WebView does not support window.print(); generate a print-ready A4 PDF & open system Share/Print sheet
+  if (Capacitor.isNativePlatform()) {
+    emitPrintStatus({
+      state: 'loading',
+      message: 'প্রিন্ট-রেডি A4 PDF প্রস্তুত হচ্ছে...',
+    });
+    try {
+      const fileSlug = options.filename || `print-a4-${new Date().toISOString().slice(0, 10)}`;
+      await exportElementToA4Pdf(targetEl, fileSlug, {
+        orientation,
+        marginMm,
+        fitSinglePage,
+      });
+      emitPrintStatus({
+        state: 'success',
+        message: 'ডকুমেন্টটি A4 প্রিন্ট-রেডি PDF হিসেবে সংরক্ষণ/শেয়ার হয়েছে।',
+      });
+    } catch {
+      emitPrintStatus({
+        state: 'error',
+        message: 'প্রিন্ট PDF তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      });
+    }
+    return;
+  }
+
+  applyDynamicA4PrintStyle(orientation, prefs, marginMm, fitSinglePage);
+  const unmountPortal = mountIsolatedPrintPortal(targetEl);
+
+  let beforePrintFired = false;
+  const onBeforePrint = () => {
+    beforePrintFired = true;
+  };
+  const onAfterPrint = () => {
+    unmountPortal();
+  };
+
+  window.addEventListener('beforeprint', onBeforePrint, { once: true });
+  window.addEventListener('afterprint', onAfterPrint, { once: true });
+
+  // Safety cleanup fallback if browser doesn't dispatch afterprint
+  const fallbackTimer = window.setTimeout(() => {
+    window.removeEventListener('afterprint', onAfterPrint);
+    unmountPortal();
+  }, 60_000);
+
+  try {
+    window.print();
+  } catch {
+    beforePrintFired = false;
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  window.removeEventListener('beforeprint', onBeforePrint);
+
+  if (beforePrintFired) {
+    return;
+  }
+
+  window.clearTimeout(fallbackTimer);
+  window.removeEventListener('afterprint', onAfterPrint);
+  unmountPortal();
 
   emitPrintStatus({
     state: 'loading',

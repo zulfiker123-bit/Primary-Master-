@@ -40,12 +40,46 @@ export const DpeLogoImg: React.FC<EmblemImgProps> = ({
 interface OfficialA4LetterheadProps {
   schoolName: string;
   addressLine?: string;
+  upazila?: string;
+  district?: string;
   documentTitle?: string;
   subtitle?: string;
   leftLogoSrc?: string;
   rightLogoSrc?: string;
   compact?: boolean;
   className?: string;
+}
+
+function renderParsedAddress(addressLine?: string, upazila?: string, district?: string) {
+  if (upazila || district) {
+    return (
+      <>
+        {addressLine && <span>{addressLine}, </span>}
+        {upazila && <span className="pm-upazila-text inline-block whitespace-nowrap">{upazila}</span>}
+        {upazila && district && <span>, </span>}
+        {district && <span className="pm-district-text inline-block whitespace-nowrap">{district}</span>}
+      </>
+    );
+  }
+  if (!addressLine) return null;
+  const parts = addressLine
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    const prefix = parts.slice(0, -2).join(', ');
+    const upazilaPart = parts[parts.length - 2];
+    const districtPart = parts[parts.length - 1];
+    return (
+      <>
+        {prefix && <span>{prefix}, </span>}
+        <span className="pm-upazila-text inline-block whitespace-nowrap">{upazilaPart}</span>
+        <span>, </span>
+        <span className="pm-district-text inline-block whitespace-nowrap">{districtPart}</span>
+      </>
+    );
+  }
+  return <span className="pm-upazila-text">{addressLine}</span>;
 }
 
 /**
@@ -55,6 +89,8 @@ interface OfficialA4LetterheadProps {
 export const OfficialA4Letterhead: React.FC<OfficialA4LetterheadProps> = ({
   schoolName,
   addressLine,
+  upazila,
+  district,
   documentTitle,
   subtitle,
   leftLogoSrc,
@@ -76,22 +112,26 @@ export const OfficialA4Letterhead: React.FC<OfficialA4LetterheadProps> = ({
       </div>
 
       <div className="flex-1 min-w-0 text-center">
-        <p className="text-[11px] sm:text-xs font-bold text-emerald-900 tracking-tight">
+        <p className="pm-doc-subheading text-[11px] sm:text-xs font-bold text-emerald-900">
           গণপ্রজাতন্ত্রী বাংলাদেশ সরকার · প্রাথমিক শিক্ষা অধিদপ্তর
         </p>
         <h2
-          className={`${
+          className={`pm-school-name ${
             compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
-          } font-extrabold text-slate-950 mt-0.5 leading-snug`}
+          } font-bold text-slate-950 mt-0.5 leading-snug`}
         >
           {schoolName}
         </h2>
-        {addressLine && (
-          <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5">{addressLine}</p>
+        {(addressLine || upazila || district) && (
+          <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-snug">
+            {renderParsedAddress(addressLine, upazila, district)}
+          </p>
         )}
         {documentTitle && (
           <div className="mt-2 inline-block border-y border-emerald-800 bg-emerald-50/70 px-4 py-1 rounded-sm">
-            <h3 className="text-xs sm:text-sm font-bold text-emerald-950">{documentTitle}</h3>
+            <h3 className="pm-doc-heading text-xs sm:text-sm font-bold text-emerald-950 leading-snug">
+              {documentTitle}
+            </h3>
           </div>
         )}
         {subtitle && (

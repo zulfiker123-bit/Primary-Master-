@@ -21,6 +21,7 @@ interface DashboardLoginGateProps {
 
 export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHome }) => {
   const {
+    isNativeAndroid,
     loginWithIdPassword,
     registerWithIdPassword,
     loginWithGoogle,
@@ -292,24 +293,28 @@ export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHo
           </button>
         </form>
 
-        <div className="relative flex items-center py-0.5">
-          <div className="flex-grow border-t border-stone-200" />
-          <span className="mx-3 shrink text-[11px] font-medium text-slate-400">অথবা</span>
-          <div className="flex-grow border-t border-stone-200" />
-        </div>
+        {!isNativeAndroid && (
+          <>
+            <div className="relative flex items-center py-0.5">
+              <div className="flex-grow border-t border-stone-200" />
+              <span className="mx-3 shrink text-[11px] font-medium text-slate-400">অথবা</span>
+              <div className="flex-grow border-t border-stone-200" />
+            </div>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void handleGoogleSignIn()}
-          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-stone-50 disabled:opacity-60 transition-colors"
-        >
-          <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-          <span>Google অ্যাকাউন্ট দিয়ে ১-ক্লিক লগিন</span>
-        </button>
-        <p className="text-[11px] text-slate-500 text-center leading-relaxed">
-          অ্যাপের মূল অ্যাডমিন (<span className="font-mono text-slate-700">zulfikerhossain278@gmail.com</span>) Google দিয়ে লগিন করলে অ্যাপ স্বয়ংক্রিয়ভাবে অ্যাডমিন হিসেবে চিনে নেবে।
-        </p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleGoogleSignIn()}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-stone-50 disabled:opacity-60 transition-colors"
+            >
+              <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Google অ্যাকাউন্ট দিয়ে ১-ক্লিক লগিন</span>
+            </button>
+            <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+              অ্যাপের মূল অ্যাডমিন (<span className="font-mono text-slate-700">zulfikerhossain278@gmail.com</span>) Google দিয়ে লগিন করলে অ্যাপ স্বয়ংক্রিয়ভাবে অ্যাডমিন হিসেবে চিনে নেবে।
+            </p>
+          </>
+        )}
 
         <div className="border-t border-stone-200 pt-3.5">
           {mode === 'login' ? (

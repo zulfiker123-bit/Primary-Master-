@@ -10,24 +10,24 @@
 }
 
 @theme {
-  --font-sans: 'Kalpurush', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-serif: 'Kalpurush', Georgia, serif;
-  --font-mono: 'JetBrains Mono', 'Kalpurush', monospace;
+  --font-sans: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-serif: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', Georgia, serif;
+  --font-mono: 'JetBrains Mono', 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', monospace;
 }
 
 @layer base {
   :root {
-    --font-sans: 'Kalpurush', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-display: 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Kalpurush', monospace;
+    --font-sans: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', monospace;
   }
 
   html,
   body {
-    font-family: 'Kalpurush', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
-    font-synthesis: weight style;
+    letter-spacing: 0;
   }
 
   input,
@@ -38,8 +38,8 @@
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
-    text-wrap: balance;
+    font-family: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: 0;
   }
 
   .tabular-nums {
@@ -123,21 +123,17 @@
     min-height: auto;
     padding: 0;
   }
-  .a4-landscape-sheet {
-    aspect-ratio: auto;
-    min-height: 260px;
-  }
 }
 
-/* Global A4 Zero Margin Print Rules */
+/* Global A4 Print Rules (Margin & Font Size dynamically injected by printPreferences.ts) */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 0mm !important;
+    margin: 0mm;
   }
   html,
   body {
-    font-family: 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    font-family: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -152,14 +148,14 @@
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
-    padding: 6mm 8mm !important;
+    padding: 0;
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
     background: #ffffff !important;
   }
   .print-only-sheet.preserve-card-scale {
-    padding: 4mm !important;
+    padding: 0;
   }
   .print-only-sheet:not(.preserve-card-scale),
   .a4-paper-sheet:not(.preserve-card-scale),
@@ -207,13 +203,38 @@
   }
   .a4-landscape-sheet {
     box-shadow: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    width: calc(297mm - (var(--pm-print-margin-mm, 0mm) * 2)) !important;
+    max-width: calc(297mm - (var(--pm-print-margin-mm, 0mm) * 2)) !important;
+    height: calc(210mm - (var(--pm-print-margin-mm, 0mm) * 2)) !important;
+    min-height: calc(210mm - (var(--pm-print-margin-mm, 0mm) * 2)) !important;
+    max-height: calc(210mm - (var(--pm-print-margin-mm, 0mm) * 2)) !important;
+    overflow: hidden !important;
+  }
+  .marksheet-a4-page {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .break-after-page,
+  .print\:break-after-page {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+  body.pm-printing-portal > *:not(#pm-print-portal) {
+    display: none !important;
+  }
+  #pm-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: 297mm !important;
-    max-width: 297mm !important;
-    height: 210mm !important;
-    min-height: 210mm !important;
-    max-height: 210mm !important;
-    overflow: hidden !important;
+    background: #ffffff !important;
+    overflow: visible !important;
   }
 }

@@ -87,7 +87,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "a1a518fd40cedd9e5c12ad0783be6336"
   }, {
     "url": "index.html",
-    "revision": "124a36f3eccfeb8d75c49ede5f281760"
+    "revision": "5fdec47373e6f82e3a2a4cf061d6817d"
   }, {
     "url": "icon.svg",
     "revision": "c04efdb684d5a76520ee39fcdff42396"
@@ -101,139 +101,70 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "fonts/Kalpurush.woff2",
     "revision": "a43e7768ad2129f687e0ebdcc872377b"
   }, {
-    "url": "assets/xlsx-zHa97828.js",
+    "url": "assets/xlsx-DYM4ZLHr.js",
     "revision": null
   }, {
-    "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
+    "url": "assets/web-CzzqrQiC.js",
     "revision": null
   }, {
-    "url": "assets/trash-2-DmCFJn9P.js",
+    "url": "assets/web-BBeESjdA.js",
     "revision": null
   }, {
-    "url": "assets/sparkles-BceVCL4k.js",
+    "url": "assets/vendor-ui-BfT9tofk.js",
     "revision": null
   }, {
-    "url": "assets/send-CErrFkv5.js",
+    "url": "assets/vendor-react-Cvei1QYl.js",
     "revision": null
   }, {
-    "url": "assets/rolldown-runtime-XKyaHtl9.js",
+    "url": "assets/studentExcel-BJitAMZx.js",
     "revision": null
   }, {
-    "url": "assets/purify.es-Dzkdzyfv.js",
+    "url": "assets/rolldown-runtime-BLXQ4ufn.js",
     "revision": null
   }, {
-    "url": "assets/printHelper-C6PngruU.js",
+    "url": "assets/purify.es-D0l3hBMH.js",
     "revision": null
   }, {
-    "url": "assets/plus-CoT9o5cU.js",
+    "url": "assets/printHelper-CzWJskDS.js",
     "revision": null
   }, {
-    "url": "assets/pencil-B54z-Ido.js",
+    "url": "assets/jspdf.es.min-B5CDFd8z.js",
     "revision": null
   }, {
-    "url": "assets/jsx-dev-runtime-DXMB6bYa.js",
+    "url": "assets/index.es-C329Ybok.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-DvI7bkRp.js",
+    "url": "assets/index-bWij0R7r.css",
     "revision": null
   }, {
-    "url": "assets/index.es-76raYcq4.js",
+    "url": "assets/index-B2x0NJ_7.js",
     "revision": null
   }, {
-    "url": "assets/index-Z8Az_hfD.js",
+    "url": "assets/html2canvas-CPrmOzHZ.js",
     "revision": null
   }, {
-    "url": "assets/index-CYQGkFZ2.css",
+    "url": "assets/evaluationSchema2026-DVYR6ikQ.js",
     "revision": null
   }, {
-    "url": "assets/html2canvas-Bw0OShmD.js",
+    "url": "assets/esm-Bn7fyBta.js",
     "revision": null
   }, {
-    "url": "assets/flnStudentSync-DJ9JJ9L_.js",
+    "url": "assets/deviceDownload-UC6cdbNf.js",
     "revision": null
   }, {
-    "url": "assets/digital_studio_desk_1794703906737-ktIJ7BBC.jpg",
+    "url": "assets/StudentsPage-B5KNGkG1.js",
     "revision": null
   }, {
-    "url": "assets/classroom_lesson_visual_1794703907497-hLE22ORQ.jpg",
+    "url": "assets/PageShell-BkrVcFqM.js",
     "revision": null
   }, {
-    "url": "assets/circle-arrow-up-BskXZw3v.js",
+    "url": "assets/EvaluationPage-CNWsczzS.js",
     "revision": null
   }, {
-    "url": "assets/chevron-right-CF6iHveV.js",
+    "url": "assets/CertificatesPage-hMgWlQ3p.js",
     "revision": null
   }, {
-    "url": "assets/calendar-days-P3Kpdke_.js",
-    "revision": null
-  }, {
-    "url": "assets/calendar-C9GS_6YI.js",
-    "revision": null
-  }, {
-    "url": "assets/book-open-check-CUa_f2YK.js",
-    "revision": null
-  }, {
-    "url": "assets/arrow-up-Xj0RG7U8.js",
-    "revision": null
-  }, {
-    "url": "assets/VideosPage-DZabBYvf.js",
-    "revision": null
-  }, {
-    "url": "assets/TerminalCompetenciesPage-GgQNXJBe.js",
-    "revision": null
-  }, {
-    "url": "assets/SuggestionsPage-DOWfdS9H.js",
-    "revision": null
-  }, {
-    "url": "assets/StudentsPage-uEYY3gLN.js",
-    "revision": null
-  }, {
-    "url": "assets/QuestionsPage-Bar9y7wr.js",
-    "revision": null
-  }, {
-    "url": "assets/PortfolioPage-CHyjHkCN.js",
-    "revision": null
-  }, {
-    "url": "assets/PortalsPage-_k9vGQTV.js",
-    "revision": null
-  }, {
-    "url": "assets/PageShell-DWCMXpYm.js",
-    "revision": null
-  }, {
-    "url": "assets/NoticesPage-B4rntm-J.js",
-    "revision": null
-  }, {
-    "url": "assets/MonthlyFlnPage-C3WbKdwB.js",
-    "revision": null
-  }, {
-    "url": "assets/LessonPlanPage-BxZrTx5-.js",
-    "revision": null
-  }, {
-    "url": "assets/InfoPages-Dh-2-Jhr.js",
-    "revision": null
-  }, {
-    "url": "assets/ForumPage-BEaMkjSa.js",
-    "revision": null
-  }, {
-    "url": "assets/EvaluationPage-hEDyBulb.js",
-    "revision": null
-  }, {
-    "url": "assets/CertificatesPage-CqZoDR6R.js",
-    "revision": null
-  }, {
-    "url": "assets/BooksPage-DaLCsd-s.js",
-    "revision": null
-  }, {
-    "url": "assets/ApplicationsPage-1qYFjcnY.js",
-    "revision": null
-  }, {
-    "url": "assets/AdminDashboardPage-WLelJiOL.js",
-    "revision": null
-  }, {
-    "url": "assets/aistudio/IMG_37af5b1e-49c8-43ce-b5f9-886334f0761d_f8bf63d3.png",
-    "revision": null
-  }, {
-    "url": "assets/aistudio/3840px-Government_Seal_of_Bangladesh.svg__1__2d6f6b7f.png",
+    "url": "assets/AdminDashboardPage-KJMjDUj6.js",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",
@@ -255,10 +186,12 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "384f994169f80c89f4d633776edda53e"
   }, {
     "url": "manifest.webmanifest",
-    "revision": "065560a6f079242fd77dd1a409534974"
+    "revision": "855a1d8dc0893a6aa203f624c07ec28d"
   }], {});
   workbox.cleanupOutdatedCaches();
-  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html")));
+  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
+    denylist: [/^\/api\//]
+  }));
   workbox.registerRoute(/\/version\.json(\?.*)?$/i, new workbox.NetworkOnly(), 'GET');
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
     "cacheName": "google-fonts-cache",

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AuthProvider } from './contexts/AuthContext';
 import './index.css';
 import { initAppAutoUpdater } from './utils/appUpdater';
 import { hydratePhoneStorage } from './utils/phoneStorage';
@@ -13,6 +14,8 @@ void hydratePhoneStorage();
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </ErrorBoundary>
 );

@@ -17,7 +17,6 @@ import {
   User,
 } from 'lucide-react';
 import { DPE_LOGO_SRC, GOVT_MONOGRAM_SRC } from './OfficialEmblems';
-import { resizePhotoToDataUrl } from './StudentIdCardStudio';
 import { Student, TeacherProfile } from '../types';
 import { getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
 import {
@@ -28,6 +27,7 @@ import {
   ExamRoutineEntry,
   getDefaultClassSchedules2026,
   getScheduleForClass,
+  resizePhotoToDataUrl,
   SeatPlanAssignment,
   sortStudentsForExam,
 } from '../utils/examPrintHelpers';
@@ -251,6 +251,30 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
   const schoolAddress = `${profile.villagePost ? profile.villagePost + ', ' : ''}${
     profile.upazila || ''
   }, ${profile.district || ''}`.replace(/^,\s*|,\s*$/g, '');
+
+  const renderAdmitAddress = () => {
+    const parts: React.ReactNode[] = [];
+    if (profile.villagePost?.trim()) {
+      parts.push(<span key="vp">{profile.villagePost.trim()}</span>);
+    }
+    if (profile.upazila?.trim()) {
+      if (parts.length > 0) parts.push(<span key="c1">, </span>);
+      parts.push(
+        <span key="up" className="pm-upazila-text inline-block whitespace-nowrap">
+          {profile.upazila.trim()}
+        </span>
+      );
+    }
+    if (profile.district?.trim()) {
+      if (parts.length > 0) parts.push(<span key="c2">, </span>);
+      parts.push(
+        <span key="dt" className="pm-district-text inline-block whitespace-nowrap">
+          {profile.district.trim()}
+        </span>
+      );
+    }
+    return parts.length > 0 ? parts : schoolAddress;
+  };
 
   const [scope, setScope] = useState<'filtered' | 'selected' | 'all'>('filtered');
   const [cardsPerPage, setCardsPerPage] = useState<AdmitCardsPerPage>(2);
@@ -927,6 +951,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
             return (
               <div
                 key={`admit-page-${pageIdx}`}
+                data-a4-page="true"
                 className={`${
                   !isLastPage
                     ? 'print:break-after-page pb-4 border-b-2 border-dotted border-slate-200 print:border-none print:pb-0'
@@ -993,19 +1018,19 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                               <div className="text-center flex-1 min-w-0">
                                 <p
                                   style={{ color: theme.subText }}
-                                  className="text-[9.5px] font-bold tracking-wide"
+                                  className="pm-doc-subheading text-[9.5px] font-bold"
                                 >
                                   গণপ্রজাতন্ত্রী বাংলাদেশ সরকার · প্রাথমিক শিক্ষা অধিদপ্তর
                                 </p>
-                                <h3 className="text-sm sm:text-base font-extrabold leading-tight truncate">
+                                <h3 className="pm-school-name text-sm sm:text-base font-bold leading-snug">
                                   {schoolName}
                                 </h3>
                                 {fields.showSchoolAddress && schoolAddress && (
                                   <p
                                     style={{ color: theme.subText }}
-                                    className="text-[9.5px] truncate"
+                                    className="text-[9.5px] leading-snug"
                                   >
-                                    {schoolAddress}
+                                    {renderAdmitAddress()}
                                   </p>
                                 )}
                               </div>
@@ -1026,13 +1051,13 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                               }}
                               className="relative z-10 px-3.5 py-1 border-b flex flex-wrap items-center justify-between gap-2"
                             >
-                              <div className="flex items-center gap-2">
+                              <div className="pm-doc-heading flex flex-wrap items-center gap-2">
                                 <span
                                   style={{
                                     backgroundColor: theme.rollBoxBg,
                                     color: theme.rollText,
                                   }}
-                                  className="rounded px-2 py-0.5 text-[11px] font-extrabold tracking-wide"
+                                  className="rounded px-2 py-0.5 text-[11px] font-bold whitespace-nowrap"
                                 >
                                   প্রবেশপত্র
                                 </span>
@@ -1063,10 +1088,10 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                             <div className="relative z-10 px-3.5 py-2 flex items-start justify-between gap-3">
                               <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
                                 <div className="sm:col-span-2 flex items-baseline gap-1.5 border-b border-slate-200 pb-0.5">
-                                  <span className="font-semibold text-slate-600 w-22 shrink-0">
+                                  <span className="font-semibold text-slate-600 w-22 shrink-0 whitespace-nowrap">
                                     শিক্ষার্থীর নাম:
                                   </span>
-                                  <span className="text-xs sm:text-sm font-extrabold text-slate-950 truncate">
+                                  <span className="text-xs sm:text-sm font-extrabold text-slate-950">
                                     {student.name}
                                   </span>
                                 </div>
@@ -1101,7 +1126,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                     ) : (
                                       <div className="flex flex-col items-center justify-center text-slate-400 text-center px-1">
                                         <User className="h-5 w-5" />
-                                        <span className="text-[7px] font-semibold mt-0.5">
+                                        <span className="pm-ignore-font text-[7px] font-semibold mt-0.5">
                                           পাসপোর্ট ছবি
                                         </span>
                                       </div>
@@ -1257,12 +1282,12 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                   />
                                 )}
                                 <div className="min-w-0">
-                                  <p className="text-xs font-extrabold leading-tight truncate">
+                                  <p className="pm-school-name text-xs font-bold leading-snug">
                                     {schoolName}
                                   </p>
                                   {fields.showSchoolAddress && schoolAddress && (
-                                    <p style={{ color: theme.subText }} className="text-[8.5px] truncate">
-                                      {schoolAddress}
+                                    <p style={{ color: theme.subText }} className="text-[8.5px] leading-snug">
+                                      {renderAdmitAddress()}
                                     </p>
                                   )}
                                 </div>
@@ -1274,11 +1299,11 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                     backgroundColor: theme.badgeBg,
                                     color: theme.badgeText,
                                   }}
-                                  className="rounded px-2 py-0.5 text-[10px] font-extrabold"
+                                  className="pm-doc-heading rounded px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap"
                                 >
                                   প্রবেশপত্র · {examTitle}
                                 </span>
-                                <span className="rounded bg-white text-slate-950 border border-slate-300 px-2 py-0.5 text-[11px] font-black tabular-nums">
+                                <span className="rounded bg-white text-slate-950 border border-slate-300 px-2 py-0.5 text-[11px] font-black tabular-nums whitespace-nowrap">
                                   রোল: {toBanglaDigit(student.roll || '—')}
                                 </span>
                               </div>
@@ -1340,7 +1365,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
-                                    <span className="text-[7px] text-slate-400 font-semibold">
+                                    <span className="pm-ignore-font text-[7px] text-slate-400 font-semibold">
                                       ছবি
                                     </span>
                                   )}
@@ -1435,12 +1460,12 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                               />
                             )}
                             <div className="text-center flex-1 min-w-0">
-                              <p className="text-[10.5px] font-extrabold leading-tight truncate">
+                              <p className="pm-school-name text-[10.5px] font-bold leading-snug">
                                 {schoolName}
                               </p>
                               <p
                                 style={{ color: theme.subText }}
-                                className="text-[8.5px] font-bold truncate"
+                                className="pm-doc-heading text-[8.5px] font-bold leading-snug"
                               >
                                 প্রবেশপত্র · {examTitle}
                               </p>
@@ -1459,7 +1484,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                             <div className="flex items-start justify-between gap-2">
                               <div className="space-y-0.5 text-[9.5px] flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-2 pb-0.5 border-b border-slate-200">
-                                  <span className="font-extrabold text-slate-950 text-[10.8px] truncate">
+                                  <span className="font-extrabold text-slate-950 text-[10.8px]">
                                     {student.name}
                                   </span>
                                   <span
@@ -1494,7 +1519,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
-                                    <span className="text-[7.5px] text-slate-400 font-semibold">
+                                    <span className="pm-ignore-font text-[7.5px] text-slate-400 font-semibold">
                                       ছবি
                                     </span>
                                   )}
@@ -1597,7 +1622,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                     className="h-4 w-4 rounded-full bg-white p-0.2 object-contain shrink-0"
                                   />
                                 )}
-                                <span className="font-extrabold truncate">{schoolName}</span>
+                                <span className="pm-school-name font-bold leading-snug">{schoolName}</span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <span
@@ -1605,11 +1630,11 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                     backgroundColor: theme.badgeBg,
                                     color: theme.badgeText,
                                   }}
-                                  className="rounded px-1.5 py-0.2 text-[8.5px] font-bold"
+                                  className="pm-doc-heading rounded px-1.5 py-0.2 text-[8.5px] font-bold whitespace-nowrap"
                                 >
                                   প্রবেশপত্র · {examTitle}
                                 </span>
-                                <span className="rounded bg-white text-slate-950 border border-slate-300 px-1.5 py-0.2 text-[9.5px] font-black tabular-nums">
+                                <span className="rounded bg-white text-slate-950 border border-slate-300 px-1.5 py-0.2 text-[9.5px] font-black tabular-nums whitespace-nowrap">
                                   রোল: {toBanglaDigit(student.roll || '—')}
                                 </span>
                               </div>
@@ -1660,7 +1685,7 @@ export const StudentAdmitCardStudio: React.FC<StudentAdmitCardStudioProps> = ({
                                         className="w-full h-full object-cover"
                                       />
                                     ) : (
-                                      <span className="text-[6.5px] text-slate-400">ছবি</span>
+                                      <span className="pm-ignore-font text-[6.5px] text-slate-400">ছবি</span>
                                     )}
                                   </div>
                                 )}

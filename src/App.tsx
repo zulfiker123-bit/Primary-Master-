@@ -8,24 +8,15 @@ import { LocalBackupModal } from './components/LocalBackupModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdateBanner } from './components/UpdateBanner';
 import { useAuth } from './contexts/AuthContext';
-import { DEFAULT_PROFILE, INITIAL_NOTICES } from './data/curriculum';
+import { DEFAULT_PROFILE } from './data/curriculum';
 import { DEFAULT_FEATURE_SETTINGS } from './data/featureSettings';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { FeatureSettings, NoticeItem, RouteKey, TeacherProfile } from './types';
+import { FeatureSettings, RouteKey, TeacherProfile } from './types';
 
-// Lazy-loaded administrative feature chunks for ultra-fast initial load speed
-const loadApplications = () => import('./pages/ApplicationsPage');
-const loadMonthlyFln = () => import('./pages/MonthlyFlnPage');
 const loadEvaluation = () => import('./pages/EvaluationPage');
-const loadContinuousAttendance = () => import('./pages/ContinuousAttendancePage');
-const loadSchoolRoutine = () => import('./pages/SchoolRoutinePage');
-const loadSchoolPortal = () => import('./pages/SchoolPortalPage');
 const loadCertificates = () => import('./pages/CertificatesPage');
 const loadStudents = () => import('./pages/StudentsPage');
-const loadNotices = () => import('./pages/NoticesPage');
 const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
-const loadPortfolio = () => import('./pages/PortfolioPage');
-const loadInfoPages = () => import('./pages/InfoPages');
 
 type LazyModule<T extends React.ComponentType<any>> = { default: T };
 
@@ -75,38 +66,16 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
   });
 }
 
-const ApplicationsPage = lazyWithRetry(loadApplications);
-const MonthlyFlnPage = lazyWithRetry(loadMonthlyFln);
 const EvaluationPage = lazyWithRetry(loadEvaluation);
-const ContinuousAttendancePage = lazyWithRetry(loadContinuousAttendance);
-const SchoolRoutinePage = lazyWithRetry(loadSchoolRoutine);
-const SchoolPortalPage = lazyWithRetry(loadSchoolPortal);
 const CertificatesPage = lazyWithRetry(loadCertificates);
 const StudentsPage = lazyWithRetry(loadStudents);
-const NoticesPage = lazyWithRetry(loadNotices);
 const AdminDashboardPage = lazyWithRetry(loadAdminDashboard);
-const PortfolioPage = lazyWithRetry(loadPortfolio);
-const InfoPages = lazyWithRetry(loadInfoPages);
 
 const PREFETCH_MAP: Partial<Record<RouteKey, () => Promise<unknown>>> = {
-  applications: loadApplications,
-  monthly_fln: loadMonthlyFln,
   evaluation: loadEvaluation,
-  continuous_attendance: loadContinuousAttendance,
-  school_routine: loadSchoolRoutine,
-  school_portal: loadSchoolPortal,
   certificates: loadCertificates,
   students: loadStudents,
-  notices: loadNotices,
   admin_dashboard: loadAdminDashboard,
-  portfolio: loadPortfolio,
-  about: loadInfoPages,
-  contact: loadInfoPages,
-  privacy_policy: loadInfoPages,
-  terms: loadInfoPages,
-  return_refund: loadInfoPages,
-  delivery_policy: loadInfoPages,
-  pricing: loadInfoPages,
 };
 
 function RouteSkeleton() {
@@ -124,21 +93,23 @@ export default function App() {
     return raw && (raw === 'home' || PREFETCH_MAP[raw]) ? raw : 'home';
   });
 
+  const [evalInitialTab, setEvalInitialTab] = useState<
+    'mark_entry' | 'results' | 'merit' | 'marksheet'
+  >('mark_entry');
+  const [certInitialType, setCertInitialType] = useState<
+    'general' | 'testimonial' | 'tc'
+  >('general');
+  const [studentsInitialView, setStudentsInitialView] = useState<
+    'register' | 'admit_cards' | 'seat_plan'
+  >('register');
+
   const [profile, setProfile] = useLocalStorage<TeacherProfile>(
     'teacher_profile_data',
     DEFAULT_PROFILE
   );
-  const [notices, setNotices] = useLocalStorage<NoticeItem[]>(
-    'app_notices_v1',
-    INITIAL_NOTICES
-  );
   const [featureSettings, setFeatureSettings] = useLocalStorage<FeatureSettings>(
     'app_feature_settings_v1',
     DEFAULT_FEATURE_SETTINGS
-  );
-  const [seenNoticesCount, setSeenNoticesCount] = useLocalStorage<number>(
-    'last_seen_notices_count',
-    0
   );
 
   const { user, authReady, syncProfileMeta } = useAuth();
@@ -148,9 +119,6 @@ export default function App() {
   const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [desktopModalOpen, setDesktopModalOpen] = useState(false);
   const [printReady, setPrintReady] = useState(false);
-
-  const activeNoticesCount = notices.filter((n) => n.isActive !== false).length;
-  const unreadNotices = Math.max(0, activeNoticesCount - seenNoticesCount);
 
   const handleSaveProfile = useCallback(
     (nextProfile: TeacherProfile) => {
@@ -162,7 +130,6 @@ export default function App() {
     [setProfile, syncProfileMeta, user]
   );
 
-  // One-time safe migration: replace previous sample defaults in localStorage with new defaults
   useEffect(() => {
     if (user) return;
     try {
@@ -182,19 +149,6 @@ export default function App() {
         setProfile({ ...profile, villagePost: DEFAULT_PROFILE.villagePost });
       }
 
-      const rawStudents = window.localStorage.getItem('students_list_v1');
-      if (rawStudents) {
-        const parsedStudents = JSON.parse(rawStudents);
-        if (Array.isArray(parsedStudents)) {
-          const updatedStudents = parsedStudents.map((s: { village?: string }) => {
-            if (s?.village === 'ছাতারপাইয়া') return { ...s, village: 'কোলা' };
-            if (s?.village === 'কানকিরহাট') return { ...s, village: 'মাড়িয়ালা' };
-            return s;
-          });
-          window.localStorage.setItem('students_list_v1', JSON.stringify(updatedStudents));
-        }
-      }
-
       window.localStorage.setItem('default_profile_zulfikar_v1', '1');
     } catch {
       // Ignore storage errors safely
@@ -211,7 +165,6 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // In production, gently warm core lazy chunks during idle time without saturating connections
   useEffect(() => {
     if (!import.meta.env.PROD) return;
     const loaders = Object.values(PREFETCH_MAP).filter(Boolean) as Array<() => Promise<unknown>>;
@@ -229,8 +182,27 @@ export default function App() {
     };
   }, []);
 
-  const handleNavigate = useCallback((nextRoute: RouteKey) => {
+  const handleNavigate = useCallback((nextRoute: RouteKey, subTarget?: string) => {
     setPrintReady(false);
+    if (
+      nextRoute === 'evaluation' &&
+      (subTarget === 'mark_entry' ||
+        subTarget === 'results' ||
+        subTarget === 'merit' ||
+        subTarget === 'marksheet')
+    ) {
+      setEvalInitialTab(subTarget);
+    } else if (
+      nextRoute === 'certificates' &&
+      (subTarget === 'general' || subTarget === 'testimonial' || subTarget === 'tc')
+    ) {
+      setCertInitialType(subTarget);
+    } else if (
+      nextRoute === 'students' &&
+      (subTarget === 'register' || subTarget === 'admit_cards' || subTarget === 'seat_plan')
+    ) {
+      setStudentsInitialView(subTarget);
+    }
     setRoute(nextRoute);
     window.location.hash = nextRoute === 'home' ? '' : nextRoute;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -243,19 +215,27 @@ export default function App() {
     }
   }, []);
 
-  const handleMarkAllRead = useCallback(() => {
-    setSeenNoticesCount(activeNoticesCount);
-  }, [activeNoticesCount, setSeenNoticesCount]);
-
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F7F4] text-slate-900">
       {!printReady && (
         <Header
           currentRoute={route}
+          currentSubTarget={
+            route === 'evaluation'
+              ? evalInitialTab
+              : route === 'certificates'
+              ? certInitialType
+              : route === 'students'
+              ? studentsInitialView
+              : undefined
+          }
           onNavigate={handleNavigate}
           onPrefetch={handlePrefetch}
-          unreadNotices={unreadNotices}
           onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenAuth={(mode = 'login') => {
+            setAuthModalMode(mode);
+            setAuthModalOpen(true);
+          }}
         />
       )}
 
@@ -263,7 +243,6 @@ export default function App() {
         {route === 'home' ? (
           <HomeDashboard
             profile={profile}
-            notices={notices}
             featureSettings={featureSettings}
             onNavigate={handleNavigate}
             onPrefetch={handlePrefetch}
@@ -277,23 +256,12 @@ export default function App() {
           />
         ) : (
           <Suspense fallback={<RouteSkeleton />}>
-            {route === 'applications' && (
-              <ApplicationsPage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {route === 'monthly_fln' && (
-              <MonthlyFlnPage profile={profile} onNavigate={handleNavigate} />
-            )}
             {route === 'evaluation' && (
-              <EvaluationPage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {route === 'continuous_attendance' && (
-              <ContinuousAttendancePage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {route === 'school_routine' && (
-              <SchoolRoutinePage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {route === 'school_portal' && (
-              <SchoolPortalPage profile={profile} onNavigate={handleNavigate} />
+              <EvaluationPage
+                profile={profile}
+                onNavigate={handleNavigate}
+                initialTab={evalInitialTab}
+              />
             )}
             {route === 'certificates' && (
               <CertificatesPage
@@ -301,16 +269,14 @@ export default function App() {
                 onNavigate={handleNavigate}
                 printReady={printReady}
                 onTogglePrintReady={() => setPrintReady((v) => !v)}
+                initialCertType={certInitialType}
               />
             )}
             {route === 'students' && (
-              <StudentsPage profile={profile} onNavigate={handleNavigate} />
-            )}
-            {route === 'notices' && (
-              <NoticesPage
-                notices={notices}
+              <StudentsPage
+                profile={profile}
                 onNavigate={handleNavigate}
-                onMarkAllRead={handleMarkAllRead}
+                initialViewMode={studentsInitialView}
               />
             )}
             {route === 'admin_dashboard' && (
@@ -322,8 +288,6 @@ export default function App() {
                 <AdminDashboardPage
                   profile={profile}
                   onSaveProfile={handleSaveProfile}
-                  notices={notices}
-                  onUpdateNotices={setNotices}
                   featureSettings={featureSettings}
                   onUpdateFeatureSettings={setFeatureSettings}
                   onNavigate={handleNavigate}
@@ -334,14 +298,6 @@ export default function App() {
                 />
               )
             )}
-            {route === 'portfolio' && <PortfolioPage onNavigate={handleNavigate} />}
-            {(route === 'about' ||
-              route === 'contact' ||
-              route === 'privacy_policy' ||
-              route === 'terms' ||
-              route === 'return_refund' ||
-              route === 'delivery_policy' ||
-              route === 'pricing') && <InfoPages route={route} onNavigate={handleNavigate} />}
           </Suspense>
         )}
       </main>

@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react';
 
 export interface PrintPreferences {
   marginMm: number;
+  headingFontMode: 'auto' | 'custom';
+  headingFontPx: number;
+  schoolFontMode: 'auto' | 'custom';
+  schoolFontPx: number;
+  upazilaFontMode: 'auto' | 'custom';
+  upazilaFontPx: number;
+  districtFontMode: 'auto' | 'custom';
+  districtFontPx: number;
   fontSizeMode: 'auto' | 'custom';
   fontSizePx: number;
 }
@@ -12,6 +20,14 @@ const GLOBAL_STYLE_ID = 'global-user-print-preferences-style';
 
 export const DEFAULT_PRINT_PREFERENCES: PrintPreferences = {
   marginMm: 0,
+  headingFontMode: 'auto',
+  headingFontPx: 20,
+  schoolFontMode: 'auto',
+  schoolFontPx: 16,
+  upazilaFontMode: 'auto',
+  upazilaFontPx: 13,
+  districtFontMode: 'auto',
+  districtFontPx: 13,
   fontSizeMode: 'auto',
   fontSizePx: 14,
 };
@@ -25,55 +41,98 @@ export const MARGIN_PRESETS = [
   { value: 20, label: '২০ মিমি (স্বাভাবিক)' },
 ] as const;
 
-export const FONT_SIZE_PRESETS = [11, 12, 13, 14, 15, 16, 18, 20] as const;
+export const HEADING_FONT_PRESETS = [14, 16, 18, 20, 22, 24, 26, 28, 32] as const;
+export const SCHOOL_FONT_PRESETS = [12, 14, 15, 16, 18, 20, 22, 24, 26] as const;
+export const LOCATION_FONT_PRESETS = [10, 11, 12, 13, 14, 15, 16, 18, 20] as const;
+export const FONT_SIZE_PRESETS = [10, 11, 12, 13, 14, 15, 16, 18, 20, 22] as const;
 
-export function getPrintPreferences(): PrintPreferences {
-  if (typeof window === 'undefined') return DEFAULT_PRINT_PREFERENCES;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PRINT_PREFERENCES;
-    const parsed = JSON.parse(raw) as Partial<PrintPreferences>;
-    const marginMm =
-      typeof parsed.marginMm === 'number' && Number.isFinite(parsed.marginMm)
-        ? Math.max(0, Math.min(40, parsed.marginMm))
-        : 0;
-    const fontSizeMode = parsed.fontSizeMode === 'custom' ? 'custom' : 'auto';
-    const fontSizePx =
-      typeof parsed.fontSizePx === 'number' && Number.isFinite(parsed.fontSizePx)
-        ? Math.max(9, Math.min(28, parsed.fontSizePx))
-        : 14;
-    return { marginMm, fontSizeMode, fontSizePx };
-  } catch {
-    return DEFAULT_PRINT_PREFERENCES;
+function sanitizeFontPx(val: unknown, min: number, max: number, fallback: number): number {
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return Math.max(min, Math.min(max, val));
   }
+  return fallback;
 }
 
-export function buildCustomPrintFontCss(prefs: PrintPreferences): string {
-  if (prefs.fontSizeMode !== 'custom') return '';
-  const px = Math.max(9, Math.min(28, prefs.fontSizePx));
-  return `
-    .print-only-sheet:not(.preserve-card-scale),
-    .a4-paper-sheet:not(.preserve-card-scale),
-    .a4-landscape-sheet:not(.preserve-card-scale) {
-      font-size: ${px}px !important;
+function sanitizePrintPreferences(raw: Partial<PrintPreferences> | null | undefined): PrintPreferences {
+  const marginMm =
+    typeof raw?.marginMm === 'number' && Number.isFinite(raw.marginMm)
+      ? Math.max(0, Math.min(40, raw.marginMm))
+      : DEFAULT_PRINT_PREFERENCES.marginMm;
+
+  return {
+    marginMm,
+    headingFontMode: raw?.headingFontMode === 'custom' ? 'custom' : 'auto',
+    headingFontPx: sanitizeFontPx(
+      raw?.headingFontPx,
+      10,
+      36,
+      DEFAULT_PRINT_PREFERENCES.headingFontPx
+    ),
+    schoolFontMode: raw?.schoolFontMode === 'custom' ? 'custom' : 'auto',
+    schoolFontPx: sanitizeFontPx(
+      raw?.schoolFontPx,
+      10,
+      34,
+      DEFAULT_PRINT_PREFERENCES.schoolFontPx
+    ),
+    upazilaFontMode: raw?.upazilaFontMode === 'custom' ? 'custom' : 'auto',
+    upazilaFontPx: sanitizeFontPx(
+      raw?.upazilaFontPx,
+      9,
+      26,
+      DEFAULT_PRINT_PREFERENCES.upazilaFontPx
+    ),
+    districtFontMode: raw?.districtFontMode === 'custom' ? 'custom' : 'auto',
+    districtFontPx: sanitizeFontPx(
+      raw?.districtFontPx,
+      9,
+      26,
+      DEFAULT_PRINT_PREFERENCES.districtFontPx
+    ),
+    fontSizeMode: raw?.fontSizeMode === 'custom' ? 'custom' : 'auto',
+    fontSizePx: sanitizeFontPx(
+      raw?.fontSizePx,
+      9,
+      28,
+      DEFAULT_PRINT_PREFERENCES.fontSizePx
+    ),
+  };
+}
+
+export function getPrintPreferences(): PrintPreferences {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore storage access errors
     }
-    .print-only-sheet:not(.preserve-card-scale) p,
-    .print-only-sheet:not(.preserve-card-scale) li,
-    .print-only-sheet:not(.preserve-card-scale) td,
-    .print-only-sheet:not(.preserve-card-scale) th,
-    .a4-paper-sheet:not(.preserve-card-scale) p,
-    .a4-paper-sheet:not(.preserve-card-scale) li,
-    .a4-paper-sheet:not(.preserve-card-scale) td,
-    .a4-paper-sheet:not(.preserve-card-scale) th,
-    .a4-landscape-sheet:not(.preserve-card-scale) p,
-    .a4-landscape-sheet:not(.preserve-card-scale) li {
-      font-size: ${px}px !important;
-      line-height: ${px >= 17 ? 1.85 : px >= 14 ? 1.68 : 1.5} !important;
+  }
+  return DEFAULT_PRINT_PREFERENCES;
+}
+
+export function buildCustomPrintFontCss(_prefs?: PrintPreferences): string {
+  return `
+    .print-only-sheet,
+    .a4-paper-sheet,
+    .a4-landscape-sheet {
+      word-break: normal;
+      overflow-wrap: break-word;
+      hyphens: none;
+      letter-spacing: 0 !important;
+      font-family: 'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    }
+    .print-only-sheet *:not(.pm-ignore-font):not(.pm-ignore-font *),
+    .a4-paper-sheet *:not(.pm-ignore-font):not(.pm-ignore-font *),
+    .a4-landscape-sheet *:not(.pm-ignore-font):not(.pm-ignore-font *) {
+      letter-spacing: 0 !important;
+      word-break: normal;
+      hyphens: none;
+      text-wrap: normal !important;
     }
   `;
 }
 
-export function applyGlobalPrintPreferenceStyles(prefs: PrintPreferences): void {
+export function applyGlobalPrintPreferenceStyles(prefs: PrintPreferences = DEFAULT_PRINT_PREFERENCES): void {
   if (typeof document === 'undefined') return;
   let styleEl = document.getElementById(GLOBAL_STYLE_ID) as HTMLStyleElement | null;
   if (!styleEl) {
@@ -82,21 +141,32 @@ export function applyGlobalPrintPreferenceStyles(prefs: PrintPreferences): void 
     document.head.appendChild(styleEl);
   }
   const margin = Math.max(0, Math.min(40, prefs.marginMm));
-  const customFontCss = buildCustomPrintFontCss(prefs);
+  const safeBanglaCss = buildCustomPrintFontCss(prefs);
 
   styleEl.textContent = `
-    ${customFontCss}
+    :root {
+      --pm-print-margin-mm: ${margin}mm;
+    }
+    ${safeBanglaCss}
     @media print {
       @page {
         margin: ${margin}mm !important;
       }
-      .print-only-sheet:not(.preserve-card-scale) {
-        padding: ${margin === 0 ? '6mm 8mm' : '2mm 4mm'} !important;
+      .print-only-sheet:not(.a4-landscape-sheet):not(.preserve-card-scale) {
+        padding: 4mm 6mm !important;
         box-sizing: border-box !important;
       }
-      .a4-paper-sheet,
-      .a4-landscape-sheet {
+      .a4-paper-sheet {
         padding: 0 !important;
+      }
+      .a4-landscape-sheet {
+        padding: 3mm !important;
+        box-sizing: border-box !important;
+        width: 297mm !important;
+        max-width: 297mm !important;
+        height: 210mm !important;
+        min-height: 210mm !important;
+        max-height: 210mm !important;
       }
     }
   `;
@@ -104,11 +174,7 @@ export function applyGlobalPrintPreferenceStyles(prefs: PrintPreferences): void 
 
 export function savePrintPreferences(next: PrintPreferences): void {
   if (typeof window === 'undefined') return;
-  const sanitized: PrintPreferences = {
-    marginMm: Math.max(0, Math.min(40, Number(next.marginMm) || 0)),
-    fontSizeMode: next.fontSizeMode === 'custom' ? 'custom' : 'auto',
-    fontSizePx: Math.max(9, Math.min(28, Number(next.fontSizePx) || 14)),
-  };
+  const sanitized = sanitizePrintPreferences(next);
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
@@ -132,7 +198,7 @@ export function usePrintPreferences(): [
     const handler = (e: Event) => {
       const custom = e as CustomEvent<PrintPreferences>;
       if (custom.detail) {
-        setPrefs(custom.detail);
+        setPrefs(sanitizePrintPreferences(custom.detail));
       }
     };
     const storageHandler = () => {

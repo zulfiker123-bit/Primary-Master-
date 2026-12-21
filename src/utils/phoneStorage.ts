@@ -11,45 +11,16 @@ export const LAST_BACKUP_STORAGE_KEY = 'last_backup_at';
 
 export const APP_STORAGE_KEYS = [
   'teacher_profile_data',
-  'app_notices_v1',
   'app_feature_settings_v1',
-  'last_seen_notices_count',
   'students_list_v1',
   'evaluation_records_v1',
-  'monthly_fln_records_v1',
-  'teacher_forum_v1',
-  'custom_lesson_plans_v1',
-  'custom_lesson_plans_deleted_v1',
-  'custom_questions_v1',
-  'custom_questions_deleted_v1',
-  'custom_book_notes_v1',
-  'edu_videos_v1',
-  'custom_portals_v1',
-  'nctb_completed_parts_v1',
-  'datewise_lp_overrides_v1',
-  'annual_lp_selected_year_v1',
-  'lesson_reminder_prefs_v1',
-  'last_seen_lesson_reminder_date_v1',
   'print_preferences_v1',
-  'custom_daily_stories_v1',
-  'read_daily_stories_v1',
-  'cocurricular_progress_v1',
-  'school_club_members_v1',
-  'school_club_activity_logs_v1',
-  'english_learning_learned_v1',
-  'continuous_attendance_records_v1',
-  'school_routine_data_v1',
-  'school_portal_data_v1',
   LAST_BACKUP_STORAGE_KEY,
 ] as const;
 
 export interface LocalDatabaseSummary {
   students: number;
   evaluations: number;
-  notices: number;
-  attendanceDays: number;
-  portals: number;
-  flnRecords: number;
   hasProfile: boolean;
   totalKeys: number;
   totalSizeBytes: number;
@@ -63,7 +34,6 @@ export interface BackupFilePreview {
   teacherName: string;
   studentsCount: number;
   evaluationsCount: number;
-  noticesCount: number;
 }
 
 export interface PhoneStorageStatus {
@@ -345,22 +315,10 @@ export function getLocalDatabaseSummary(): LocalDatabaseSummary {
     }
   }
 
-  const attendanceObj = safeReadJson('continuous_attendance_records_v1') as {
-    days?: Record<string, unknown>;
-  } | null;
-  const attendanceDays =
-    attendanceObj && attendanceObj.days && typeof attendanceObj.days === 'object'
-      ? Object.keys(attendanceObj.days).length
-      : 0;
-
   const lastBackupRaw = safeReadJson(LAST_BACKUP_STORAGE_KEY);
   return {
     students: safeArrayCount('students_list_v1'),
     evaluations: safeArrayCount('evaluation_records_v1'),
-    notices: safeArrayCount('app_notices_v1'),
-    attendanceDays,
-    portals: safeArrayCount('custom_portals_v1'),
-    flnRecords: safeArrayCount('monthly_fln_records_v1'),
     hasProfile: Boolean(safeReadJson('teacher_profile_data')),
     totalKeys,
     totalSizeBytes,
@@ -458,7 +416,6 @@ export function inspectBackupFile(rawText: string): BackupFilePreview {
     teacherName: typeof profileObj?.name === 'string' ? profileObj.name : 'নির্ধারিত নয়',
     studentsCount: Array.isArray(parsed.students) ? parsed.students.length : 0,
     evaluationsCount: Array.isArray(parsed.evaluations) ? parsed.evaluations.length : 0,
-    noticesCount: Array.isArray(parsed.notices) ? parsed.notices.length : 0,
   };
 }
 

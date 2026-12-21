@@ -237,8 +237,8 @@ function sanitizeClonedStylesForHtml2Canvas(
   const targetContentWidthPx = Math.round((usableWidthMm / 25.4) * 96);
   const targetContentHeightPx = Math.round((usableHeightMm / 25.4) * 96);
 
-  clonedDoc.body.style.fontFamily = "'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif";
-  clonedRoot.style.fontFamily = "'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif";
+  clonedDoc.body.style.fontFamily = "'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif";
+  clonedRoot.style.fontFamily = "'Shonar Bangla', 'Noto Serif Bengali', 'Kalpurush', 'Plus Jakarta Sans', system-ui, sans-serif";
   clonedRoot.style.boxSizing = 'border-box';
   clonedRoot.style.width = `${targetContentWidthPx}px`;
   clonedRoot.style.maxWidth = `${targetContentWidthPx}px`;
@@ -247,14 +247,16 @@ function sanitizeClonedStylesForHtml2Canvas(
     clonedRoot.style.minHeight = `${targetContentHeightPx}px`;
     clonedRoot.style.maxHeight = `${targetContentHeightPx}px`;
     clonedRoot.style.overflow = 'hidden';
-    clonedRoot.style.padding = '0';
+    clonedRoot.style.padding = marginMm === 0 ? '4px' : '0';
   } else {
     clonedRoot.style.minHeight = 'auto';
     clonedRoot.style.overflow = 'visible';
     clonedRoot.style.padding = isPreserveCardScale
-      ? '12px'
+      ? marginMm > 0
+        ? '2px'
+        : '10px'
       : marginMm > 0
-      ? '8px 12px'
+      ? '10px 12px'
       : '18px 22px';
   }
   clonedRoot.style.margin = '0';
@@ -271,9 +273,23 @@ function sanitizeClonedStylesForHtml2Canvas(
     clonedRoot.style.border = 'none';
   }
 
-  // Expand horizontally scrollable wrappers so wide tables never clip in PDF
+  // Expand horizontally scrollable / clipped modal wrappers so wide tables or multi-page sheets never clip in PDF
+  clonedRoot.style.maxHeight = fitSinglePage ? clonedRoot.style.maxHeight : 'none';
+  if (
+    !fitSinglePage &&
+    (clonedRoot.classList.contains('max-h-72') ||
+      clonedRoot.classList.contains('max-h-[92vh]') ||
+      clonedRoot.classList.contains('max-h-[94vh]') ||
+      clonedRoot.classList.contains('overflow-y-auto') ||
+      clonedRoot.classList.contains('overflow-x-auto'))
+  ) {
+    clonedRoot.style.overflow = 'visible';
+    clonedRoot.style.maxHeight = 'none';
+  }
   clonedRoot
-    .querySelectorAll<HTMLElement>('.overflow-x-auto, .max-h-72, .max-h-\\[92vh\\], .max-h-\\[94vh\\]')
+    .querySelectorAll<HTMLElement>(
+      '.overflow-x-auto, .overflow-y-auto, .max-h-72, .max-h-\\[92vh\\], .max-h-\\[94vh\\]'
+    )
     .forEach((wrapper) => {
       wrapper.style.overflow = 'visible';
       wrapper.style.maxHeight = 'none';
@@ -401,62 +417,18 @@ function sanitizeClonedStylesForHtml2Canvas(
   });
 }
 
-export async function exportElementToA4Pdf(
-  element: HTMLElement,
-  filename: string,
-  options: PdfExportOptions = {}
-): Promise<void> {
-  const prefs = getPrintPreferences();
-  const orientation = options.orientation || 'portrait';
-  const marginMm = options.marginMm ?? prefs.marginMm;
-  const fitSinglePage = Boolean(options.fitSinglePage);
-
-  const pageWidthMm = orientation === 'landscape' ? 297 : 210;
-  const pageHeightMm = orientation === 'landscape' ? 210 : 297;
-  const usableWidthMm = pageWidthMm - marginMm * 2;
-  const usableHeightMm = pageHeightMm - marginMm * 2;
-  const targetContentWidthPx = Math.round((usableWidthMm / 25.4) * 96);
-
-  const [{ jsPDF }, html2canvasModule] = await Promise.all([
-    import('jspdf'),
-    import('html2canvas'),
-  ]);
-  const html2canvas = html2canvasModule.default;
-
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
-  }
-
-  const canvas = await html2canvas(element, {
-    scale: 2,
-    useCORS: true,
-    backgroundColor: '#ffffff',
-    logging: false,
-    windowWidth: targetContentWidthPx,
-    onclone: (clonedDoc, clonedEl) => {
-      sanitizeClonedStylesForHtml2Canvas(clonedDoc, clonedEl, orientation, marginMm, fitSinglePage);
-    },
-  });
-
-  const pdf = new jsPDF({
-    orientation,
-    unit: 'mm',
-    format: 'a4',
-    compress: true,
-  });
-
-  if (fitSinglePage) {
-    const imgData = canvas.toDataURL('image/jpeg', 0.96);
-    pdf.addImage(imgData, 'JPEG', marginMm, marginMm, usableWidthMm, usableHeightMm, undefined, 'FAST');
-    const safeName = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
-    pdf.save(safeName);
-    return;
-  }
-
-  // Pixel height corresponding to one A4 Zero-margin printable page
+function appendCanvasSlicesToPdf(
+  pdf: import('jspdf').jsPDF,
+  canvas: HTMLCanvasElement,
+  orientation: 'portrait' | 'landscape',
+  marginMm: number,
+  usableWidthMm: number,
+  usableHeightMm: number,
+  startOnNewPage: boolean
+): boolean {
   const pageSliceHeightPx = Math.max(1, Math.floor((usableHeightMm / usableWidthMm) * canvas.width));
   let renderedY = 0;
-  let pageIndex = 0;
+  let localPageIdx = 0;
 
   while (renderedY < canvas.height) {
     const sliceHeightPx = Math.min(pageSliceHeightPx, canvas.height - renderedY);
@@ -482,19 +454,282 @@ export async function exportElementToA4Pdf(
       );
     }
 
-    const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.96);
+    const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
     const sliceHeightMm = (sliceHeightPx * usableWidthMm) / canvas.width;
 
-    if (pageIndex > 0) {
+    if (startOnNewPage || localPageIdx > 0) {
       pdf.addPage('a4', orientation);
     }
 
-    pdf.addImage(sliceData, 'JPEG', marginMm, marginMm, usableWidthMm, sliceHeightMm, undefined, 'FAST');
+    pdf.addImage(
+      sliceData,
+      'JPEG',
+      marginMm,
+      marginMm,
+      usableWidthMm,
+      sliceHeightMm,
+      undefined,
+      'FAST'
+    );
 
     renderedY += sliceHeightPx;
-    pageIndex += 1;
+    localPageIdx += 1;
   }
 
+  return localPageIdx > 0;
+}
+
+async function captureStagedElementCanvas(
+  html2canvas: (typeof import('html2canvas'))['default'],
+  sourceEl: HTMLElement,
+  orientation: 'portrait' | 'landscape',
+  marginMm: number,
+  fitSinglePage: boolean,
+  preserveCardScaleParent = false
+): Promise<HTMLCanvasElement> {
+  const pageWidthMm = orientation === 'landscape' ? 297 : 210;
+  const pageHeightMm = orientation === 'landscape' ? 210 : 297;
+  const usableWidthMm = pageWidthMm - marginMm * 2;
+  const usableHeightMm = pageHeightMm - marginMm * 2;
+  const targetContentWidthPx = Math.max(320, Math.round((usableWidthMm / 25.4) * 96));
+  const targetContentHeightPx = Math.max(320, Math.round((usableHeightMm / 25.4) * 96));
+
+  const stage = document.createElement('div');
+  stage.style.position = 'fixed';
+  stage.style.left = '-14000px';
+  stage.style.top = '0';
+  stage.style.width = `${targetContentWidthPx}px`;
+  stage.style.margin = '0';
+  stage.style.padding = '0';
+  stage.style.backgroundColor = '#ffffff';
+  stage.style.zIndex = '-1';
+  stage.style.pointerEvents = 'none';
+  stage.style.opacity = '1';
+
+  const stagedClone = sourceEl.cloneNode(true) as HTMLElement;
+  if (preserveCardScaleParent) {
+    stagedClone.classList.add('preserve-card-scale');
+  }
+  stagedClone.style.width = `${targetContentWidthPx}px`;
+  stagedClone.style.maxWidth = `${targetContentWidthPx}px`;
+  stagedClone.style.minWidth = `${targetContentWidthPx}px`;
+  stagedClone.style.margin = '0';
+  stagedClone.style.boxSizing = 'border-box';
+  if (fitSinglePage) {
+    stagedClone.style.height = `${targetContentHeightPx}px`;
+    stagedClone.style.minHeight = `${targetContentHeightPx}px`;
+    stagedClone.style.maxHeight = `${targetContentHeightPx}px`;
+  } else {
+    stagedClone.style.height = 'auto';
+    stagedClone.style.minHeight = 'auto';
+    stagedClone.style.maxHeight = 'none';
+  }
+  stagedClone
+    .querySelectorAll<HTMLElement>(
+      '.overflow-x-auto, .overflow-y-auto, .max-h-72, .max-h-\\[92vh\\], .max-h-\\[94vh\\]'
+    )
+    .forEach((wrapper) => {
+      wrapper.style.overflow = 'visible';
+      wrapper.style.maxHeight = 'none';
+    });
+
+  stage.appendChild(stagedClone);
+  document.body.appendChild(stage);
+
+  try {
+    const imgs = Array.from(stagedClone.querySelectorAll('img'));
+    await Promise.all(
+      imgs.map(async (img) => {
+        if (!img.complete) {
+          await new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true });
+            img.addEventListener('error', () => resolve(), { once: true });
+            window.setTimeout(resolve, 1500);
+          });
+        }
+        if (typeof img.decode === 'function') {
+          try {
+            await img.decode();
+          } catch {
+            // ignore decode errors for SVGs/data URIs
+          }
+        }
+      })
+    );
+
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+    const measuredHeight = fitSinglePage
+      ? targetContentHeightPx
+      : Math.max(stagedClone.scrollHeight, stagedClone.offsetHeight, 100);
+
+    return await html2canvas(stagedClone, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      x: 0,
+      y: 0,
+      scrollX: 0,
+      scrollY: 0,
+      width: targetContentWidthPx,
+      height: measuredHeight,
+      windowWidth: targetContentWidthPx,
+      windowHeight: measuredHeight,
+      onclone: (clonedDoc, clonedEl) => {
+        const clonedStage = clonedEl.parentElement;
+        if (clonedStage) {
+          Array.from(clonedDoc.body.children).forEach((child) => {
+            if (child !== clonedStage && child instanceof HTMLElement) {
+              child.style.display = 'none';
+            }
+          });
+          clonedStage.style.position = 'absolute';
+          clonedStage.style.left = '0';
+          clonedStage.style.top = '0';
+          clonedStage.style.margin = '0';
+          clonedStage.style.padding = '0';
+        }
+        clonedDoc.documentElement.scrollTop = 0;
+        clonedDoc.documentElement.scrollLeft = 0;
+        clonedDoc.body.style.margin = '0';
+        clonedDoc.body.style.padding = '0';
+        clonedDoc.body.scrollTop = 0;
+        clonedDoc.body.scrollLeft = 0;
+
+        if (preserveCardScaleParent) {
+          clonedEl.classList.add('preserve-card-scale');
+        }
+        sanitizeClonedStylesForHtml2Canvas(
+          clonedDoc,
+          clonedEl,
+          orientation,
+          marginMm,
+          fitSinglePage
+        );
+      },
+    });
+  } finally {
+    stage.remove();
+  }
+}
+
+export async function exportElementToA4Pdf(
+  element: HTMLElement,
+  filename: string,
+  options: PdfExportOptions = {}
+): Promise<void> {
+  const prefs = getPrintPreferences();
+  const orientation = options.orientation || 'portrait';
+  const marginMm = options.marginMm ?? prefs.marginMm;
+  const fitSinglePage = Boolean(options.fitSinglePage);
+
+  const pageWidthMm = orientation === 'landscape' ? 297 : 210;
+  const pageHeightMm = orientation === 'landscape' ? 210 : 297;
+  const usableWidthMm = pageWidthMm - marginMm * 2;
+  const usableHeightMm = pageHeightMm - marginMm * 2;
+
+  const [{ jsPDF }, html2canvasModule, { saveBlobToDevice }] = await Promise.all([
+    import('jspdf'),
+    import('html2canvas'),
+    import('./deviceDownload'),
+  ]);
+  const html2canvas = html2canvasModule.default;
+
+  if (document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
+  const pdf = new jsPDF({
+    orientation,
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+
   const safeName = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
-  pdf.save(safeName);
+  const preserveCardScaleParent = element.classList.contains('preserve-card-scale');
+
+  // If element contains discrete A4 pages (e.g. All Marksheets, Admit Card pages, Seat Plan rooms),
+  // render each A4 block individually so students/cards never split awkwardly across pages.
+  const discretePageBlocks = !fitSinglePage
+    ? Array.from(
+        element.querySelectorAll<HTMLElement>('.marksheet-a4-page, [data-a4-page="true"]')
+      ).filter((el) => el.offsetParent !== null)
+    : [];
+
+  if (discretePageBlocks.length > 0) {
+    let hasAddedPage = false;
+
+    for (const block of discretePageBlocks) {
+      const blockCanvas = await captureStagedElementCanvas(
+        html2canvas,
+        block,
+        orientation,
+        marginMm,
+        false,
+        preserveCardScaleParent
+      );
+
+      const renderedHeightMm = (blockCanvas.height * usableWidthMm) / Math.max(1, blockCanvas.width);
+      // If an individual discrete A4 page fits (or nearly fits within 18% tolerance), keep it neatly on a single A4 page
+      if (renderedHeightMm <= usableHeightMm * 1.18) {
+        if (hasAddedPage) {
+          pdf.addPage('a4', orientation);
+        }
+        const scaleDown = Math.min(1, usableHeightMm / renderedHeightMm);
+        const drawW = usableWidthMm * scaleDown;
+        const drawH = renderedHeightMm * scaleDown;
+        const offsetX = marginMm + (usableWidthMm - drawW) / 2;
+        const imgData = blockCanvas.toDataURL('image/jpeg', 0.95);
+        pdf.addImage(imgData, 'JPEG', offsetX, marginMm, drawW, drawH, undefined, 'FAST');
+        hasAddedPage = true;
+      } else {
+        appendCanvasSlicesToPdf(
+          pdf,
+          blockCanvas,
+          orientation,
+          marginMm,
+          usableWidthMm,
+          usableHeightMm,
+          hasAddedPage
+        );
+        hasAddedPage = true;
+      }
+    }
+
+    const pdfBlob = pdf.output('blob');
+    await saveBlobToDevice(pdfBlob, safeName, 'application/pdf');
+    return;
+  }
+
+  const canvas = await captureStagedElementCanvas(
+    html2canvas,
+    element,
+    orientation,
+    marginMm,
+    fitSinglePage,
+    preserveCardScaleParent
+  );
+
+  if (fitSinglePage) {
+    const imgData = canvas.toDataURL('image/jpeg', 0.96);
+    pdf.addImage(imgData, 'JPEG', marginMm, marginMm, usableWidthMm, usableHeightMm, undefined, 'FAST');
+    const pdfBlob = pdf.output('blob');
+    await saveBlobToDevice(pdfBlob, safeName, 'application/pdf');
+    return;
+  }
+
+  appendCanvasSlicesToPdf(
+    pdf,
+    canvas,
+    orientation,
+    marginMm,
+    usableWidthMm,
+    usableHeightMm,
+    false
+  );
+
+  const pdfBlob = pdf.output('blob');
+  await saveBlobToDevice(pdfBlob, safeName, 'application/pdf');
 }

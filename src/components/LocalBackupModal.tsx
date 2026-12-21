@@ -140,7 +140,7 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
       refreshSummary();
       setFeedback({
         type: 'success',
-        message: 'ব্যাকআপ ফাইল থেকে সকল শিক্ষার্থী, মূল্যায়ন, মাসিক FLN ও সেটিংস সফলভাবে রিস্টোর হয়েছে!',
+        message: 'ব্যাকআপ ফাইল থেকে সকল শিক্ষার্থী, পরীক্ষার মূল্যায়ন ও সেটিংস সফলভাবে রিস্টোর হয়েছে!',
       });
     } catch {
       setFeedback({
@@ -179,7 +179,7 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
         </div>
 
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          আপনার বিদ্যালয়ের সকল প্রশাসনিক তথ্য (প্রোফাইল, শিক্ষার্থী, দৈনিক হাজিরা, মূল্যায়ন, মাসিক FLN, রুটিন, পোর্টাল ও নোটিশ) এক ক্লিকে নিরাপদ JSON ফাইল হিসেবে ফোনে ডাউনলোড করে সংরক্ষণ করুন এবং প্রয়োজনে যেকোনো সময় রিস্টোর করুন।
+          আপনার বিদ্যালয়ের প্রোফাইল, শিক্ষার্থী তালিকা এবং পরীক্ষার মার্ক ও ফলাফলের তথ্য এক ক্লিকে নিরাপদ JSON ফাইল হিসেবে ফোনে ডাউনলোড করে সংরক্ষণ করুন এবং প্রয়োজনে যেকোনো সময় রিস্টোর করুন।
         </p>
 
         {feedback && (
@@ -213,29 +213,17 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
                 <span className="text-slate-600">শিক্ষার্থী</span>
                 <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.students)}</strong>
               </div>
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">মূল্যায়ন</span>
+                <span className="text-slate-600">পরীক্ষার রেকর্ড</span>
                 <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.evaluations)}</strong>
               </div>
               <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">দৈনিক হাজিরা</span>
-                <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.attendanceDays)} দিন</strong>
-              </div>
-              <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">মাসিক FLN</span>
-                <strong className="text-emerald-700 tabular-nums">{toBanglaDigit(summary.flnRecords)}</strong>
-              </div>
-              <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">নোটিশ</span>
-                <strong className="text-slate-900 tabular-nums">{toBanglaDigit(summary.notices)}</strong>
-              </div>
-              <div className="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex justify-between">
-                <span className="text-slate-600">প্রোফাইল</span>
+                <span className="text-slate-600">বিদ্যালয় প্রোফাইল</span>
                 <strong className="text-emerald-700">{summary.hasProfile ? 'সংরক্ষিত' : 'নেই'}</strong>
               </div>
             </div>
@@ -303,9 +291,8 @@ export const LocalBackupModal: React.FC<LocalBackupModalProps> = ({ isOpen, onCl
                 <p>বিদ্যালয়: <strong>{pendingPreview.schoolName}</strong> · শিক্ষক: <strong>{pendingPreview.teacherName}</strong></p>
                 <p>
                   তারিখ: {formatDateTime(pendingPreview.exportedAt)} · শিক্ষার্থী:{' '}
-                  <strong className="tabular-nums">{toBanglaDigit(pendingPreview.studentsCount)}</strong> · মূল্যায়ন:{' '}
-                  <strong className="tabular-nums">{toBanglaDigit(pendingPreview.evaluationsCount)}</strong> · নোটিশ:{' '}
-                  <strong className="tabular-nums">{toBanglaDigit(pendingPreview.noticesCount)}</strong>
+                  <strong className="tabular-nums">{toBanglaDigit(pendingPreview.studentsCount)}</strong> · পরীক্ষার রেকর্ড:{' '}
+                  <strong className="tabular-nums">{toBanglaDigit(pendingPreview.evaluationsCount)}</strong>
                 </p>
               </div>
               <div className="flex items-center justify-end gap-2">

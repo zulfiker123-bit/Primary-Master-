@@ -5,7 +5,7 @@
  * WPS Office, LibreOffice Writer, and Google Docs.
  *
  * Preserves institutional letterheads, Govt Monogram & DPE logos, student photos,
- * A4 Portrait/Landscape orientation, Bengali Unicode script (`Kalpurush`),
+ * A4 Portrait/Landscape orientation, Bengali Unicode script (`Shonar Bangla`),
  * bordered tables, shading/colors, col-span grids, flexbox rows, and page breaks.
  */
 
@@ -42,10 +42,10 @@ type DocxBorderStyle = (typeof BorderStyle)[keyof typeof BorderStyle];
 type DocxAlignment = (typeof AlignmentType)[keyof typeof AlignmentType];
 
 const BENGALI_FONT = {
-  name: 'Kalpurush',
-  ascii: 'Kalpurush',
-  hAnsi: 'Kalpurush',
-  cs: 'Kalpurush',
+  name: 'Shonar Bangla',
+  ascii: 'Shonar Bangla',
+  hAnsi: 'Shonar Bangla',
+  cs: 'Shonar Bangla',
 };
 
 const A4_PORTRAIT_WIDTH_TWIPS = 11906;
@@ -166,7 +166,7 @@ function pxToHalfPoints(pxStr: string, fallbackHalfPt = 20): number {
   const num = parseFloat(pxStr);
   if (!Number.isFinite(num) || num <= 0) return fallbackHalfPt;
   // 1px = 0.75pt = 1.5 half-points
-  return Math.max(14, Math.min(48, Math.round(num * 1.5)));
+  return Math.max(14, Math.min(64, Math.round(num * 1.5)));
 }
 
 function mapTextAlign(align: string): DocxAlignment {
@@ -1185,7 +1185,7 @@ export async function buildDocxBlobFromElement(
   const orientation =
     options.orientation ||
     (element.classList.contains('a4-landscape-sheet') ? 'landscape' : 'portrait');
-  const marginMm = Math.max(4, Math.min(25, options.marginMm ?? (prefs.marginMm > 0 ? prefs.marginMm : 8)));
+  const marginMm = Math.max(0, Math.min(40, options.marginMm ?? prefs.marginMm));
   const marginTwips = Math.round(marginMm * MM_TO_TWIPS);
   const preserveColors =
     options.preserveColors ?? element.classList.contains('preserve-card-scale');
@@ -1264,22 +1264,13 @@ export async function exportElementToWord(
     documentTitle: options.documentTitle || filename,
   });
 
-  const url = URL.createObjectURL(blob);
   const safeName = sanitizeDownloadFilename(filename);
-
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = safeName;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  // Defer revocation so Android/WebView & slow desktop download handlers never see an invalidated URL
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 60_000);
+  const { saveBlobToDevice } = await import('./deviceDownload');
+  await saveBlobToDevice(
+    blob,
+    safeName,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  );
 }
 
 export async function smartExportWord(options: {

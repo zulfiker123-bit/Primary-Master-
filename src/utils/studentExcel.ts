@@ -318,7 +318,15 @@ export async function exportStudentsToExcel(
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
 
   const safeFile = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
-  XLSX.writeFile(workbook, safeFile);
+  const arrayBuf = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const { saveBlobToDevice } = await import('./deviceDownload');
+  await saveBlobToDevice(
+    new Blob([arrayBuf], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    safeFile,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
 }
 
 export async function downloadStudentExcelTemplate(defaultClass: string): Promise<void> {
