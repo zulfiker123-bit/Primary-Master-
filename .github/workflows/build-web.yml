@@ -1,4 +1,4 @@
-name: Build Web ZIP for ExonHost
+name: Build & Auto-Deploy Web to ExonHost
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build-web-zip:
+  build-and-deploy-web:
     runs-on: ubuntu-latest
 
     steps:
@@ -51,3 +51,34 @@ jobs:
               --notes "ExonHost / cPanel-এ সরাসরি আপলোড ও Extract করার জন্য তৈরি ZIP ফাইল (.htaccess সহ)।" \
               --latest=false
           fi
+
+      - name: Check ExonHost FTP secrets
+        id: check_ftp
+        env:
+          FTP_SERVER: ${{ secrets.EXONHOST_FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.EXONHOST_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.EXONHOST_FTP_PASSWORD }}
+        run: |
+          if [ -n "$FTP_SERVER" ] && [ -n "$FTP_USERNAME" ] && [ -n "$FTP_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "ExonHost FTP secrets not configured yet — skipping auto-deploy (ZIP build completed)."
+          fi
+
+      - name: Auto-Deploy dist/ to ExonHost cPanel
+        if: steps.check_ftp.outputs.configured == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.EXONHOST_FTP_SERVER }}
+          username: ${{ secrets.EXONHOST_FTP_USERNAME }}
+          password: ${{ secrets.EXONHOST_FTP_PASSWORD }}
+          port: 21
+          protocol: ftps
+          security: loose
+          local-dir: ./dist/
+          server-dir: ${{ secrets.EXONHOST_FTP_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**

@@ -11,8 +11,10 @@ import {
   FileSpreadsheet,
   FileText,
   Loader2,
+  Pencil,
   Plus,
   Printer,
+  RotateCcw,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -37,12 +39,15 @@ import { OfficialA4Letterhead, OfficialWatermark } from '../components/OfficialE
 import { PageShell } from '../components/PageShell';
 import { CLASS_LEVELS } from '../data/curriculum';
 import {
+  applyClassSubjectConfig,
   buildCaBreakdownForMarks,
   buildDetailForSchema2026,
   CaPartKey,
+  ClassSubjectConfig,
+  computeCaSaForFullMarks,
+  computeGrandFullMarks,
   CONSOLIDATED_ANNUAL_TERM,
   EVALUATION_TERMS,
-  getClassGrandFullMarks,
   getEvaluationSchemasForClass,
   normalizeTermName,
   resolveSubjectDetail2026,
@@ -201,6 +206,9 @@ export default function EvaluationPage({
     INITIAL_RECORDS
   );
   const [students, setStudents] = useLocalStorage<Student[]>('students_list_v1', []);
+  const [subjectConfigs, setSubjectConfigs] = useLocalStorage<
+    Record<string, ClassSubjectConfig>
+  >('evaluation_subject_config_v1', {});
 
   const [activeWorkspace, setActiveWorkspace] = useState<EvaluationWorkspaceTab>(
     initialTab || 'mark_entry'
@@ -253,14 +261,31 @@ export default function EvaluationPage({
 
   const [newStudentName, setNewStudentName] = useState('');
   const [newRoll, setNewRoll] = useState('');
+  const [editingColumn, setEditingColumn] = useState<{
+    schemaId: string;
+    name: string;
+    fullMarks: string;
+  } | null>(null);
 
-  const activeSchemas = useMemo(
+  const baseSchemas = useMemo(
     () => getEvaluationSchemasForClass(selectedClass),
     [selectedClass]
   );
+  const classSubjectConfig = subjectConfigs[selectedClass];
+  const activeSchemas = useMemo(
+    () => applyClassSubjectConfig(baseSchemas, classSubjectConfig),
+    [baseSchemas, classSubjectConfig]
+  );
+  const removedSchemas = useMemo(() => {
+    const removedSet = new Set(classSubjectConfig?.removedIds || []);
+    return baseSchemas.filter((s) => removedSet.has(s.id));
+  }, [baseSchemas, classSubjectConfig]);
+  const hasSubjectCustomizations =
+    removedSchemas.length > 0 ||
+    Object.keys(classSubjectConfig?.overrides || {}).length > 0;
   const grandFullTotals = useMemo(
-    () => getClassGrandFullMarks(selectedClass),
-    [selectedClass]
+    () => computeGrandFullMarks(activeSchemas),
+    [activeSchemas]
   );
 
   const isPrePrimary = selectedClass === 'প্রাক-প্রাথমিক';
@@ -824,6 +849,193 @@ export default function EvaluationPage({
         return updated;
       })
     );
+  };
+
+  const parseBanglaOrEnglishNumber = (raw: string): number => {
+    const normalized = raw.replace(/[০-৯]/g, (d) =>
+      String('০১২৩৪৫৬৭৮৯'.indexOf(d))
+    );
+    return Number.parseInt(normalized.trim(), 10);
+  };
+
+  const handleRemoveSubjectColumn = (schema: SubjectEvalSchema2026) => {
+    if (activeSchemas.length <= 1) {
+      setStatusMessage('রেজাল্ট শিটে কমপক্ষে ১টি বিষয় রাখতে হবে।');
+      return;
+    }
+    setSubjectConfigs((prev) => {
+      const current = prev[selectedClass] || { removedIds: [], overrides: {} };
+      const nextRemoved = Array.from(new Set([...(current.removedIds || []), schema.id]));
+      return {
+        ...prev,
+        [selectedClass]: {
+          ...current,
+          removedIds: nextRemoved,
+        },
+      };
+    });
+    if (caSelectedSubject === schema.name) {
+      setCaSelectedSubject('');
+    }
+    setStatusMessage(
+      `“${schema.shortName}” কলামটি ${selectedClass}-এর রেজাল্ট শিট থেকে বাদ দেওয়া হয়েছে।`
+    );
+  };
+
+  const handleRestoreSubjectColumn = (schemaId: string) => {
+    const target = baseSchemas.find((s) => s.id === schemaId);
+    setSubjectConfigs((prev) => {
+      const current = prev[selectedClass];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [selectedClass]: {
+          ...current,
+          removedIds: (current.removedIds || []).filter((id) => id !== schemaId),
+        },
+      };
+    });
+    if (target) {
+      setStatusMessage(`“${target.shortName}” কলামটি পুনরায় যুক্ত করা হয়েছে।`);
+    }
+  };
+
+  const handleResetClassSubjects = () => {
+    const currentById = new Map(activeSchemas.map((s) => [s.id, s]));
+    setRecords((prev) =>
+      prev.map((r) => {
+        if (r.classLevel !== selectedClass || !r.subjectDetails) return r;
+        const nextDetails = { ...r.subjectDetails };
+        let changed = false;
+        baseSchemas.forEach((base) => {
+          const cur = currentById.get(base.id);
+          if (cur && cur.name !== base.name && nextDetails[cur.name]) {
+            nextDetails[base.name] = nextDetails[cur.name];
+            delete nextDetails[cur.name];
+            changed = true;
+          }
+        });
+        return changed ? { ...r, subjectDetails: nextDetails } : r;
+      })
+    );
+    setSubjectConfigs((prev) => {
+      const next = { ...prev };
+      delete next[selectedClass];
+      return next;
+    });
+    setEditingColumn(null);
+    setStatusMessage(
+      `${selectedClass}-এর সকল বিষয়, নাম ও পূর্ণমান মূল অবস্থায় ফিরিয়ে আনা হয়েছে।`
+    );
+  };
+
+  const openColumnEditor = (schema: SubjectEvalSchema2026) => {
+    setEditingColumn({
+      schemaId: schema.id,
+      name: schema.shortName,
+      fullMarks: String(schema.fullMarks),
+    });
+  };
+
+  const handleSaveColumnEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingColumn) return;
+    const baseSchema = baseSchemas.find((s) => s.id === editingColumn.schemaId);
+    const currentSchema = activeSchemas.find((s) => s.id === editingColumn.schemaId);
+    if (!baseSchema || !currentSchema) {
+      setEditingColumn(null);
+      return;
+    }
+
+    const nextName = editingColumn.name.trim() || baseSchema.shortName;
+    const parsedMarks = parseBanglaOrEnglishNumber(editingColumn.fullMarks);
+    const nextFullMarks =
+      Number.isFinite(parsedMarks) && parsedMarks >= 1
+        ? Math.min(500, parsedMarks)
+        : currentSchema.fullMarks;
+
+    // Migrate any stored subjectDetails entries from previous subject name -> new name
+    if (currentSchema.name !== nextName) {
+      setRecords((prev) =>
+        prev.map((r) => {
+          if (r.classLevel !== selectedClass || !r.subjectDetails) return r;
+          const details = r.subjectDetails;
+          const oldVal =
+            details[currentSchema.name] ||
+            details[baseSchema.name];
+          if (!oldVal) return r;
+          const nextDetails = { ...details, [nextName]: oldVal };
+          if (currentSchema.name !== nextName) {
+            delete nextDetails[currentSchema.name];
+          }
+          return { ...r, subjectDetails: nextDetails };
+        })
+      );
+      if (caSelectedSubject === currentSchema.name) {
+        setCaSelectedSubject(nextName);
+      }
+    }
+
+    setSubjectConfigs((prev) => {
+      const current = prev[selectedClass] || { removedIds: [], overrides: {} };
+      return {
+        ...prev,
+        [selectedClass]: {
+          ...current,
+          overrides: {
+            ...(current.overrides || {}),
+            [editingColumn.schemaId]: {
+              name: nextName,
+              shortName: nextName,
+              fullMarks: nextFullMarks,
+            },
+          },
+        },
+      };
+    });
+
+    setEditingColumn(null);
+    setStatusMessage(
+      `“${nextName}” বিষয়ের নাম ও পূর্ণমান (${toBanglaDigit(nextFullMarks)}) সংরক্ষণ করা হয়েছে।`
+    );
+  };
+
+  const handleResetSingleColumn = (schemaId: string) => {
+    const baseSchema = baseSchemas.find((s) => s.id === schemaId);
+    const currentSchema = activeSchemas.find((s) => s.id === schemaId);
+    if (baseSchema && currentSchema && currentSchema.name !== baseSchema.name) {
+      setRecords((prev) =>
+        prev.map((r) => {
+          if (r.classLevel !== selectedClass || !r.subjectDetails) return r;
+          const oldVal = r.subjectDetails[currentSchema.name];
+          if (!oldVal) return r;
+          const nextDetails = { ...r.subjectDetails, [baseSchema.name]: oldVal };
+          delete nextDetails[currentSchema.name];
+          return { ...r, subjectDetails: nextDetails };
+        })
+      );
+    }
+    setSubjectConfigs((prev) => {
+      const current = prev[selectedClass];
+      if (!current) return prev;
+      const nextOverrides = { ...(current.overrides || {}) };
+      delete nextOverrides[schemaId];
+      return {
+        ...prev,
+        [selectedClass]: {
+          ...current,
+          overrides: nextOverrides,
+        },
+      };
+    });
+    setEditingColumn(null);
+    if (baseSchema) {
+      setStatusMessage(
+        `“${baseSchema.shortName}” মূল নাম ও পূর্ণমানে (${toBanglaDigit(
+          baseSchema.fullMarks
+        )}) ফিরিয়ে আনা হয়েছে।`
+      );
+    }
   };
 
   const openPromotionForSingle = (row: ComputedStudentRow) => {
@@ -1591,7 +1803,17 @@ export default function EvaluationPage({
           <div className="flex items-center gap-2">
             <ClipboardCheck className="h-4 w-4 text-emerald-700 shrink-0" />
             <span>
-              {isPrePrimary
+              {hasSubjectCustomizations
+                ? `${selectedClass} (কাস্টমাইজড): ${toBanglaDigit(
+                    activeSchemas.length
+                  )}টি বিষয়ে মোট ${toBanglaDigit(
+                    grandFullTotals.totalFullMarks
+                  )} নম্বর — ধারাবাহিক ${toBanglaDigit(grandFullTotals.totalCaMax)}${
+                    grandFullTotals.totalSaMax > 0
+                      ? ` + সামষ্টিক ${toBanglaDigit(grandFullTotals.totalSaMax)}`
+                      : ''
+                  }।`
+                : isPrePrimary
                 ? 'প্রাক-প্রাথমিক: ৩টি বিষয়ে ৫০ করে সর্বমোট ১৫০ নম্বর (১০০% ধারাবাহিক পর্যবেক্ষণ)।'
                 : selectedClass === 'প্রথম শ্রেণি' || selectedClass === 'দ্বিতীয় শ্রেণি'
                 ? '১ম ও ২য় শ্রেণি (NCTB ২০২৬): ৭টি বিষয়ে মোট ৫০০ নম্বর — বাংলা, ইংরেজি, গণিত (ধারাবাহিক ৫০ + সামষ্টিক ৫০ = ১০০) এবং বাকি ৪টি বিষয় ৫০ নম্বর করে ১০০% ধারাবাহিক।'
@@ -1655,6 +1877,43 @@ export default function EvaluationPage({
             compact
           />
 
+          {hasSubjectCustomizations && (
+            <div className="no-print mb-3 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {removedSchemas.length > 0 && (
+                  <>
+                    <span className="font-semibold">বাদ দেওয়া বিষয়:</span>
+                    {removedSchemas.map((rs) => (
+                      <button
+                        key={rs.id}
+                        type="button"
+                        onClick={() => handleRestoreSubjectColumn(rs.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50"
+                        title={`${rs.shortName} কলাম ফিরিয়ে আনুন`}
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>{rs.shortName}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+                {removedSchemas.length === 0 && (
+                  <span className="font-semibold">
+                    বিষয়ের নাম বা পূর্ণমান পরিবর্তন করা হয়েছে।
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleResetClassSubjects}
+                className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>সব বিষয় রিসেট</span>
+              </button>
+            </div>
+          )}
+
           {evaluatedRows.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               এই শ্রেণি ও প্রান্তিকে এখনো কোনো মূল্যায়ন রেকর্ড নেই। উপরের ফরম থেকে শিক্ষার্থী যোগ করুন।
@@ -1670,17 +1929,39 @@ export default function EvaluationPage({
                       শিক্ষার্থীর নাম
                     </th>
                     {activeSchemas.map((schema) => (
-                      <th key={schema.id} className="border border-slate-400 p-1.5 text-center">
-                        <span className="block font-bold">{schema.shortName}</span>
-                        <span className="block text-[9px] font-normal text-slate-600">
-                          পূর্ণঃ {toBanglaDigit(schema.fullMarks)} (
-                          {schema.saMax > 0
-                            ? `ধাঃ${toBanglaDigit(schema.caMax)}+সাঃ${toBanglaDigit(
-                                schema.saMax
-                              )}`
-                            : `ধাঃ${toBanglaDigit(schema.caMax)}`}
-                          )
-                        </span>
+                      <th
+                        key={schema.id}
+                        className="relative border border-slate-400 p-1.5 pt-2.5 pr-4 text-center align-top group"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSubjectColumn(schema)}
+                          aria-label={`${schema.shortName} কলাম বাদ দিন`}
+                          title={`${schema.shortName} কলাম বাদ দিন`}
+                          className="no-print absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors"
+                        >
+                          <X className="h-2.5 w-2.5 stroke-[2.75]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openColumnEditor(schema)}
+                          title="বিষয়ের নাম ও পূর্ণমান পরিবর্তন করুন"
+                          className="w-full text-center rounded hover:bg-emerald-50/80 transition-colors px-0.5"
+                        >
+                          <span className="inline-flex items-center justify-center gap-0.5 font-bold leading-tight">
+                            <span>{schema.shortName}</span>
+                            <Pencil className="no-print h-2.5 w-2.5 text-emerald-700 shrink-0 opacity-75 group-hover:opacity-100" />
+                          </span>
+                          <span className="block text-[9px] font-normal text-slate-600 mt-0.5">
+                            পূর্ণঃ {toBanglaDigit(schema.fullMarks)} (
+                            {schema.saMax > 0
+                              ? `ধাঃ${toBanglaDigit(schema.caMax)}+সাঃ${toBanglaDigit(
+                                  schema.saMax
+                                )}`
+                              : `ধাঃ${toBanglaDigit(schema.caMax)}`}
+                            )
+                          </span>
+                        </button>
                       </th>
                     ))}
                     <th className="border border-slate-400 p-1.5">
@@ -2638,6 +2919,134 @@ export default function EvaluationPage({
           </div>
         </div>
       )}
+
+      {/* Edit Subject Column Name & Full Marks Modal */}
+      {editingColumn && (() => {
+        const baseSchema = baseSchemas.find((s) => s.id === editingColumn.schemaId);
+        if (!baseSchema) return null;
+        const parsedPreview = parseBanglaOrEnglishNumber(editingColumn.fullMarks);
+        const validPreview =
+          Number.isFinite(parsedPreview) && parsedPreview >= 1
+            ? Math.min(500, parsedPreview)
+            : baseSchema.fullMarks;
+        const scaledPreview = computeCaSaForFullMarks(baseSchema, validPreview);
+        const hasOverride = Boolean(classSubjectConfig?.overrides?.[baseSchema.id]);
+        return (
+          <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+            <form
+              onSubmit={handleSaveColumnEdit}
+              className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-4"
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    বিষয় সম্পাদনা করুন
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {selectedClass} · মূল বিষয়: {baseSchema.shortName}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingColumn(null)}
+                  aria-label="বন্ধ করুন"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    বিষয়ের নাম
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingColumn.name}
+                    onChange={(e) =>
+                      setEditingColumn((prev) =>
+                        prev ? { ...prev, name: e.target.value } : null
+                      )
+                    }
+                    placeholder="বিষয়ের নাম লিখুন"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    পূর্ণমান (১–৫০০)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={editingColumn.fullMarks}
+                    onChange={(e) =>
+                      setEditingColumn((prev) =>
+                        prev ? { ...prev, fullMarks: e.target.value } : null
+                      )
+                    }
+                    placeholder="যেমন: ১০০ বা ৫০"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
+                  <p className="mt-1.5 text-[11px] text-slate-600">
+                    স্বয়ংক্রিয় বণ্টন: ধারাবাহিক{' '}
+                    <strong className="text-emerald-900">
+                      {toBanglaDigit(scaledPreview.caMax)}
+                    </strong>
+                    {scaledPreview.saMax > 0 && (
+                      <>
+                        {' '}
+                        + সামষ্টিক{' '}
+                        <strong className="text-emerald-900">
+                          {toBanglaDigit(scaledPreview.saMax)}
+                        </strong>
+                      </>
+                    )}{' '}
+                    = মোট{' '}
+                    <strong className="text-slate-900">
+                      {toBanglaDigit(scaledPreview.fullMarks)}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                {hasOverride ? (
+                  <button
+                    type="button"
+                    onClick={() => handleResetSingleColumn(baseSchema.id)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>ডিফল্টে ফিরুন</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingColumn(null)}
+                    className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-950"
+                  >
+                    সংরক্ষণ করুন
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        );
+      })()}
 
       {/* Guideline Reference Modal */}
       <EvaluationGuidelineModal2026

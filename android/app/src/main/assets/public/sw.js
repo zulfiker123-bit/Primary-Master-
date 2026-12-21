@@ -87,7 +87,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "a1a518fd40cedd9e5c12ad0783be6336"
   }, {
     "url": "index.html",
-    "revision": "5fdec47373e6f82e3a2a4cf061d6817d"
+    "revision": "e8bf5b0e8f0f2c1397cdfef987de2615"
   }, {
     "url": "icon.svg",
     "revision": "c04efdb684d5a76520ee39fcdff42396"
@@ -104,10 +104,10 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/xlsx-DYM4ZLHr.js",
     "revision": null
   }, {
-    "url": "assets/web-CzzqrQiC.js",
+    "url": "assets/web-DW5GbaKI.js",
     "revision": null
   }, {
-    "url": "assets/web-BBeESjdA.js",
+    "url": "assets/web-CMoMWm77.js",
     "revision": null
   }, {
     "url": "assets/vendor-ui-BfT9tofk.js",
@@ -116,7 +116,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/vendor-react-Cvei1QYl.js",
     "revision": null
   }, {
-    "url": "assets/studentExcel-BJitAMZx.js",
+    "url": "assets/studentExcel-Cs3uyOcJ.js",
     "revision": null
   }, {
     "url": "assets/rolldown-runtime-BLXQ4ufn.js",
@@ -125,46 +125,46 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/purify.es-D0l3hBMH.js",
     "revision": null
   }, {
-    "url": "assets/printHelper-CzWJskDS.js",
+    "url": "assets/printHelper-DT3dTAtg.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-B5CDFd8z.js",
+    "url": "assets/jspdf.es.min-BcZ6NcTG.js",
     "revision": null
   }, {
-    "url": "assets/index.es-C329Ybok.js",
+    "url": "assets/index.es-Cm35ax3n.js",
     "revision": null
   }, {
-    "url": "assets/index-bWij0R7r.css",
+    "url": "assets/index-WxQbnYtZ.css",
     "revision": null
   }, {
-    "url": "assets/index-B2x0NJ_7.js",
+    "url": "assets/index-Bakw05dq.js",
     "revision": null
   }, {
     "url": "assets/html2canvas-CPrmOzHZ.js",
     "revision": null
   }, {
-    "url": "assets/evaluationSchema2026-DVYR6ikQ.js",
+    "url": "assets/evaluationSchema2026-Bg12tbEb.js",
     "revision": null
   }, {
-    "url": "assets/esm-Bn7fyBta.js",
+    "url": "assets/esm-CuuDSJc6.js",
     "revision": null
   }, {
-    "url": "assets/deviceDownload-UC6cdbNf.js",
+    "url": "assets/deviceDownload-CxoOY_jN.js",
     "revision": null
   }, {
-    "url": "assets/StudentsPage-B5KNGkG1.js",
+    "url": "assets/StudentsPage-D6QuaZck.js",
     "revision": null
   }, {
-    "url": "assets/PageShell-BkrVcFqM.js",
+    "url": "assets/PageShell-BWUgPBya.js",
     "revision": null
   }, {
-    "url": "assets/EvaluationPage-CNWsczzS.js",
+    "url": "assets/EvaluationPage-BUnjHMhL.js",
     "revision": null
   }, {
-    "url": "assets/CertificatesPage-hMgWlQ3p.js",
+    "url": "assets/CertificatesPage-C4EXxuL0.js",
     "revision": null
   }, {
-    "url": "assets/AdminDashboardPage-KJMjDUj6.js",
+    "url": "assets/AdminDashboardPage-2YPaw-XH.js",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",

@@ -619,11 +619,150 @@ export function getClassGrandFullMarks(classLevel: string): {
   totalSaMax: number;
 } {
   const list = getEvaluationSchemasForClass(classLevel);
+  return computeGrandFullMarks(list);
+}
+
+export interface SubjectColumnOverride {
+  name?: string;
+  shortName?: string;
+  fullMarks?: number;
+}
+
+export interface ClassSubjectConfig {
+  removedIds: string[];
+  overrides: Record<string, SubjectColumnOverride>;
+}
+
+export function computeGrandFullMarks(list: SubjectEvalSchema2026[]): {
+  totalFullMarks: number;
+  totalCaMax: number;
+  totalSaMax: number;
+} {
   return {
     totalFullMarks: list.reduce((s, item) => s + item.fullMarks, 0),
     totalCaMax: list.reduce((s, item) => s + item.caMax, 0),
     totalSaMax: list.reduce((s, item) => s + item.saMax, 0),
   };
+}
+
+/**
+ * Proportionally scales integer part weights so they sum exactly to `targetSum`.
+ */
+export function scaleMarksDistribution(values: number[], targetSum: number): number[] {
+  const safeTarget = Math.max(0, Math.round(Number.isFinite(targetSum) ? targetSum : 0));
+  if (values.length === 0) return [];
+  if (safeTarget === 0) return values.map(() => 0);
+
+  const totalOrig = values.reduce((sum, v) => sum + Math.max(0, v), 0);
+  const raw =
+    totalOrig > 0
+      ? values.map((v) => (Math.max(0, v) / totalOrig) * safeTarget)
+      : values.map(() => safeTarget / values.length);
+
+  const floored = raw.map((v) => Math.floor(v));
+  let remainder = safeTarget - floored.reduce((sum, v) => sum + v, 0);
+
+  const order = raw
+    .map((v, idx) => ({ idx, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac);
+
+  for (let i = 0; i < order.length && remainder > 0; i++) {
+    floored[order[i].idx] += 1;
+    remainder -= 1;
+  }
+
+  return floored;
+}
+
+export function computeCaSaForFullMarks(
+  schema: SubjectEvalSchema2026,
+  nextFullMarks: number
+): { fullMarks: number; caMax: number; saMax: number } {
+  const safeFull = Math.max(1, Math.min(500, Math.round(Number.isFinite(nextFullMarks) ? nextFullMarks : schema.fullMarks)));
+  if (schema.saMax === 0 || schema.fullMarks <= 0) {
+    return { fullMarks: safeFull, caMax: safeFull, saMax: 0 };
+  }
+  const scaledCa = Math.round((schema.caMax / schema.fullMarks) * safeFull);
+  const caMax = Math.max(schema.caParts.length > 0 ? 1 : 0, Math.min(safeFull, scaledCa));
+  const saMax = Math.max(0, safeFull - caMax);
+  return { fullMarks: safeFull, caMax, saMax };
+}
+
+export function applySubjectOverride(
+  schema: SubjectEvalSchema2026,
+  override?: SubjectColumnOverride
+): SubjectEvalSchema2026 {
+  if (!override) return schema;
+
+  const trimmedName = override.name?.trim();
+  const trimmedShort = override.shortName?.trim();
+  const nextName = trimmedName || schema.name;
+  const nextShortName = trimmedShort || trimmedName || schema.shortName;
+
+  const legacyAliases = Array.from(
+    new Set([schema.name, schema.shortName, ...schema.legacyAliases])
+  );
+
+  let fullMarks = schema.fullMarks;
+  let caMax = schema.caMax;
+  let saMax = schema.saMax;
+  let caParts = schema.caParts;
+  let saParts = schema.saParts;
+
+  if (
+    typeof override.fullMarks === 'number' &&
+    Number.isFinite(override.fullMarks) &&
+    override.fullMarks >= 1 &&
+    Math.round(override.fullMarks) !== schema.fullMarks
+  ) {
+    const scaled = computeCaSaForFullMarks(schema, override.fullMarks);
+    fullMarks = scaled.fullMarks;
+    caMax = scaled.caMax;
+    saMax = scaled.saMax;
+
+    const scaledCaParts = scaleMarksDistribution(
+      schema.caParts.map((p) => p.max),
+      caMax
+    );
+    caParts = schema.caParts.map((p, idx) => ({
+      ...p,
+      max: scaledCaParts[idx] ?? 0,
+    }));
+
+    if (schema.saParts.length > 0) {
+      const scaledSaParts = scaleMarksDistribution(
+        schema.saParts.map((p) => p.maxMarks),
+        saMax
+      );
+      saParts = schema.saParts.map((p, idx) => ({
+        ...p,
+        maxMarks: scaledSaParts[idx] ?? 0,
+      }));
+    }
+  }
+
+  return {
+    ...schema,
+    name: nextName,
+    shortName: nextShortName,
+    legacyAliases,
+    fullMarks,
+    caMax,
+    saMax,
+    caParts,
+    saParts,
+  };
+}
+
+export function applyClassSubjectConfig(
+  baseSchemas: SubjectEvalSchema2026[],
+  config?: ClassSubjectConfig
+): SubjectEvalSchema2026[] {
+  if (!config) return baseSchemas;
+  const removedSet = new Set(config.removedIds || []);
+  const filtered = baseSchemas.filter((s) => !removedSet.has(s.id));
+  const safeList = filtered.length > 0 ? filtered : baseSchemas.slice(0, 1);
+  return safeList.map((schema) => applySubjectOverride(schema, config.overrides?.[schema.id]));
 }
 
 export type PiLevelKey = 'A' | 'B' | 'C' | 'D';
