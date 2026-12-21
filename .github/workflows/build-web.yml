@@ -1,0 +1,53 @@
+name: Build Web ZIP for ExonHost
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-web-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm run build
+
+      - name: Create ExonHost upload ZIP (includes hidden .htaccess)
+        run: |
+          cd dist
+          zip -r ../primary-master-exonhost.zip .
+          cd ..
+          unzip -l primary-master-exonhost.zip | grep '\.htaccess'
+
+      - name: Upload Web ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: primary-master-exonhost
+          path: primary-master-exonhost.zip
+
+      - name: Publish Web ZIP to GitHub Release (keeps APK latest link unchanged)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view web-latest >/dev/null 2>&1; then
+            gh release upload web-latest primary-master-exonhost.zip --clobber
+          else
+            gh release create web-latest primary-master-exonhost.zip \
+              --title "প্রাইমারি মাস্টার Web Build (ExonHost)" \
+              --notes "ExonHost / cPanel-এ সরাসরি আপলোড ও Extract করার জন্য তৈরি ZIP ফাইল (.htaccess সহ)।" \
+              --latest=false
+          fi
