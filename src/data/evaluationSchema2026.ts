@@ -628,9 +628,86 @@ export interface SubjectColumnOverride {
   fullMarks?: number;
 }
 
+export interface CustomSubjectDefinition {
+  id: string;
+  name: string;
+  fullMarks: number;
+  hasSummative?: boolean;
+}
+
 export interface ClassSubjectConfig {
   removedIds: string[];
   overrides: Record<string, SubjectColumnOverride>;
+  customSubjects?: CustomSubjectDefinition[];
+}
+
+export function buildCustomSubjectSchema(
+  def: CustomSubjectDefinition
+): SubjectEvalSchema2026 {
+  const safeFull = Math.max(
+    1,
+    Math.min(500, Math.round(Number.isFinite(def.fullMarks) ? def.fullMarks : 50))
+  );
+  const useSummative = def.hasSummative !== false && safeFull >= 2;
+  const caMax = useSummative
+    ? Math.max(1, Math.min(safeFull - 1, Math.round(safeFull * 0.3)))
+    : safeFull;
+  const saMax = useSummative ? safeFull - caMax : 0;
+
+  const baseCaWeights = [20, 5, 5, 20];
+  const scaledCa = scaleMarksDistribution(baseCaWeights, caMax);
+  const caParts: CaPartSchema[] = [
+    {
+      key: 'textbookWork',
+      code: '১.১',
+      label: 'পাঠ্যপুস্তক / শিক্ষক সহায়িকার কাজ সম্পন্ন করা',
+      max: scaledCa[0] ?? 0,
+    },
+    {
+      key: 'classActivity',
+      code: '১.২',
+      label: 'শ্রেণিকাজে সক্রিয়তা',
+      max: scaledCa[1] ?? 0,
+    },
+    {
+      key: 'comprehension',
+      code: '১.৩',
+      label: 'ভাষাদক্ষতা / বিষয়বস্তুর বোধগম্যতা',
+      max: scaledCa[2] ?? 0,
+    },
+    {
+      key: 'classTest',
+      code: '১.৪',
+      label: 'ক্লাস টেস্ট / ব্যবহারিক',
+      max: scaledCa[3] ?? 0,
+    },
+  ];
+
+  const saParts: SaPartSchema[] = useSummative
+    ? [
+        {
+          id: `${def.id}-sa-1`,
+          title: 'লিখিত / সামষ্টিক মূল্যায়ন',
+          questionType: 'সংক্ষিপ্ত প্রশ্ন',
+          maxMarks: saMax,
+          competencyNote: 'কাস্টম বিষয়ের সামষ্টিক মূল্যায়ন',
+        },
+      ]
+    : [];
+
+  return {
+    id: def.id,
+    name: def.name.trim(),
+    shortName: def.name.trim(),
+    legacyAliases: [def.name.trim()],
+    resourceType: 'tg_only',
+    fullMarks: safeFull,
+    caMax,
+    saMax,
+    examDuration: useSummative ? '২ ঘণ্টা' : 'ধারাবাহিক মূল্যায়ন',
+    caParts,
+    saParts,
+  };
 }
 
 export function computeGrandFullMarks(list: SubjectEvalSchema2026[]): {
@@ -760,8 +837,10 @@ export function applyClassSubjectConfig(
 ): SubjectEvalSchema2026[] {
   if (!config) return baseSchemas;
   const removedSet = new Set(config.removedIds || []);
-  const filtered = baseSchemas.filter((s) => !removedSet.has(s.id));
-  const safeList = filtered.length > 0 ? filtered : baseSchemas.slice(0, 1);
+  const customSchemas = (config.customSubjects || []).map(buildCustomSubjectSchema);
+  const combined = [...baseSchemas, ...customSchemas];
+  const filtered = combined.filter((s) => !removedSet.has(s.id));
+  const safeList = filtered.length > 0 ? filtered : combined.slice(0, 1);
   return safeList.map((schema) => applySubjectOverride(schema, config.overrides?.[schema.id]));
 }
 

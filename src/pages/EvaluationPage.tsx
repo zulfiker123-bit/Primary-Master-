@@ -3,9 +3,7 @@ import {
   ArrowUpCircle,
   Award,
   BookOpen,
-  BookOpenCheck,
   CheckCircle2,
-  ClipboardCheck,
   ClipboardEdit,
   FileDown,
   FileSpreadsheet,
@@ -41,6 +39,7 @@ import { CLASS_LEVELS } from '../data/curriculum';
 import {
   applyClassSubjectConfig,
   buildCaBreakdownForMarks,
+  buildCustomSubjectSchema,
   buildDetailForSchema2026,
   CaPartKey,
   ClassSubjectConfig,
@@ -87,8 +86,6 @@ interface EvaluationPageProps {
   onNavigate: (route: RouteKey) => void;
   initialTab?: EvaluationWorkspaceTab;
 }
-
-type GradingDisplayMode = 'nctb_2026' | 'gpa_5' | 'both';
 
 interface ComputedSubjectRow {
   schema: SubjectEvalSchema2026;
@@ -222,7 +219,6 @@ export default function EvaluationPage({
 
   const [selectedClass, setSelectedClass] = useState('পঞ্চম শ্রেণি');
   const [selectedTerm, setSelectedTerm] = useState<string>('৩য় প্রান্তিক');
-  const [gradingMode, setGradingMode] = useState<GradingDisplayMode>('both');
   const [caSelectedSubject, setCaSelectedSubject] = useState<string>('');
   const [selectedMarksheetStudentId, setSelectedMarksheetStudentId] = useState<string>('ALL');
 
@@ -266,12 +262,25 @@ export default function EvaluationPage({
     name: string;
     fullMarks: string;
   } | null>(null);
+  const [addingSubject, setAddingSubject] = useState<{
+    name: string;
+    fullMarks: string;
+    hasSummative: boolean;
+  } | null>(null);
 
   const baseSchemas = useMemo(
     () => getEvaluationSchemasForClass(selectedClass),
     [selectedClass]
   );
   const classSubjectConfig = subjectConfigs[selectedClass];
+  const customBaseSchemas = useMemo(
+    () => (classSubjectConfig?.customSubjects || []).map(buildCustomSubjectSchema),
+    [classSubjectConfig]
+  );
+  const allBaseSchemas = useMemo(
+    () => [...baseSchemas, ...customBaseSchemas],
+    [baseSchemas, customBaseSchemas]
+  );
   const activeSchemas = useMemo(
     () => applyClassSubjectConfig(baseSchemas, classSubjectConfig),
     [baseSchemas, classSubjectConfig]
@@ -282,6 +291,7 @@ export default function EvaluationPage({
   }, [baseSchemas, classSubjectConfig]);
   const hasSubjectCustomizations =
     removedSchemas.length > 0 ||
+    customBaseSchemas.length > 0 ||
     Object.keys(classSubjectConfig?.overrides || {}).length > 0;
   const grandFullTotals = useMemo(
     () => computeGrandFullMarks(activeSchemas),
@@ -860,11 +870,26 @@ export default function EvaluationPage({
 
   const handleRemoveSubjectColumn = (schema: SubjectEvalSchema2026) => {
     if (activeSchemas.length <= 1) {
-      setStatusMessage('রেজাল্ট শিটে কমপক্ষে ১টি বিষয় রাখতে হবে।');
+      setStatusMessage('কমপক্ষে ১টি বিষয় রাখতে হবে।');
       return;
     }
+    const isCustom = customBaseSchemas.some((c) => c.id === schema.id);
     setSubjectConfigs((prev) => {
       const current = prev[selectedClass] || { removedIds: [], overrides: {} };
+      if (isCustom) {
+        const nextOverrides = { ...(current.overrides || {}) };
+        delete nextOverrides[schema.id];
+        return {
+          ...prev,
+          [selectedClass]: {
+            ...current,
+            customSubjects: (current.customSubjects || []).filter(
+              (c) => c.id !== schema.id
+            ),
+            overrides: nextOverrides,
+          },
+        };
+      }
       const nextRemoved = Array.from(new Set([...(current.removedIds || []), schema.id]));
       return {
         ...prev,
@@ -878,7 +903,50 @@ export default function EvaluationPage({
       setCaSelectedSubject('');
     }
     setStatusMessage(
-      `“${schema.shortName}” কলামটি ${selectedClass}-এর রেজাল্ট শিট থেকে বাদ দেওয়া হয়েছে।`
+      `“${schema.shortName}” কলামটি ${selectedClass} থেকে বাদ দেওয়া হয়েছে।`
+    );
+  };
+
+  const handleOpenAddCustomSubject = () => {
+    setAddingSubject({
+      name: '',
+      fullMarks: '50',
+      hasSummative: true,
+    });
+  };
+
+  const handleAddCustomSubject = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addingSubject) return;
+    const trimmedName = addingSubject.name.trim();
+    if (!trimmedName) return;
+
+    const parsedMarks = parseBanglaOrEnglishNumber(addingSubject.fullMarks);
+    const safeFull =
+      Number.isFinite(parsedMarks) && parsedMarks >= 1
+        ? Math.min(500, parsedMarks)
+        : 50;
+
+    const newDef = {
+      id: `custom-${Date.now()}`,
+      name: trimmedName,
+      fullMarks: safeFull,
+      hasSummative: addingSubject.hasSummative,
+    };
+
+    setSubjectConfigs((prev) => {
+      const current = prev[selectedClass] || { removedIds: [], overrides: {} };
+      return {
+        ...prev,
+        [selectedClass]: {
+          ...current,
+          customSubjects: [...(current.customSubjects || []), newDef],
+        },
+      };
+    });
+    setAddingSubject(null);
+    setStatusMessage(
+      `নতুন বিষয় “${trimmedName}” (পূর্ণমান ${toBanglaDigit(safeFull)}) যুক্ত করা হয়েছে।`
     );
   };
 
@@ -940,7 +1008,7 @@ export default function EvaluationPage({
   const handleSaveColumnEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingColumn) return;
-    const baseSchema = baseSchemas.find((s) => s.id === editingColumn.schemaId);
+    const baseSchema = allBaseSchemas.find((s) => s.id === editingColumn.schemaId);
     const currentSchema = activeSchemas.find((s) => s.id === editingColumn.schemaId);
     if (!baseSchema || !currentSchema) {
       setEditingColumn(null);
@@ -960,9 +1028,7 @@ export default function EvaluationPage({
         prev.map((r) => {
           if (r.classLevel !== selectedClass || !r.subjectDetails) return r;
           const details = r.subjectDetails;
-          const oldVal =
-            details[currentSchema.name] ||
-            details[baseSchema.name];
+          const oldVal = details[currentSchema.name] || details[baseSchema.name];
           if (!oldVal) return r;
           const nextDetails = { ...details, [nextName]: oldVal };
           if (currentSchema.name !== nextName) {
@@ -1001,7 +1067,7 @@ export default function EvaluationPage({
   };
 
   const handleResetSingleColumn = (schemaId: string) => {
-    const baseSchema = baseSchemas.find((s) => s.id === schemaId);
+    const baseSchema = allBaseSchemas.find((s) => s.id === schemaId);
     const currentSchema = activeSchemas.find((s) => s.id === schemaId);
     if (baseSchema && currentSchema && currentSchema.name !== baseSchema.name) {
       setRecords((prev) =>
@@ -1363,50 +1429,18 @@ export default function EvaluationPage({
     [students, selectedClass]
   );
 
-  const renderGradeCell = (nctb: GradeResult, gpa: GradeResult) => {
-    if (gradingMode === 'nctb_2026') {
-      return (
-        <div>
-          <span
-            className={`font-extrabold ${
-              nctb.passed ? 'text-emerald-800' : 'text-rose-700'
-            }`}
-          >
-            {nctb.grade}
-          </span>
-          <span className="block text-[9px] text-slate-600 leading-tight">
-            {nctb.passed ? nctb.remark : 'সহায়তা প্রয়োজন'}
-          </span>
-        </div>
-      );
-    }
-    if (gradingMode === 'gpa_5') {
-      return (
-        <div>
-          <span
-            className={`font-extrabold ${
-              gpa.passed ? 'text-emerald-800' : 'text-rose-700'
-            }`}
-          >
-            {gpa.grade}
-          </span>
-          <span className="block text-[10px] text-slate-600">
-            GPA {toBanglaDigit(gpa.gpa)}
-          </span>
-        </div>
-      );
-    }
+  const renderGradeCell = (nctb: GradeResult, _gpa?: GradeResult) => {
     return (
       <div>
         <span
           className={`font-extrabold ${
-            gpa.passed ? 'text-emerald-800' : 'text-rose-700'
+            nctb.passed ? 'text-emerald-800' : 'text-rose-700'
           }`}
         >
-          {nctb.grade} / {gpa.grade}
+          {nctb.grade}
         </span>
-        <span className="block text-[10px] text-slate-600">
-          GPA {toBanglaDigit(gpa.gpa)}
+        <span className="block text-[9px] text-slate-600 leading-tight">
+          {nctb.passed ? nctb.remark : 'সহায়তা প্রয়োজন'}
         </span>
       </div>
     );
@@ -1671,21 +1705,6 @@ export default function EvaluationPage({
             </select>
           </div>
 
-          <div className="min-w-[215px]">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
-              গ্রেডেশন পদ্ধতি
-            </label>
-            <select
-              value={gradingMode}
-              onChange={(e) => setGradingMode(e.target.value as GradingDisplayMode)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-            >
-              <option value="both">NCTB ২০২৬ (A–D) + GPA (৫.০০) উভয়</option>
-              <option value="nctb_2026">NCTB ২০২৬ প্রাথমিক গ্রেড (A / B / C / D)</option>
-              <option value="gpa_5">প্রচলিত GPA গ্রেড (A+ থেকে F / ৫.০০)</option>
-            </select>
-          </div>
-
           <div className="flex flex-wrap items-center gap-2 ml-auto">
             <button
               type="button"
@@ -1695,26 +1714,6 @@ export default function EvaluationPage({
               <FileSpreadsheet className="h-4 w-4 text-blue-700" />
               <span>Excel ফরম্যাট / আপলোড</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setShowGuidelineModal(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0"
-            >
-              <BookOpenCheck className="h-4 w-4 text-emerald-700" />
-              <span>২০২৬ নম্বর বণ্টন নির্দেশিকা</span>
-            </button>
-
-            {evaluatedRows.length > 0 && (
-              <button
-                type="button"
-                onClick={openPromotionForBulk}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 text-xs font-semibold text-white hover:bg-amber-700 whitespace-nowrap shrink-0"
-              >
-                <ArrowUpCircle className="h-4 w-4" />
-                <span>শ্রেণি প্রমোট (ফেলসহ)</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -1798,33 +1797,6 @@ export default function EvaluationPage({
           </div>
         </div>
 
-        {/* Assessment Structure Info Banner */}
-        <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
-          <div className="flex items-center gap-2">
-            <ClipboardCheck className="h-4 w-4 text-emerald-700 shrink-0" />
-            <span>
-              {hasSubjectCustomizations
-                ? `${selectedClass} (কাস্টমাইজড): ${toBanglaDigit(
-                    activeSchemas.length
-                  )}টি বিষয়ে মোট ${toBanglaDigit(
-                    grandFullTotals.totalFullMarks
-                  )} নম্বর — ধারাবাহিক ${toBanglaDigit(grandFullTotals.totalCaMax)}${
-                    grandFullTotals.totalSaMax > 0
-                      ? ` + সামষ্টিক ${toBanglaDigit(grandFullTotals.totalSaMax)}`
-                      : ''
-                  }।`
-                : isPrePrimary
-                ? 'প্রাক-প্রাথমিক: ৩টি বিষয়ে ৫০ করে সর্বমোট ১৫০ নম্বর (১০০% ধারাবাহিক পর্যবেক্ষণ)।'
-                : selectedClass === 'প্রথম শ্রেণি' || selectedClass === 'দ্বিতীয় শ্রেণি'
-                ? '১ম ও ২য় শ্রেণি (NCTB ২০২৬): ৭টি বিষয়ে মোট ৫০০ নম্বর — বাংলা, ইংরেজি, গণিত (ধারাবাহিক ৫০ + সামষ্টিক ৫০ = ১০০) এবং বাকি ৪টি বিষয় ৫০ নম্বর করে ১০০% ধারাবাহিক।'
-                : `${selectedClass} (NCTB ২০২৬): ৮টি বিষয়ে মোট ৭০০ নম্বর — ৬টি মূল বিষয় (ধারাবাহিক ৩০ + সামষ্টিক ৭০ = ১০০) এবং শিল্পকলা ও স্বাস্থ্য শিক্ষা ৫০ নম্বর করে ১০০% ধারাবাহিক।`}
-            </span>
-          </div>
-          <span className="font-semibold text-emerald-800">
-            পাস: ৪০% (বিশেষ চাহিদা ৩৩%) · নম্বরে ক্লিক করে ধারাবাহিক ও সামষ্টিক মোট নম্বর বসান
-          </span>
-        </div>
-
         {statusMessage && (
           <div className="rounded-xl border border-emerald-300 bg-emerald-100/80 px-3.5 py-2 text-xs font-semibold text-emerald-950 flex items-center justify-between gap-2">
             <span>{statusMessage}</span>
@@ -1853,6 +1825,13 @@ export default function EvaluationPage({
           onUpdateSubjectTotal={handleUpdateSubjectTotal}
           onUpdateSubjectCaSa={handleUpdateSubjectCaSa}
           onOpenDetailedModal={openDetailedEditor}
+          removedSchemas={removedSchemas}
+          hasSubjectCustomizations={hasSubjectCustomizations}
+          onRemoveSubjectColumn={handleRemoveSubjectColumn}
+          onEditSubjectColumn={openColumnEditor}
+          onAddCustomSubject={handleOpenAddCustomSubject}
+          onRestoreSubjectColumn={handleRestoreSubjectColumn}
+          onResetClassSubjects={handleResetClassSubjects}
           sheetRef={continuousSheetRef}
         />
       ) : activeWorkspace === 'results' ? (
@@ -1869,50 +1848,49 @@ export default function EvaluationPage({
             documentTitle={`মূল্যায়ন ফলাফল বিবরণী (রেজাল্ট শিট ও মেধাক্রম) — ${selectedTerm}`}
             subtitle={`শ্রেণি: ${selectedClass} · মোট পূর্ণমান: ${toBanglaDigit(
               grandFullTotals.totalFullMarks
-            )} (ধারাবাহিক ${toBanglaDigit(grandFullTotals.totalCaMax)}${
-              grandFullTotals.totalSaMax > 0
-                ? ` + সামষ্টিক ${toBanglaDigit(grandFullTotals.totalSaMax)}`
-                : ''
-            }) · পাস: ৪০%`}
+            )} · পাস: ৪০%`}
             compact
           />
 
-          {hasSubjectCustomizations && (
-            <div className="no-print mb-3 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {removedSchemas.length > 0 && (
-                  <>
-                    <span className="font-semibold">বাদ দেওয়া বিষয়:</span>
-                    {removedSchemas.map((rs) => (
-                      <button
-                        key={rs.id}
-                        type="button"
-                        onClick={() => handleRestoreSubjectColumn(rs.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50"
-                        title={`${rs.shortName} কলাম ফিরিয়ে আনুন`}
-                      >
-                        <Plus className="h-3 w-3" />
-                        <span>{rs.shortName}</span>
-                      </button>
-                    ))}
-                  </>
-                )}
-                {removedSchemas.length === 0 && (
-                  <span className="font-semibold">
-                    বিষয়ের নাম বা পূর্ণমান পরিবর্তন করা হয়েছে।
-                  </span>
-                )}
-              </div>
+          <div className="no-print mb-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-800">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleOpenAddCustomSubject}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+              >
+                <Plus className="h-3 w-3" />
+                <span>নতুন বিষয় যোগ</span>
+              </button>
+              {removedSchemas.length > 0 && (
+                <>
+                  <span className="font-semibold text-amber-900 ml-1">বাদ দেওয়া:</span>
+                  {removedSchemas.map((rs) => (
+                    <button
+                      key={rs.id}
+                      type="button"
+                      onClick={() => handleRestoreSubjectColumn(rs.id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50"
+                      title={`${rs.shortName} কলাম ফিরিয়ে আনুন`}
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>{rs.shortName}</span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+            {hasSubjectCustomizations && (
               <button
                 type="button"
                 onClick={handleResetClassSubjects}
-                className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
+                className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>সব বিষয় রিসেট</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
           {evaluatedRows.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
@@ -1953,13 +1931,7 @@ export default function EvaluationPage({
                             <Pencil className="no-print h-2.5 w-2.5 text-emerald-700 shrink-0 opacity-75 group-hover:opacity-100" />
                           </span>
                           <span className="block text-[9px] font-normal text-slate-600 mt-0.5">
-                            পূর্ণঃ {toBanglaDigit(schema.fullMarks)} (
-                            {schema.saMax > 0
-                              ? `ধাঃ${toBanglaDigit(schema.caMax)}+সাঃ${toBanglaDigit(
-                                  schema.saMax
-                                )}`
-                              : `ধাঃ${toBanglaDigit(schema.caMax)}`}
-                            )
+                            পূর্ণঃ {toBanglaDigit(schema.fullMarks)}
                           </span>
                         </button>
                       </th>
@@ -1967,7 +1939,7 @@ export default function EvaluationPage({
                     <th className="border border-slate-400 p-1.5">
                       মোট ({toBanglaDigit(grandFullTotals.totalFullMarks)})
                     </th>
-                    <th className="border border-slate-400 p-1.5">গ্রেড ও জিপিএ</th>
+                    <th className="border border-slate-400 p-1.5">গ্রেড</th>
                     <th className="border border-slate-400 p-1.5">ফলাফল ও প্রমোশন</th>
                     <th className="no-print border border-slate-400 p-1.5">কার্যক্রম</th>
                   </tr>
@@ -2006,7 +1978,7 @@ export default function EvaluationPage({
                             )}
                           </div>
                         </td>
-                        {row.bySubject.map(({ schema, detail, total, passed }) => (
+                        {row.bySubject.map(({ schema, total, passed }) => (
                           <td
                             key={schema.id}
                             className={`border border-slate-400 p-1 ${
@@ -2020,7 +1992,7 @@ export default function EvaluationPage({
                               title={
                                 isConsolidatedMode
                                   ? 'সমন্বিত গড় ভিউ (সম্পাদনা করতে নির্দিষ্ট প্রান্তিক বেছে নিন)'
-                                  : 'ধারাবাহিক ও সামষ্টিক নম্বর সম্পাদনা করুন'
+                                  : 'প্রাপ্ত নম্বর সম্পাদনা করুন'
                               }
                               className="w-full rounded-lg px-1 py-0.5 hover:bg-emerald-50 transition-colors disabled:cursor-default disabled:hover:bg-transparent"
                             >
@@ -2033,13 +2005,6 @@ export default function EvaluationPage({
                                 {!passed && (
                                   <span className="text-[9px] font-bold ml-0.5">(ফেল)</span>
                                 )}
-                              </span>
-                              <span className="block text-[9px] text-slate-500">
-                                {schema.saMax === 0
-                                  ? `ধাঃ ${toBanglaDigit(detail.continuousMarks)}`
-                                  : `${toBanglaDigit(detail.continuousMarks)}+${toBanglaDigit(
-                                      detail.summativeMarks
-                                    )}`}
                               </span>
                             </button>
                           </td>
@@ -2073,7 +2038,7 @@ export default function EvaluationPage({
                               <button
                                 type="button"
                                 onClick={() => openDetailedEditor(r)}
-                                title="ধারাবাহিক ও সামষ্টিক এন্ট্রি"
+                                title="নম্বর সম্পাদনা"
                                 className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] font-semibold text-emerald-900 hover:bg-emerald-100"
                               >
                                 <SlidersHorizontal className="h-3 w-3" />
@@ -2170,7 +2135,7 @@ export default function EvaluationPage({
                       <th className="border border-slate-400 p-2 text-left">শিক্ষার্থীর নাম</th>
                       <th className="border border-slate-400 p-2 text-center">মোট প্রাপ্ত নম্বর</th>
                       <th className="border border-slate-400 p-2 text-center">শতকরা (%)</th>
-                      <th className="border border-slate-400 p-2 text-center">গ্রেড ও জিপিএ</th>
+                      <th className="border border-slate-400 p-2 text-center">গ্রেড</th>
                       <th className="border border-slate-400 p-2 text-center">ফলাফল</th>
                       <th className="no-print border border-slate-400 p-2 text-center w-28">মার্কশিট</th>
                     </tr>
@@ -2388,8 +2353,6 @@ export default function EvaluationPage({
                         <tr className="bg-slate-100 text-slate-950">
                           <th className="border border-slate-700 p-2 text-left">বিষয়</th>
                           <th className="border border-slate-700 p-2">পূর্ণমান</th>
-                          <th className="border border-slate-700 p-2">ধারাবাহিক</th>
-                          <th className="border border-slate-700 p-2">সামষ্টিক</th>
                           {mRow.isConsolidated && (
                             <>
                               <th className="border border-slate-700 p-2">১ম প্রাঃ</th>
@@ -2411,14 +2374,6 @@ export default function EvaluationPage({
                             </td>
                             <td className="border border-slate-700 p-2 text-center">
                               {toBanglaDigit(sub.schema.fullMarks)}
-                            </td>
-                            <td className="border border-slate-700 p-2 text-center font-medium">
-                              {toBanglaDigit(sub.detail.continuousMarks)}
-                            </td>
-                            <td className="border border-slate-700 p-2 text-center font-medium">
-                              {sub.schema.saMax > 0
-                                ? toBanglaDigit(sub.detail.summativeMarks)
-                                : 'প্রযোজ্য নয়'}
                             </td>
                             {mRow.isConsolidated && (
                               <>
@@ -2443,7 +2398,7 @@ export default function EvaluationPage({
                               {toBanglaDigit(sub.total)}
                             </td>
                             <td className="border border-slate-700 p-2 text-center font-bold text-slate-950">
-                              {gradingMode === 'gpa_5' ? sub.gpaGrade.grade : sub.nctbGrade.grade}
+                              {sub.nctbGrade.grade}
                             </td>
                           </tr>
                         ))}
@@ -2454,12 +2409,6 @@ export default function EvaluationPage({
                           <td className="border border-slate-700 p-2 text-center">
                             {toBanglaDigit(mRow.maxTotal)}
                           </td>
-                          <td className="border border-slate-700 p-2 text-center">
-                            {toBanglaDigit(mRow.caTotal)}
-                          </td>
-                          <td className="border border-slate-700 p-2 text-center">
-                            {grandFullTotals.totalSaMax > 0 ? toBanglaDigit(mRow.saTotal) : '—'}
-                          </td>
                           {mRow.isConsolidated && (
                             <td colSpan={3} className="border border-slate-700 p-2 text-center">
                               {toBanglaDigit(mRow.averagedTermCount)} প্রান্তিকের গড়
@@ -2469,9 +2418,7 @@ export default function EvaluationPage({
                             {toBanglaDigit(mRow.grandTotal)}
                           </td>
                           <td className="border border-slate-700 p-2 text-center">
-                            {gradingMode === 'gpa_5'
-                              ? mRow.gpaOverall.grade
-                              : mRow.nctbOverall.grade}
+                            {mRow.nctbOverall.grade}
                           </td>
                         </tr>
                       </tfoot>
@@ -2505,10 +2452,7 @@ export default function EvaluationPage({
                       </span>
                       <span>মেধাক্রম: {toBanglaDigit(mRow.meritRank)} তম</span>
                       <span>
-                        গ্রেড:{' '}
-                        {gradingMode === 'gpa_5'
-                          ? `${mRow.gpaOverall.grade} (GPA ${toBanglaDigit(mRow.gpaOverall.gpa)})`
-                          : `${mRow.nctbOverall.grade} (${mRow.nctbOverall.remark})`}
+                        গ্রেড: {mRow.nctbOverall.grade} ({mRow.nctbOverall.remark})
                       </span>
                     </div>
 
@@ -2551,7 +2495,7 @@ export default function EvaluationPage({
         </div>
       )}
 
-      {/* Detailed CA (4 parts) + SA (Question Structure) + Metadata Editor Modal */}
+      {/* Single-Field Subject Marks + Metadata Editor Modal */}
       {editingStudent && draftDetail && editingSchema && draftMeta && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4"
@@ -2566,7 +2510,7 @@ export default function EvaluationPage({
                   {toBanglaDigit(editingStudent.roll)}
                 </p>
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
-                  {editingStudent.studentName} — ধারাবাহিক ও সামষ্টিক মূল্যায়ন (২০২৬)
+                  {editingStudent.studentName} — প্রাপ্ত নম্বর ও তথ্য সম্পাদনা
                 </h3>
               </div>
               <button
@@ -2612,180 +2556,78 @@ export default function EvaluationPage({
                   ? (totalObtained / editingSchema.fullMarks) * 100
                   : 0;
               const nctbG = calculateNctbPrimaryGrade(pct, draftMeta.isSpecialNeeds);
-              const gpaG = calculateGpaGrade(pct, draftMeta.isSpecialNeeds);
 
               return (
                 <div className="space-y-4">
-                  {/* Live Score Summary */}
-                  <div className="rounded-xl bg-emerald-950 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 tabular-nums">
-                    <div>
-                      <p className="text-[11px] text-emerald-200">
-                        নির্বাচিত বিষয় ({editingSchema.resourceType === 'tg_only' ? 'শুধু শিক্ষক সহায়িকা' : 'পাঠ্যপুস্তক ও টিজি'})
-                      </p>
-                      <p className="text-sm font-bold">{editingSchema.name}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                      <div>
-                        <span className="text-emerald-200 block text-[11px]">
-                          ধারাবাহিক ({toBanglaDigit(editingSchema.caMax)})
-                        </span>
-                        <span className="font-bold">
-                          {toBanglaDigit(draftDetail.continuousMarks)}
-                        </span>
-                      </div>
-                      {editingSchema.saMax > 0 && (
-                        <div>
-                          <span className="text-emerald-200 block text-[11px]">
-                            সামষ্টিক ({toBanglaDigit(editingSchema.saMax)})
-                          </span>
-                          <span className="font-bold">
-                            {toBanglaDigit(draftDetail.summativeMarks)}
-                          </span>
-                        </div>
-                      )}
-                      <div className="border-l border-white/20 pl-4">
-                        <span className="text-emerald-200 block text-[11px]">
-                          মোট ({toBanglaDigit(editingSchema.fullMarks)}) · পাস{' '}
-                          {toBanglaDigit(passLimit)}
-                        </span>
-                        <span className="text-base font-extrabold">
-                          {toBanglaDigit(totalObtained)}{' '}
-                          <span
-                            className={`text-xs px-1.5 py-0.5 rounded ${
-                              isPassed
-                                ? 'bg-emerald-700 text-white'
-                                : 'bg-rose-600 text-white'
-                            }`}
-                          >
-                            {nctbG.grade} / {gpaG.grade} ({isPassed ? 'পাস' : 'ফেল'})
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Part 1: 4-Area NCTB 2026 Continuous Assessment (CA) */}
+                  {/* Single Combined Marks Input Card */}
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs sm:text-sm font-bold text-emerald-950 flex items-center gap-1.5">
-                        <BookOpen className="h-4 w-4 text-emerald-700" />
-                        <span>
-                          ১. ধারাবাহিক মূল্যায়ন (৪টি ক্ষেত্র) — পূর্ণমান:{' '}
-                          {toBanglaDigit(editingSchema.caMax)}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label
+                        htmlFor="combined-subject-marks-input"
+                        className="flex-1 min-w-[190px] cursor-pointer"
+                      >
+                        <p className="text-xs font-semibold text-emerald-800">
+                          নির্বাচিত বিষয় · পূর্ণমান {toBanglaDigit(editingSchema.fullMarks)} · পাস{' '}
+                          {toBanglaDigit(passLimit)}
+                        </p>
+                        <p className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
+                          {editingSchema.name} — প্রাপ্ত মোট নম্বর
+                        </p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          ০ থেকে {toBanglaDigit(editingSchema.fullMarks)} এর মধ্যে মোট প্রাপ্ত নম্বর লিখুন
+                        </p>
+                      </label>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          id="combined-subject-marks-input"
+                          type="text"
+                          inputMode="numeric"
+                          value={totalObtained}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => {
+                            const raw = e.target.value.trim();
+                            const parsed = raw === '' ? 0 : parseBanglaOrEnglishNumber(raw);
+                            if (!Number.isFinite(parsed)) return;
+                            const clamped = Math.max(
+                              0,
+                              Math.min(editingSchema.fullMarks, Math.round(parsed))
+                            );
+                            const nextDetail = buildDetailForSchema2026(editingSchema, clamped);
+                            setDraftDetail({
+                              ...nextDetail,
+                              piRemark: draftDetail.piRemark,
+                            });
+                          }}
+                          className="w-24 rounded-xl border-2 border-emerald-600/50 bg-white px-3 py-2 text-center text-lg font-extrabold text-slate-950 tabular-nums focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                        />
+                        <span className="text-sm font-bold text-slate-700 tabular-nums">
+                          / {toBanglaDigit(editingSchema.fullMarks)}
                         </span>
-                      </h4>
-                      <span className="text-xs font-bold text-emerald-800 tabular-nums">
-                        প্রাপ্ত: {toBanglaDigit(draftDetail.continuousMarks)} /{' '}
-                        {toBanglaDigit(editingSchema.caMax)}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200/70 pt-2.5 text-xs tabular-nums">
+                      <span className="font-semibold text-slate-700">
+                        শতকরা: <strong className="text-slate-900">{toBanglaDigit(Math.round(pct))}%</strong>
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-bold ${
+                          isPassed
+                            ? 'bg-emerald-900 text-white'
+                            : 'bg-rose-600 text-white'
+                        }`}
+                      >
+                        গ্রেড: {nctbG.grade} ({isPassed ? 'পাস' : 'ফেল'})
                       </span>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {editingSchema.caParts.map((part) => {
-                        const val = draftDetail.caBreakdown?.[part.key] ?? 0;
-                        return (
-                          <div
-                            key={part.key}
-                            className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between gap-3"
-                          >
-                            <label className="text-xs font-semibold text-slate-800 leading-snug flex-1">
-                              <span className="text-emerald-800 font-bold mr-1">
-                                {part.code}
-                              </span>
-                              {part.label}
-                            </label>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <input
-                                type="number"
-                                min={0}
-                                max={part.max}
-                                value={val}
-                                onChange={(e) =>
-                                  handleCaPartChange(
-                                    part.key,
-                                    Number(e.target.value),
-                                    part.max
-                                  )
-                                }
-                                className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center text-sm font-bold tabular-nums"
-                              />
-                              <span className="text-xs text-slate-500 tabular-nums">
-                                / {toBanglaDigit(part.max)}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
                   </div>
 
-                  {/* Part 2: Summative Assessment (SA — Direct Total Marks Entry) */}
-                  {editingSchema.saMax > 0 ? (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                            ২. সামষ্টিক মূল্যায়ন (মোট লিখিত নম্বর) — পূর্ণমান:{' '}
-                            {toBanglaDigit(editingSchema.saMax)}
-                          </h4>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            পরীক্ষার সময়: {editingSchema.examDuration} · খাতার মোট প্রাপ্ত নম্বর সরাসরি লিখুন
-                          </p>
-                        </div>
-                        <span className="text-xs font-bold text-slate-900 tabular-nums">
-                          মোট সামষ্টিক: {toBanglaDigit(draftDetail.summativeMarks)} /{' '}
-                          {toBanglaDigit(editingSchema.saMax)}
-                        </span>
-                      </div>
-
-                      <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                        <label
-                          htmlFor="sa-total-marks-input"
-                          className="flex-1 min-w-[200px] cursor-pointer"
-                        >
-                          <p className="text-xs sm:text-sm font-bold text-slate-900">
-                            সামষ্টিক মূল্যায়নের মোট প্রাপ্ত নম্বর
-                          </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            দাগ নং অনুযায়ী আলাদা আলাদা না বসিয়ে সরাসরি মোট সামষ্টিক নম্বর (০ থেকে{' '}
-                            {toBanglaDigit(editingSchema.saMax)}) এন্ট্রি করুন
-                          </p>
-                        </label>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <input
-                            id="sa-total-marks-input"
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            max={editingSchema.saMax}
-                            value={draftDetail.summativeMarks}
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) =>
-                              handleSaTotalChange(Number(e.target.value), editingSchema.saMax)
-                            }
-                            className="w-24 rounded-xl border-2 border-emerald-600/40 bg-emerald-50/30 px-3 py-2 text-center text-base font-extrabold text-slate-950 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none"
-                          />
-                          <span className="text-sm font-bold text-slate-700 tabular-nums">
-                            / {toBanglaDigit(editingSchema.saMax)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
-                      <strong>সামষ্টিক মূল্যায়ন: প্রযোজ্য নয় (১০০% ধারাবাহিক মূল্যায়ন — পূর্ণমান ৫০)</strong>
-                      <p className="mt-1 text-amber-900">
-                        {editingSchema.note ||
-                          'NCTB ২০২৬ নির্দেশিকা অনুযায়ী এই বিষয়ে কোনো লিখিত সামষ্টিক পরীক্ষা অনুষ্ঠিত হবে না।'}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Part 3: Attendance, Special Needs & Personal/Social Qualities */}
+                  {/* Attendance, Special Needs & Personal/Social Qualities */}
                   <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                        ৩. উপস্থিতি, বিশেষ চাহিদা ও ব্যক্তিগত-সামাজিক গুণাবলি
+                        উপস্থিতি, বিশেষ চাহিদা ও ব্যক্তিগত-সামাজিক গুণাবলি
                       </h4>
                       <label className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1">
                         <input
@@ -2922,7 +2764,7 @@ export default function EvaluationPage({
 
       {/* Edit Subject Column Name & Full Marks Modal */}
       {editingColumn && (() => {
-        const baseSchema = baseSchemas.find((s) => s.id === editingColumn.schemaId);
+        const baseSchema = allBaseSchemas.find((s) => s.id === editingColumn.schemaId);
         if (!baseSchema) return null;
         const parsedPreview = parseBanglaOrEnglishNumber(editingColumn.fullMarks);
         const validPreview =
@@ -2993,20 +2835,7 @@ export default function EvaluationPage({
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                   />
                   <p className="mt-1.5 text-[11px] text-slate-600">
-                    স্বয়ংক্রিয় বণ্টন: ধারাবাহিক{' '}
-                    <strong className="text-emerald-900">
-                      {toBanglaDigit(scaledPreview.caMax)}
-                    </strong>
-                    {scaledPreview.saMax > 0 && (
-                      <>
-                        {' '}
-                        + সামষ্টিক{' '}
-                        <strong className="text-emerald-900">
-                          {toBanglaDigit(scaledPreview.saMax)}
-                        </strong>
-                      </>
-                    )}{' '}
-                    = মোট{' '}
+                    মোট পূর্ণমান:{' '}
                     <strong className="text-slate-900">
                       {toBanglaDigit(scaledPreview.fullMarks)}
                     </strong>
@@ -3042,6 +2871,109 @@ export default function EvaluationPage({
                     সংরক্ষণ করুন
                   </button>
                 </div>
+              </div>
+            </form>
+          </div>
+        );
+      })()}
+
+      {/* Add Custom Subject Modal */}
+      {addingSubject && (() => {
+        const parsedAdd = parseBanglaOrEnglishNumber(addingSubject.fullMarks);
+        const safeFull =
+          Number.isFinite(parsedAdd) && parsedAdd >= 1
+            ? Math.min(500, parsedAdd)
+            : 50;
+        const useSa = addingSubject.hasSummative && safeFull >= 2;
+        const caPrev = useSa
+          ? Math.max(1, Math.min(safeFull - 1, Math.round(safeFull * 0.3)))
+          : safeFull;
+        const saPrev = useSa ? safeFull - caPrev : 0;
+        return (
+          <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+            <form
+              onSubmit={handleAddCustomSubject}
+              className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-4"
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    নতুন বিষয় যোগ করুন
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {selectedClass} — মার্ক এন্ট্রি ও রেজাল্ট শিটে যুক্ত হবে
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddingSubject(null)}
+                  aria-label="বন্ধ করুন"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    বিষয়ের নাম
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={addingSubject.name}
+                    onChange={(e) =>
+                      setAddingSubject((prev) =>
+                        prev ? { ...prev, name: e.target.value } : null
+                      )
+                    }
+                    placeholder="যেমন: আরবি, কম্পিউটার, হাতের লেখা"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    পূর্ণমান (১–৫০০)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={addingSubject.fullMarks}
+                    onChange={(e) =>
+                      setAddingSubject((prev) =>
+                        prev ? { ...prev, fullMarks: e.target.value } : null
+                      )
+                    }
+                    placeholder="যেমন: ৫০ বা ১০০"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
+                  <p className="mt-1.5 text-[11px] text-slate-600">
+                    মোট পূর্ণমান:{' '}
+                    <strong className="text-slate-900">
+                      {toBanglaDigit(safeFull)}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setAddingSubject(null)}
+                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-950"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>যোগ করুন</span>
+                </button>
               </div>
             </form>
           </div>

@@ -6,13 +6,37 @@ import {
   indexedDBLocalPersistence,
   initializeAuth,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  Firestore,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
 export const firebaseProjectId = firebaseConfig.projectId;
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function createFirestoreDb(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: {
+          timeoutSeconds: 15,
+        },
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreDb();
 
 function createPersistentAuth(): Auth {
   try {
@@ -27,17 +51,29 @@ function createPersistentAuth(): Auth {
 export const auth = createPersistentAuth();
 
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const message = error instanceof Error ? error.message : String(error);
+    if (
+      message.includes('the client is offline') &&
+      (typeof navigator === 'undefined' || navigator.onLine)
+    ) {
+      console.warn(
+        'Firestore backend is temporarily unreachable; continuing in offline mode until reconnected.'
+      );
     }
   }
 }
 
 if (typeof window !== 'undefined') {
   void testConnection();
+  window.addEventListener('online', () => {
+    void testConnection();
+  });
 }
 
 export enum OperationType {

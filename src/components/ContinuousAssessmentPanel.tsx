@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ClipboardEdit, Grid, Layers, SlidersHorizontal } from 'lucide-react';
+import React from 'react';
+import { ClipboardEdit, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { OfficialA4Letterhead, OfficialWatermark } from './OfficialEmblems';
 import { SubjectEvalSchema2026 } from '../data/evaluationSchema2026';
 import { EvaluationRecord, SubjectAssessmentDetail, TeacherProfile } from '../types';
@@ -46,6 +46,13 @@ interface ContinuousAssessmentPanelProps {
     saMarks: number
   ) => void;
   onOpenDetailedModal: (record: EvaluationRecord, subjectName?: string) => void;
+  removedSchemas?: SubjectEvalSchema2026[];
+  hasSubjectCustomizations?: boolean;
+  onRemoveSubjectColumn?: (schema: SubjectEvalSchema2026) => void;
+  onEditSubjectColumn?: (schema: SubjectEvalSchema2026) => void;
+  onAddCustomSubject?: () => void;
+  onRestoreSubjectColumn?: (schemaId: string) => void;
+  onResetClassSubjects?: () => void;
   sheetRef?: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -55,21 +62,21 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
   isConsolidatedMode,
   schemas,
   rows,
-  selectedSubjectName,
-  onSelectSubjectName,
+  selectedSubjectName: _selectedSubjectName,
+  onSelectSubjectName: _onSelectSubjectName,
   profile,
   onUpdateSubjectTotal,
-  onUpdateSubjectCaSa,
-  onOpenDetailedModal,
+  onUpdateSubjectCaSa: _onUpdateSubjectCaSa,
+  onOpenDetailedModal: _onOpenDetailedModal,
+  removedSchemas = [],
+  hasSubjectCustomizations = false,
+  onRemoveSubjectColumn,
+  onEditSubjectColumn,
+  onAddCustomSubject,
+  onRestoreSubjectColumn,
+  onResetClassSubjects,
   sheetRef,
 }) => {
-  const [entryMode, setEntryMode] = useState<'all_subjects' | 'ca_sa_split'>('all_subjects');
-
-  const activeSchema = useMemo(
-    () => schemas.find((s) => s.name === selectedSubjectName) || schemas[0],
-    [schemas, selectedSubjectName]
-  );
-
   const handleNumberInput = (
     rawVal: string,
     maxVal: number,
@@ -82,7 +89,7 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
 
   return (
     <div className="space-y-4">
-      {/* Clean Mode & Subject Selector Card */}
+      {/* Clean Header Bar */}
       <div className="no-print rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -92,55 +99,17 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
             </h2>
           </div>
 
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+          {onAddCustomSubject && (
             <button
               type="button"
-              onClick={() => setEntryMode('all_subjects')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                entryMode === 'all_subjects'
-                  ? 'bg-emerald-900 text-white shadow-2xs'
-                  : 'text-slate-700 hover:bg-white/80'
-              }`}
+              onClick={onAddCustomSubject}
+              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-colors whitespace-nowrap"
             >
-              <Grid className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>সব বিষয় একসাথে</span>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>বিষয় যোগ</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setEntryMode('ca_sa_split')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                entryMode === 'ca_sa_split'
-                  ? 'bg-emerald-900 text-white shadow-2xs'
-                  : 'text-slate-700 hover:bg-white/80'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ধারাবাহিক ও সামষ্টিক আলাদা</span>
-            </button>
-          </div>
+          )}
         </div>
-
-        {entryMode === 'ca_sa_split' && (
-          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-            {schemas.map((schema) => {
-              const active = activeSchema?.id === schema.id;
-              return (
-                <button
-                  key={schema.id}
-                  type="button"
-                  onClick={() => onSelectSubjectName(schema.name)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold border transition-colors whitespace-nowrap ${
-                    active
-                      ? 'bg-emerald-900 text-white border-emerald-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {schema.shortName} ({toBanglaDigit(schema.fullMarks)})
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {isConsolidatedMode && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 font-medium">
@@ -160,30 +129,54 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
           <OfficialA4Letterhead
             schoolName={profile.school}
             addressLine={`${profile.villagePost ? profile.villagePost + ', ' : ''}${profile.upazila}, ${profile.district}`}
-            documentTitle={
-              entryMode === 'all_subjects'
-                ? `নম্বর এন্ট্রি ও প্রাপ্ত নম্বর তালিকা — ${classLevel} (${term})`
-                : `বিষয়ভিত্তিক নম্বর এন্ট্রি — ${activeSchema?.name || ''} (${term})`
-            }
-            subtitle={
-              entryMode === 'all_subjects'
-                ? `মোট শিক্ষার্থী: ${toBanglaDigit(rows.length)} জন`
-                : `পূর্ণমান: ${toBanglaDigit(activeSchema?.fullMarks ?? 0)} · ধারাবাহিক: ${toBanglaDigit(
-                    activeSchema?.caMax ?? 0
-                  )}${
-                    (activeSchema?.saMax ?? 0) > 0
-                      ? ` · সামষ্টিক: ${toBanglaDigit(activeSchema?.saMax ?? 0)}`
-                      : ' (১০০% ধারাবাহিক)'
-                  }`
-            }
+            documentTitle={`নম্বর এন্ট্রি ও প্রাপ্ত নম্বর তালিকা — ${classLevel} (${term})`}
+            subtitle={`মোট শিক্ষার্থী: ${toBanglaDigit(rows.length)} জন`}
             compact
           />
+
+          {hasSubjectCustomizations && (
+            <div className="no-print mb-3 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {removedSchemas.length > 0 ? (
+                  <>
+                    <span className="font-semibold">বাদ দেওয়া বিষয়:</span>
+                    {removedSchemas.map((rs) => (
+                      <button
+                        key={rs.id}
+                        type="button"
+                        onClick={() => onRestoreSubjectColumn?.(rs.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50"
+                        title={`${rs.shortName} কলাম ফিরিয়ে আনুন`}
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>{rs.shortName}</span>
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <span className="font-semibold">
+                    বিষয়ের তালিকা বা পূর্ণমান কাস্টমাইজ করা হয়েছে।
+                  </span>
+                )}
+              </div>
+              {onResetClassSubjects && (
+                <button
+                  type="button"
+                  onClick={onResetClassSubjects}
+                  className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>সব বিষয় রিসেট</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {rows.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               এই শ্রেণিতে এখনো কোনো শিক্ষার্থী যোগ করা হয়নি। উপরের ফরম থেকে শিক্ষার্থী যোগ করুন অথবা তালিকা থেকে আনুন।
             </div>
-          ) : entryMode === 'all_subjects' ? (
+          ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm min-w-[820px] tabular-nums">
                 <thead>
@@ -193,11 +186,38 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
                       শিক্ষার্থীর নাম
                     </th>
                     {schemas.map((schema) => (
-                      <th key={schema.id} className="border border-slate-300 p-1.5 text-center min-w-[78px]">
-                        <span className="block font-bold leading-tight">{schema.shortName}</span>
-                        <span className="block text-[10px] font-normal text-slate-500">
-                          ({toBanglaDigit(schema.fullMarks)})
-                        </span>
+                      <th
+                        key={schema.id}
+                        className="relative border border-slate-300 p-1.5 pt-2.5 pr-4 text-center align-top min-w-[86px] group"
+                      >
+                        {onRemoveSubjectColumn && (
+                          <button
+                            type="button"
+                            onClick={() => onRemoveSubjectColumn(schema)}
+                            aria-label={`${schema.shortName} কলাম বাদ দিন`}
+                            title={`${schema.shortName} কলাম বাদ দিন`}
+                            className="no-print absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors"
+                          >
+                            <X className="h-2.5 w-2.5 stroke-[2.75]" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onEditSubjectColumn?.(schema)}
+                          disabled={!onEditSubjectColumn}
+                          title="বিষয়ের নাম ও পূর্ণমান পরিবর্তন করুন"
+                          className="w-full text-center rounded hover:bg-emerald-50/80 transition-colors px-0.5 disabled:cursor-default disabled:hover:bg-transparent"
+                        >
+                          <span className="inline-flex items-center justify-center gap-0.5 font-bold leading-tight">
+                            <span>{schema.shortName}</span>
+                            {onEditSubjectColumn && (
+                              <Pencil className="no-print h-2.5 w-2.5 text-emerald-700 shrink-0 opacity-75 group-hover:opacity-100" />
+                            )}
+                          </span>
+                          <span className="block text-[10px] font-normal text-slate-500 mt-0.5">
+                            ({toBanglaDigit(schema.fullMarks)})
+                          </span>
+                        </button>
                       </th>
                     ))}
                     <th className="border border-slate-300 p-2 text-center w-20">মোট</th>
@@ -258,7 +278,7 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
                               : 'bg-rose-100 text-rose-800'
                           }`}
                         >
-                          {row.gpaGrade} ({toBanglaDigit(row.gpa)})
+                          {row.nctbGrade}
                         </span>
                       </td>
                     </tr>
@@ -266,133 +286,6 @@ export const ContinuousAssessmentPanel: React.FC<ContinuousAssessmentPanelProps>
                 </tbody>
               </table>
             </div>
-          ) : (
-            activeSchema && (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm min-w-[660px] tabular-nums">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-900">
-                      <th className="border border-slate-300 p-2 text-center w-16">রোল</th>
-                      <th className="border border-slate-300 p-2 text-left">শিক্ষার্থীর নাম</th>
-                      <th className="border border-slate-300 p-2 text-center w-36">
-                        ধারাবাহিক ({toBanglaDigit(activeSchema.caMax)})
-                      </th>
-                      {activeSchema.saMax > 0 && (
-                        <th className="border border-slate-300 p-2 text-center w-36">
-                          সামষ্টিক ({toBanglaDigit(activeSchema.saMax)})
-                        </th>
-                      )}
-                      <th className="border border-slate-300 p-2 text-center w-24">
-                        মোট ({toBanglaDigit(activeSchema.fullMarks)})
-                      </th>
-                      <th className="border border-slate-300 p-2 text-center w-24">অবস্থা</th>
-                      <th className="no-print border border-slate-300 p-2 text-center w-24">বিস্তারিত</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => {
-                      const subjCell = row.bySubject.find(
-                        (s) => s.schema.id === activeSchema.id
-                      );
-                      const caVal = subjCell?.detail.continuousMarks ?? 0;
-                      const saVal = subjCell?.detail.summativeMarks ?? 0;
-                      const totalVal = subjCell?.total ?? 0;
-                      const passed = subjCell?.passed ?? true;
-
-                      return (
-                        <tr key={row.record.id} className="hover:bg-slate-50/80">
-                          <td className="border border-slate-300 p-2 text-center font-bold">
-                            {toBanglaDigit(row.record.roll)}
-                          </td>
-                          <td className="border border-slate-300 p-2 font-semibold text-slate-900">
-                            {row.record.studentName}
-                          </td>
-                          <td className="border border-slate-300 p-1.5 text-center">
-                            {isConsolidatedMode ? (
-                              <span className="font-bold">{toBanglaDigit(caVal)}</span>
-                            ) : (
-                              <input
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                max={activeSchema.caMax}
-                                value={caVal}
-                                onFocus={(e) => e.target.select()}
-                                onChange={(e) =>
-                                  handleNumberInput(e.target.value, activeSchema.caMax, (val) =>
-                                    onUpdateSubjectCaSa(
-                                      row.record.id,
-                                      activeSchema,
-                                      val,
-                                      saVal
-                                    )
-                                  )
-                                }
-                                aria-label={`${row.record.studentName} - ধারাবাহিক`}
-                                className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-bold tabular-nums focus:border-emerald-700 focus:outline-none"
-                              />
-                            )}
-                          </td>
-                          {activeSchema.saMax > 0 && (
-                            <td className="border border-slate-300 p-1.5 text-center">
-                              {isConsolidatedMode ? (
-                                <span className="font-bold">{toBanglaDigit(saVal)}</span>
-                              ) : (
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  min={0}
-                                  max={activeSchema.saMax}
-                                  value={saVal}
-                                  onFocus={(e) => e.target.select()}
-                                  onChange={(e) =>
-                                    handleNumberInput(e.target.value, activeSchema.saMax, (val) =>
-                                      onUpdateSubjectCaSa(
-                                        row.record.id,
-                                        activeSchema,
-                                        caVal,
-                                        val
-                                      )
-                                    )
-                                  }
-                                  aria-label={`${row.record.studentName} - সামষ্টিক`}
-                                  className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-bold tabular-nums focus:border-emerald-700 focus:outline-none"
-                                />
-                              )}
-                            </td>
-                          )}
-                          <td className="border border-slate-300 p-2 text-center font-extrabold text-slate-950">
-                            {toBanglaDigit(totalVal)}
-                          </td>
-                          <td className="border border-slate-300 p-1.5 text-center">
-                            <span
-                              className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                                passed
-                                  ? 'bg-emerald-100 text-emerald-900'
-                                  : 'bg-rose-100 text-rose-800'
-                              }`}
-                            >
-                              {passed ? 'উত্তীর্ণ' : 'ফেল'}
-                            </span>
-                          </td>
-                          <td className="no-print border border-slate-300 p-1.5 text-center">
-                            <button
-                              type="button"
-                              disabled={isConsolidatedMode}
-                              onClick={() => onOpenDetailedModal(row.record, activeSchema.name)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:border-emerald-200 disabled:opacity-40"
-                            >
-                              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>বিস্তারিত</span>
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )
           )}
         </div>
       </div>

@@ -212,8 +212,11 @@ function sanitizeClonedStylesForHtml2Canvas(
       .print-only-sheet:not(.preserve-card-scale) svg *[stroke]:not([stroke="none"]) {
         stroke: #000000 !important;
       }
-      .official-watermark {
+      .official-watermark:not(.certificate-watermark) {
         opacity: 0.08 !important;
+      }
+      .certificate-watermark {
+        opacity: 0.18 !important;
       }
       .official-logo,
       .official-watermark img,

@@ -3,10 +3,15 @@ import { Award, CheckCircle2, FileCheck, FileText } from 'lucide-react';
 import { DPE_LOGO_SRC, GOVT_MONOGRAM_SRC } from '../components/OfficialEmblems';
 import { PageShell } from '../components/PageShell';
 import { CLASS_LEVELS } from '../data/curriculum';
-import { getEvaluationSchemasForClass, resolveSubjectDetail2026 } from '../data/evaluationSchema2026';
+import {
+  applyClassSubjectConfig,
+  ClassSubjectConfig,
+  getEvaluationSchemasForClass,
+  resolveSubjectDetail2026,
+} from '../data/evaluationSchema2026';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { EvaluationRecord, RouteKey, Student, TeacherProfile } from '../types';
-import { calculateGpaGrade, getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
+import { calculateNctbPrimaryGrade, getFormattedBanglaDate, toBanglaDigit } from '../utils/bangla';
 import { exportElementToA4Pdf } from '../utils/pdfExport';
 import { triggerSmartPrint } from '../utils/printHelper';
 import { smartExportWord } from '../utils/wordExport';
@@ -22,17 +27,14 @@ interface CertificatesPageProps {
 }
 
 const GRADE_SCALE_ROWS: { range: string; grade: string; point: string }[] = [
-  { range: '৮০%–১০০%', grade: 'A+', point: '৫' },
-  { range: '৭০%–৭৯%', grade: 'A', point: '৪' },
-  { range: '৬০%–৬৯%', grade: 'A-', point: '৩.৫' },
-  { range: '৫০%–৫৯%', grade: 'B', point: '৩' },
-  { range: '৪০%–৪৯%', grade: 'C', point: '২' },
-  { range: '৩৩%–৩৯%', grade: 'D', point: '১' },
-  { range: '০%–৩২%', grade: 'F', point: '০' },
+  { range: '৮০%–১০০%', grade: 'A', point: 'অতি উত্তম' },
+  { range: '৬০%–৭৯%', grade: 'B', point: 'উত্তম' },
+  { range: '৪০%–৫৯%', grade: 'C', point: 'সন্তোষজনক' },
+  { range: '০%–৩৯%', grade: 'D', point: 'সহায়তা প্রয়োজন' },
 ];
 
-const MICROTEXT_LINE =
-  'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার  প্রাথমিক শিক্ষা অধিদপ্তর  গণপ্রজাতন্ত্রী বাংলাদেশ সরকার  প্রাথমিক শিক্ষা অধিদপ্তর  গণপ্রজাতন্ত্রী বাংলাদেশ সরকার  প্রাথমিক শিক্ষা অধিদপ্তর';
+const MICROTEXT_UNIT = 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার  প্রাথমিক শিক্ষা অধিদপ্তর';
+const MICROTEXT_LINE = Array.from({ length: 6 }, () => MICROTEXT_UNIT).join('   ');
 
 export default function CertificatesPage({
   profile,
@@ -43,6 +45,10 @@ export default function CertificatesPage({
 }: CertificatesPageProps) {
   const [students] = useLocalStorage<Student[]>('students_list_v1', []);
   const [evalRecords] = useLocalStorage<EvaluationRecord[]>('evaluation_records_v1', []);
+  const [subjectConfigs] = useLocalStorage<Record<string, ClassSubjectConfig>>(
+    'evaluation_subject_config_v1',
+    {}
+  );
   const [certType, setCertType] = useState<CertificateDocType>(initialCertType || 'general');
   const [selectedStudentId, setSelectedStudentId] = useState('');
 
@@ -60,8 +66,7 @@ export default function CertificatesPage({
   const [className, setClassName] = useState('পঞ্চম শ্রেণি');
   const [roll, setRoll] = useState('০১');
   const [sessionYear, setSessionYear] = useState('২০২৬');
-  const [gpaText, setGpaText] = useState('৫.০০');
-  const [gradeText, setGradeText] = useState('A+');
+  const [gradeText, setGradeText] = useState('A');
   const [tcReason, setTcReason] = useState('অভিভাবকের কর্মস্থল পরিবর্তনের');
   const [issueDate, setIssueDate] = useState(() => getFormattedBanglaDate());
   const [customRemark, setCustomRemark] = useState('');
@@ -109,7 +114,10 @@ export default function CertificatesPage({
           toBanglaDigit(rec.roll.trim()) === cleanRoll)
     );
     if (!matched) return null;
-    const schemas = getEvaluationSchemasForClass(matched.classLevel);
+    const schemas = applyClassSubjectConfig(
+      getEvaluationSchemasForClass(matched.classLevel),
+      subjectConfigs[matched.classLevel]
+    );
     let totalObtained = 0;
     let totalFull = 0;
     schemas.forEach((schema) => {
@@ -118,12 +126,12 @@ export default function CertificatesPage({
       totalFull += schema.fullMarks;
     });
     const pct = totalFull > 0 ? (totalObtained / totalFull) * 100 : 0;
-    const gpaRes = calculateGpaGrade(pct, Boolean(matched.isSpecialNeeds));
+    const primaryRes = calculateNctbPrimaryGrade(pct, Boolean(matched.isSpecialNeeds));
     return {
-      gpa: toBanglaDigit(gpaRes.gpa),
-      grade: gpaRes.grade,
+      grade: primaryRes.grade,
+      remark: primaryRes.remark,
     };
-  }, [evalRecords, studentName, roll, className]);
+  }, [evalRecords, subjectConfigs, studentName, roll, className]);
 
   const handleSelectStudent = (id: string) => {
     setSelectedStudentId(id);
@@ -144,7 +152,10 @@ export default function CertificatesPage({
             toBanglaDigit(rec.roll.trim()) === toBanglaDigit(st.roll.trim()))
       );
       if (matchedEval) {
-        const schemas = getEvaluationSchemasForClass(matchedEval.classLevel);
+        const schemas = applyClassSubjectConfig(
+          getEvaluationSchemasForClass(matchedEval.classLevel),
+          subjectConfigs[matchedEval.classLevel]
+        );
         let totalObtained = 0;
         let totalFull = 0;
         schemas.forEach((schema) => {
@@ -153,9 +164,8 @@ export default function CertificatesPage({
           totalFull += schema.fullMarks;
         });
         const pct = totalFull > 0 ? (totalObtained / totalFull) * 100 : 0;
-        const gpaRes = calculateGpaGrade(pct, Boolean(matchedEval.isSpecialNeeds));
-        setGpaText(toBanglaDigit(gpaRes.gpa));
-        setGradeText(gpaRes.grade);
+        const primaryRes = calculateNctbPrimaryGrade(pct, Boolean(matchedEval.isSpecialNeeds));
+        setGradeText(primaryRes.grade);
       }
     }
   };
@@ -224,7 +234,6 @@ export default function CertificatesPage({
     className,
     roll,
     sessionYear,
-    gpaText,
     gradeText,
     tcReason,
     issueDate,
@@ -419,44 +428,31 @@ export default function CertificatesPage({
                 </div>
               </div>
 
-              {certType !== 'tc' ? (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">প্রাপ্ত জি.পি.এ (GPA)</label>
-                      <input
-                        type="text"
-                        value={gpaText}
-                        onChange={(e) => setGpaText(e.target.value)}
-                        placeholder="৫.০০"
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">প্রাপ্ত গ্রেড</label>
-                      <input
-                        type="text"
-                        value={gradeText}
-                        onChange={(e) => setGradeText(e.target.value)}
-                        placeholder="A+"
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
-                  {matchingResultSummary && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGpaText(matchingResultSummary.gpa);
-                        setGradeText(matchingResultSummary.grade);
-                      }}
-                      className="text-[11px] font-semibold text-emerald-700 hover:underline"
-                    >
-                      ফলাফল থেকে স্বয়ংক্রিয়ভাবে জি.পি.এ ({matchingResultSummary.gpa}) ও গ্রেড ({matchingResultSummary.grade}) বসান
-                    </button>
-                  )}
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    প্রাপ্ত গ্রেড (A / B / C / D)
+                  </label>
+                  <input
+                    type="text"
+                    value={gradeText}
+                    onChange={(e) => setGradeText(e.target.value)}
+                    placeholder="A"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  />
                 </div>
-              ) : (
+                {matchingResultSummary && (
+                  <button
+                    type="button"
+                    onClick={() => setGradeText(matchingResultSummary.grade)}
+                    className="text-[11px] font-semibold text-emerald-700 hover:underline"
+                  >
+                    ফলাফল থেকে স্বয়ংক্রিয়ভাবে গ্রেড ({matchingResultSummary.grade}) বসান
+                  </button>
+                )}
+              </div>
+
+              {certType === 'tc' && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">বিদ্যালয় পরিত্যাগের কারণ</label>
                   <input
@@ -513,27 +509,28 @@ export default function CertificatesPage({
                     ref={innerFrameRef}
                     className="relative w-full h-full box-border border-[1.5px] border-[#785911] px-11 pt-6 pb-8 flex flex-col justify-start overflow-hidden"
                   >
-                    {/* Subtle Security Microtext Texture */}
+                    {/* Subtle Security Microtext Texture (Full Edge-to-Edge Coverage) */}
                     <div
                       aria-hidden="true"
-                      className="pm-ignore-font pointer-events-none select-none absolute inset-0 overflow-hidden opacity-[0.038] text-[8.5px] leading-[1.48] font-medium text-[#5a420d] px-1"
+                      style={{ color: 'rgba(74, 53, 8, 0.16)' }}
+                      className="pm-ignore-font pointer-events-none select-none absolute inset-0 z-0 overflow-hidden text-left text-[9.5px] leading-[1.52] font-semibold"
                     >
-                      {Array.from({ length: 46 }).map((_, i) => (
-                        <div key={i} className="whitespace-nowrap overflow-hidden">
+                      {Array.from({ length: 56 }).map((_, i) => (
+                        <div key={i} className="whitespace-nowrap pl-0.5">
                           {MICROTEXT_LINE}
                         </div>
                       ))}
                     </div>
 
-                    {/* Centered Faint DPE Emblem Watermark */}
+                    {/* Centered Clear DPE Emblem Watermark (Blended Seamlessly into Paper) */}
                     <div
                       aria-hidden="true"
-                      className="official-watermark pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.09]"
+                      className="official-watermark certificate-watermark pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden opacity-[0.18]"
                     >
                       <img
                         src={DPE_LOGO_SRC}
                         alt=""
-                        className="w-[330px] h-[330px] object-contain select-none"
+                        className="w-[330px] h-[330px] object-contain select-none mix-blend-multiply"
                       />
                     </div>
 
@@ -562,7 +559,7 @@ export default function CertificatesPage({
                             <tr className="bg-amber-900/10 font-bold text-slate-950">
                               <th className="border border-slate-700 px-1.5 py-[3px]">নম্বর</th>
                               <th className="border border-slate-700 px-1.5 py-[3px]">গ্রেড</th>
-                              <th className="border border-slate-700 px-1.5 py-[3px]">গ্রেড পয়েন্ট</th>
+                              <th className="border border-slate-700 px-1.5 py-[3px]">মান / মন্তব্য</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -636,8 +633,7 @@ export default function CertificatesPage({
                           <InlineField value={toBanglaDigit(dob)} /> খ্রি., রোল নং:{' '}
                           <InlineField value={toBanglaDigit(roll)} />। সে অত্র বিদ্যালয়ে{' '}
                           <InlineField value={toBanglaDigit(sessionYear)} /> খ্রি. শিক্ষাবর্ষে{' '}
-                          <InlineField value={className} />-তে বিষয়ভিত্তিক শ্রেণি পরীক্ষা ও ৩য় প্রান্তিক (চূড়ান্ত) পরীক্ষায় অংশগ্রহণ করে জি.পি.এ{' '}
-                          <InlineField value={toBanglaDigit(gpaText)} /> পেয়ে{' '}
+                          <InlineField value={className} />-তে বিষয়ভিত্তিক শ্রেণি পরীক্ষা ও ৩য় প্রান্তিক (চূড়ান্ত) পরীক্ষায় অংশগ্রহণ করে{' '}
                           <InlineField value={gradeText} /> গ্রেডে উত্তীর্ণ হয়েছে।
                         </p>
                       )}
@@ -649,8 +645,7 @@ export default function CertificatesPage({
                           <InlineField value={toBanglaDigit(dob)} /> খ্রি., রোল নং:{' '}
                           <InlineField value={toBanglaDigit(roll)} />। সে অত্র বিদ্যালয়ে{' '}
                           <InlineField value={toBanglaDigit(sessionYear)} /> খ্রি. শিক্ষাবর্ষে{' '}
-                          <InlineField value={className} />-তে নিয়মিত অধ্যয়ন করে জি.পি.এ{' '}
-                          <InlineField value={toBanglaDigit(gpaText)} /> পেয়ে{' '}
+                          <InlineField value={className} />-তে নিয়মিত অধ্যয়ন করে{' '}
                           <InlineField value={gradeText} /> গ্রেডে উত্তীর্ণ হয়েছে। বিদ্যালয়ে অধ্যয়নকালে তার আচরণ ভদ্র, বিনয়ী ও সন্তোষজনক ছিল।
                         </p>
                       )}
@@ -662,8 +657,8 @@ export default function CertificatesPage({
                           <InlineField value={toBanglaDigit(dob)} /> খ্রি., রোল নং:{' '}
                           <InlineField value={toBanglaDigit(roll)} />। সে অত্র বিদ্যালয়ে{' '}
                           <InlineField value={toBanglaDigit(sessionYear)} /> খ্রি. শিক্ষাবর্ষে{' '}
-                          <InlineField value={className} />-এর একজন নিয়মিত শিক্ষার্থী ছিল। তার বিদ্যালয়ের সকল পাওনাদি{' '}
-                          <InlineField value={issueDate} /> তারিখ পর্যন্ত পরিশোধিত আছে এবং{' '}
+                          <InlineField value={className} />-এর একজন নিয়মিত শিক্ষার্থী ছিল এবং{' '}
+                          <InlineField value={gradeText} /> গ্রেডে উত্তীর্ণ হয়েছে।{' '}
                           <InlineField value={tcReason} /> কারণে সে অন্যত্র ভর্তির জন্য অত্র বিদ্যালয় পরিত্যাগ করছে।
                         </p>
                       )}
