@@ -95,7 +95,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 required
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="০১৭৬৭৭৯২২৪৯"
+                placeholder="০১৭XXXXXXXX"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
             </div>
@@ -117,7 +117,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               type="text"
               value={form.villagePost || ''}
               onChange={(e) => setForm({ ...form, villagePost: e.target.value })}
-              placeholder="যেমন: কোলা, মাড়িয়ালা"
+              placeholder="গ্রাম, ডাকঘর"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
@@ -128,7 +128,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="text"
                 value={form.upazila}
                 onChange={(e) => setForm({ ...form, upazila: e.target.value })}
-                placeholder="আশাশুনি"
+                placeholder="উপজেলা"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
             </div>
@@ -138,7 +138,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="text"
                 value={form.district}
                 onChange={(e) => setForm({ ...form, district: e.target.value })}
-                placeholder="সাতক্ষীরা"
+                placeholder="জেলা"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
             </div>

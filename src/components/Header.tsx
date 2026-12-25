@@ -26,6 +26,7 @@ interface HeaderProps {
 
 const NAV_LINKS: { route: RouteKey; subTarget?: string; label: string }[] = [
   { route: 'home', label: 'হোম' },
+  { route: 'attendance', label: 'হাজিরা' },
   { route: 'evaluation', subTarget: 'mark_entry', label: 'মার্ক এন্ট্রি' },
   { route: 'evaluation', subTarget: 'marksheet', label: 'ফলাফল ও মার্কশিট' },
   { route: 'certificates', subTarget: 'general', label: 'সনদ ও ছাড়পত্র' },

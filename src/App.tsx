@@ -16,6 +16,7 @@ import { FeatureSettings, RouteKey, TeacherProfile } from './types';
 const loadEvaluation = () => import('./pages/EvaluationPage');
 const loadCertificates = () => import('./pages/CertificatesPage');
 const loadStudents = () => import('./pages/StudentsPage');
+const loadAttendance = () => import('./pages/AttendancePage');
 const loadAdminDashboard = () => import('./pages/AdminDashboardPage');
 
 type LazyModule<T extends React.ComponentType<any>> = { default: T };
@@ -69,12 +70,14 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 const EvaluationPage = lazyWithRetry(loadEvaluation);
 const CertificatesPage = lazyWithRetry(loadCertificates);
 const StudentsPage = lazyWithRetry(loadStudents);
+const AttendancePage = lazyWithRetry(loadAttendance);
 const AdminDashboardPage = lazyWithRetry(loadAdminDashboard);
 
 const PREFETCH_MAP: Partial<Record<RouteKey, () => Promise<unknown>>> = {
   evaluation: loadEvaluation,
   certificates: loadCertificates,
   students: loadStudents,
+  attendance: loadAttendance,
   admin_dashboard: loadAdminDashboard,
 };
 
@@ -129,31 +132,6 @@ export default function App() {
     },
     [setProfile, syncProfileMeta, user]
   );
-
-  useEffect(() => {
-    if (user) return;
-    try {
-      const migrated = window.localStorage.getItem('default_profile_zulfikar_v1');
-      if (migrated) return;
-
-      const isOldProfile =
-        profile.name.includes('আখতার হোসেন') ||
-        profile.school === 'আদর্শ সরকারি প্রাথমিক বিদ্যালয়' ||
-        profile.upazila === 'সেনবাগ' ||
-        profile.district === 'নোয়াখালী' ||
-        profile.phone === '01700000000';
-
-      if (isOldProfile) {
-        setProfile(DEFAULT_PROFILE);
-      } else if (!profile.villagePost) {
-        setProfile({ ...profile, villagePost: DEFAULT_PROFILE.villagePost });
-      }
-
-      window.localStorage.setItem('default_profile_zulfikar_v1', '1');
-    } catch {
-      // Ignore storage errors safely
-    }
-  }, [profile, setProfile, user]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -277,6 +255,12 @@ export default function App() {
                 profile={profile}
                 onNavigate={handleNavigate}
                 initialViewMode={studentsInitialView}
+              />
+            )}
+            {route === 'attendance' && (
+              <AttendancePage
+                profile={profile}
+                onNavigate={handleNavigate}
               />
             )}
             {route === 'admin_dashboard' && (

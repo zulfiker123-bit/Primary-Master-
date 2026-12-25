@@ -455,7 +455,7 @@ export default function AdminDashboardPage({
                 type="text"
                 value={profileForm.villagePost || ''}
                 onChange={(e) => setProfileForm({ ...profileForm, villagePost: e.target.value })}
-                placeholder="কোলা, মাড়িয়ালা"
+                placeholder="গ্রাম, ডাকঘর"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-blue-600 focus:bg-white focus:outline-none"
               />
             </div>

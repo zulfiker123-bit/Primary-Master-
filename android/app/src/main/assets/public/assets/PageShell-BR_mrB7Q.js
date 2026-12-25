@@ -1,8 +1,8 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/deviceDownload-CJzS7zCc.js","assets/index-BzaShOrQ.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-DqsLE8sb.js","assets/index-CUxScWwA.css"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/deviceDownload-BMAVp9q4.js","assets/index-JJ5pXwyN.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-24b845qu.js","assets/index-BTxkr4YW.css"])))=>i.map(i=>d[i]);
 import { r as __toESM } from "./rolldown-runtime-nwr4M8im.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CKX9jmRI.js";
-import { N as LoaderCircle, T as Printer, U as FileText, Y as FileCheck2, Z as EyeOff, bt as ArrowLeft, ft as CircleAlert, q as FileDown, t as X, ut as CircleCheck } from "./vendor-ui-DqsLE8sb.js";
-import { D as __vitePreload } from "./index-BzaShOrQ.js";
+import { $ as FileDown, D as Printer, Ot as ArrowLeft, Y as FileText, _t as CircleCheck, rt as EyeOff, t as X, tt as FileCheck2, yt as CircleAlert, z as LoaderCircle } from "./vendor-ui-24b845qu.js";
+import { D as __vitePreload } from "./index-JJ5pXwyN.js";
 // node_modules/docx/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
@@ -25916,7 +25916,7 @@ async function exportElementToWord(element, filename, options = {}) {
 	});
 	const safeName = sanitizeDownloadFilename(filename);
 	const { saveBlobToDevice } = await __vitePreload(async () => {
-		const { saveBlobToDevice } = await import("./deviceDownload-CJzS7zCc.js");
+		const { saveBlobToDevice } = await import("./deviceDownload-BMAVp9q4.js");
 		return { saveBlobToDevice };
 	}, __vite__mapDeps([0,1,2,3,4,5]));
 	await saveBlobToDevice(blob, safeName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -26009,7 +26009,7 @@ var PageShell = ({ title, subtitle, onNavigate, onPrint, printLabel = "প্র
 								"aria-hidden": "true"
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "এডিটে ফিরুন" })]
 						}),
-						(onExportWord || hasPrintFeatures) && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						onExportWord && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => void handleWordClick(),
 							disabled: isWordBusy,
@@ -26086,7 +26086,7 @@ var PageShell = ({ title, subtitle, onNavigate, onPrint, printLabel = "প্র
 								"aria-hidden": "true"
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Print-ready (A4)" })]
 						}),
-						(onExportWord || hasPrintFeatures) && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						onExportWord && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => void handleWordClick(),
 							disabled: isWordBusy,

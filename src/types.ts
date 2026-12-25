@@ -1,6 +1,7 @@
 export type RouteKey =
   | 'home'
   | 'students'
+  | 'attendance'
   | 'evaluation'
   | 'certificates'
   | 'admin_dashboard';
@@ -117,4 +118,15 @@ export interface EvaluationRecord {
   subjectDetails?: Record<string, SubjectAssessmentDetail>;
   /** শুধুমাত্র নম্বর এন্ট্রিকৃত বিষয়গুলোর ওপর ফলাফল হিসাব করা হবে কি না */
   onlyEnteredSubjects?: boolean;
+}
+
+export type AttendanceStatus = 'present' | 'absent';
+
+export interface DailyAttendanceRecord {
+  date: string;
+  classLevel: string;
+  statuses: Record<string, AttendanceStatus>;
+  sentWhatsAppIds?: string[];
+  sentSmsIds?: string[];
+  updatedAt: string;
 }

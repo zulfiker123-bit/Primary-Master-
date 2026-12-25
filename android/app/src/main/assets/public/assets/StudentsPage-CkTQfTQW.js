@@ -1,10 +1,10 @@
 import { r as __toESM } from "./rolldown-runtime-nwr4M8im.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CKX9jmRI.js";
-import { C as RotateCcw, D as Pencil, E as Plus, F as LayoutGrid, N as LoaderCircle, P as ListChecks, S as Scissors, T as Printer, U as FileText, V as Grid2x2, W as FileSpreadsheet, Y as FileCheck2, _ as SlidersHorizontal, a as User, b as Search, c as Upload, ct as ClipboardList, d as Trash2, dt as CircleArrowUp, et as Download, f as Tag, ft as CircleAlert, h as SquareCheckBig, ht as CalendarClock, i as Users, m as Square, mt as Camera, o as UserPlus, p as Table2, pt as Check, q as FileDown, st as ClipboardPaste, t as X, ut as CircleCheck, w as RefreshCw, y as Share2 } from "./vendor-ui-DqsLE8sb.js";
-import { n as smartExportWord, t as PageShell } from "./PageShell-Co4Jloln.js";
-import { C as downloadJsonFile, E as toBanglaDigit, c as useLocalStorage, k as CLASS_LEVELS, o as OfficialA4Letterhead, s as OfficialWatermark, w as getFormattedBanglaDate } from "./index-BzaShOrQ.js";
-import { a as exportStudentsToExcel, c as normalizePhone, d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, i as downloadStudentExcelTemplate, l as normalizeReligion, n as createEmptySheetRow, o as normalizeClassLevel, p as parseStudentsFromExcel, r as detectAndMapMatrix, s as normalizeGender, t as applyColumnMappingToMatrix, u as normalizeSection } from "./studentExcel-DlWkJt79.js";
-import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-DB04DorP.js";
+import { $ as FileDown, A as Pencil, B as ListChecks, D as Printer, E as RefreshCw, O as Plus, S as Search, St as CalendarClock, T as RotateCcw, V as LayoutGrid, X as FileSpreadsheet, Y as FileText, _t as CircleCheck, a as User, bt as Check, f as Trash2, g as SquareCheckBig, h as Square, i as Users, m as Table2, mt as ClipboardList, ot as Download, p as Tag, pt as ClipboardPaste, q as Grid2x2, s as UserPlus, t as X, tt as FileCheck2, v as SlidersHorizontal, vt as CircleArrowUp, w as Scissors, xt as Camera, yt as CircleAlert, z as LoaderCircle } from "./vendor-ui-24b845qu.js";
+import { n as smartExportWord, t as PageShell } from "./PageShell-BR_mrB7Q.js";
+import { C as getFormattedBanglaDate, E as toBanglaDigit, c as useLocalStorage, k as CLASS_LEVELS, o as OfficialA4Letterhead, s as OfficialWatermark } from "./index-JJ5pXwyN.js";
+import { a as exportStudentsToExcel, c as normalizePhone, d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, i as downloadStudentExcelTemplate, l as normalizeReligion, n as createEmptySheetRow, o as normalizeClassLevel, r as detectAndMapMatrix, s as normalizeGender, t as applyColumnMappingToMatrix, u as normalizeSection } from "./studentExcel-CK1j7gWB.js";
+import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-D081mMQs.js";
 // src/utils/examPrintHelpers.ts
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var EXAM_TITLE_PRESETS = [
@@ -3324,33 +3324,7 @@ var StudentSeatPlanStudio = ({ students, filteredStudents, selectedClass, profil
 };
 // src/pages/StudentsPage.tsx
 var ALL_CLASSES_OPTION = "সকল শ্রেণি";
-var INITIAL_STUDENTS = [{
-	id: "st-1",
-	classLevel: "পঞ্চম শ্রেণি",
-	section: "ক শাখা",
-	roll: "০১",
-	name: "আফসানা মিমি",
-	gender: "ছাত্রী",
-	religion: "ইসলাম",
-	fatherName: "মো: জহিরুল ইসলাম",
-	motherName: "নাজমা আক্তার",
-	dob: "১২/০৩/২০১৫",
-	guardianPhone: "01711223344",
-	village: "কোলা"
-}, {
-	id: "st-2",
-	classLevel: "পঞ্চম শ্রেণি",
-	section: "ক শাখা",
-	roll: "০২",
-	name: "মেহেদী হাসান",
-	gender: "ছাত্র",
-	religion: "ইসলাম",
-	fatherName: "আবদুল করিম",
-	motherName: "রেহানা পারভীন",
-	dob: "২৫/০৬/২০১৫",
-	guardianPhone: "01812334455",
-	village: "মাড়িয়ালা"
-}];
+var INITIAL_STUDENTS = [];
 function StudentsPage({ profile, onNavigate, initialViewMode }) {
 	const [students, setStudents] = useLocalStorage("students_list_v1", INITIAL_STUDENTS);
 	const [viewMode, setViewMode] = import_react.useState(initialViewMode || "register");
@@ -3375,9 +3349,6 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 	const [editingStudentId, setEditingStudentId] = import_react.useState(null);
 	const [excelBusy, setExcelBusy] = import_react.useState(false);
 	const [excelStatus, setExcelStatus] = import_react.useState(null);
-	const [excelImportPreview, setExcelImportPreview] = import_react.useState(null);
-	const restoreRef = import_react.useRef(null);
-	const excelUploadRef = import_react.useRef(null);
 	import_react.useEffect(() => {
 		let changed = false;
 		const healed = students.map((s) => {
@@ -3556,39 +3527,6 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 		} : s));
 		setSelectedClass(nextClass);
 	};
-	const handleRestore = (e) => {
-		const file = e.target.files?.[0];
-		e.target.value = "";
-		if (!file) return;
-		const reader = new FileReader();
-		reader.onerror = () => {
-			setExcelStatus({
-				type: "error",
-				message: "JSON ব্যাকআপ ফাইলটি পড়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
-			});
-		};
-		reader.onload = () => {
-			try {
-				const parsed = JSON.parse(String(reader.result));
-				if (Array.isArray(parsed)) {
-					setStudents(parsed);
-					setExcelStatus({
-						type: "success",
-						message: `JSON ফাইল থেকে ${toBanglaDigit(parsed.length)} জন শিক্ষার্থীর তথ্য রিস্টোর করা হয়েছে।`
-					});
-				} else setExcelStatus({
-					type: "error",
-					message: "সঠিক JSON ব্যাকআপ ফাইল নির্বাচন করুন।"
-				});
-			} catch {
-				setExcelStatus({
-					type: "error",
-					message: "JSON ফাইলটি পড়া যায়নি। সঠিক ব্যাকআপ ফাইল দিন।"
-				});
-			}
-		};
-		reader.readAsText(file);
-	};
 	const handleExportExcel = async (scope) => {
 		const target = scope === "filtered" ? filtered : students;
 		if (target.length === 0) {
@@ -3633,51 +3571,6 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 		} finally {
 			setExcelBusy(false);
 		}
-	};
-	const handleExcelFileSelected = async (e) => {
-		const input = e.target;
-		const file = input.files?.[0];
-		if (!file) return;
-		setExcelBusy(true);
-		setExcelStatus(null);
-		try {
-			const parsed = await parseStudentsFromExcel(file, selectedClass === ALL_CLASSES_OPTION ? "পঞ্চম শ্রেণি" : selectedClass);
-			if (parsed.length === 0) {
-				setExcelStatus({
-					type: "error",
-					message: "নির্বাচিত Excel ফাইলে কোনো শিক্ষার্থীর নাম পাওয়া যায়নি। নমুনা ফরম্যাট দেখে কলামের নাম (\"শিক্ষার্থীর নাম\" / \"Name\") ঠিক আছে কিনা যাচাই করুন।"
-				});
-				return;
-			}
-			setExcelImportPreview({
-				fileName: file.name,
-				rows: parsed
-			});
-		} catch {
-			setExcelStatus({
-				type: "error",
-				message: "Excel/CSV ফাইলটি পড়া যায়নি। অনুগ্রহ করে .xlsx, .xls অথবা .csv ফাইল আপলোড করুন।"
-			});
-		} finally {
-			input.value = "";
-			setExcelBusy(false);
-		}
-	};
-	const confirmExcelImport = (mode) => {
-		if (!excelImportPreview) return;
-		const incoming = excelImportPreview.rows;
-		if (mode === "replace") setStudents(incoming);
-		else setStudents((prev) => [...prev, ...incoming]);
-		const distinctClasses = Array.from(new Set(incoming.map((r) => r.classLevel)));
-		if (distinctClasses.length > 1) setSelectedClass(ALL_CLASSES_OPTION);
-		else if (distinctClasses[0] && CLASS_LEVELS.includes(distinctClasses[0])) setSelectedClass(distinctClasses[0]);
-		setSelectedSection("সকল শাখা");
-		setSearch("");
-		setExcelStatus({
-			type: "success",
-			message: mode === "replace" ? `Excel থেকে ${toBanglaDigit(incoming.length)} জন শিক্ষার্থীর তথ্য দিয়ে তালিকা প্রতিস্থাপন করা হয়েছে।` : `Excel থেকে ${toBanglaDigit(incoming.length)} জন নতুন শিক্ষার্থী তালিকায় যোগ করা হয়েছে।`
-		});
-		setExcelImportPreview(null);
 	};
 	const handleImportFromPasteSheet = (incoming, mode) => {
 		if (mode === "replace") setStudents(incoming);
@@ -3763,16 +3656,10 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(PageShell, {
 		title: "শিক্ষার্থীর তথ্য, এডমিট কার্ড ও সিট প্লান",
-		subtitle: "শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, পরীক্ষার প্রবেশপত্র (Admit Card), সিট প্লান, Excel সেভ/আপলোড এবং A4 প্রিন্ট",
+		subtitle: "শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, পরীক্ষার প্রবেশপত্র (Admit Card), সিট প্লান, Excel সেভ ও পেস্ট শিট এবং A4 প্রিন্ট",
 		onNavigate,
 		onPrint: handlePrintActive,
 		printLabel: viewMode === "admit_cards" ? "প্রবেশপত্র প্রিন্ট (A4)" : viewMode === "seat_plan" ? "সিট প্লান প্রিন্ট (A4)" : "A4 প্রিন্ট",
-		onExportPdf: handleExportPdf,
-		exportingPdf,
-		pdfLabel: viewMode === "admit_cards" ? "প্রবেশপত্র PDF" : viewMode === "seat_plan" ? "সিট প্লান PDF" : "PDF সংরক্ষণ",
-		onExportWord: handleExportWord,
-		exportingWord,
-		wordLabel: viewMode === "admit_cards" ? "প্রবেশপত্র Word (.docx)" : viewMode === "seat_plan" ? "সিট প্লান Word (.docx)" : "Word (.docx)",
 		actions: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "flex flex-wrap items-center gap-2",
 			children: [
@@ -3809,52 +3696,6 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 						className: "h-4 w-4",
 						"aria-hidden": "true"
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Excel পেস্ট শিট" })]
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
-					className: `inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:bg-blue-100 whitespace-nowrap shrink-0 cursor-pointer ${excelBusy ? "pointer-events-none opacity-60" : ""}`,
-					children: [
-						excelBusy ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
-							className: "h-4 w-4 animate-spin",
-							"aria-hidden": "true"
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx(Upload, {
-							className: "h-4 w-4",
-							"aria-hidden": "true"
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: excelBusy ? "পড়া হচ্ছে..." : "Excel আপলোড" }),
-						/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-							ref: excelUploadRef,
-							type: "file",
-							disabled: excelBusy,
-							accept: ".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv",
-							onChange: handleExcelFileSelected,
-							className: "sr-only"
-						})
-					]
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: () => downloadJsonFile(students, "students-backup.json"),
-					className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Share2, {
-						className: "h-4 w-4",
-						"aria-hidden": "true"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "JSON শেয়ার" })]
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: () => restoreRef.current?.click(),
-					className: "inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Upload, {
-						className: "h-4 w-4",
-						"aria-hidden": "true"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "রিস্টোর" })]
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-					ref: restoreRef,
-					type: "file",
-					accept: "application/json",
-					onChange: handleRestore,
-					className: "hidden"
 				})
 			]
 		}),
@@ -4127,7 +3968,7 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 					compact: true
 				}), filtered.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "py-10 text-center text-sm text-slate-500",
-					children: "এই শ্রেণিতে এখনো কোনো শিক্ষার্থীর তথ্য নেই। নতুন শিক্ষার্থী যোগ করতে ‘নতুন ভর্তি’, ‘Excel আপলোড’ বা ‘রিস্টোর’ বাটনে ক্লিক করুন।"
+					children: "এই শ্রেণিতে এখনো কোনো শিক্ষার্থীর তথ্য নেই। নতুন শিক্ষার্থী যোগ করতে ‘নতুন ভর্তি’ বা ‘Excel পেস্ট শিট’ বাটনে ক্লিক করুন।"
 				}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "overflow-x-auto",
 					children: /* @__PURE__ */ import_jsx_runtime.jsxs("table", {
@@ -4522,145 +4363,6 @@ function StudentsPage({ profile, onNavigate, initialViewMode }) {
 							})
 						]
 					})]
-				})
-			}),
-			excelImportPreview && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4",
-				role: "dialog",
-				"aria-modal": "true",
-				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-start justify-between gap-3 border-b border-slate-100 pb-3 mb-4",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-								className: "text-lg font-bold text-slate-900",
-								children: "Excel থেকে শিক্ষার্থী আপলোড প্রিভিউ"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-								className: "text-xs text-slate-500 mt-0.5",
-								children: [
-									"ফাইল: ",
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "font-semibold text-slate-700",
-										children: excelImportPreview.fileName
-									}),
-									" · মোট",
-									" ",
-									/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "font-semibold text-emerald-700",
-										children: [toBanglaDigit(excelImportPreview.rows.length), " জন"]
-									}),
-									" ",
-									"শিক্ষার্থীর তথ্য পাওয়া গেছে"
-								]
-							})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => setExcelImportPreview(null),
-								"aria-label": "প্রিভিউ বন্ধ করুন",
-								className: "p-1 text-slate-400 hover:text-slate-700",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "overflow-x-auto rounded-xl border border-slate-200 mb-4",
-							children: /* @__PURE__ */ import_jsx_runtime.jsxs("table", {
-								className: "w-full border-collapse text-xs",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("thead", { children: /* @__PURE__ */ import_jsx_runtime.jsxs("tr", {
-									className: "bg-slate-50 text-slate-700 text-left",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx("th", {
-											className: "border-b border-slate-200 px-3 py-2 text-center",
-											children: "রোল"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("th", {
-											className: "border-b border-slate-200 px-3 py-2",
-											children: "নাম"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("th", {
-											className: "border-b border-slate-200 px-3 py-2",
-											children: "শ্রেণি ও শাখা"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("th", {
-											className: "border-b border-slate-200 px-3 py-2",
-											children: "লিঙ্গ"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("th", {
-											className: "border-b border-slate-200 px-3 py-2",
-											children: "ধর্ম"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("th", {
-											className: "border-b border-slate-200 px-3 py-2",
-											children: "মোবাইল"
-										})
-									]
-								}) }), /* @__PURE__ */ import_jsx_runtime.jsx("tbody", { children: excelImportPreview.rows.slice(0, 6).map((row) => /* @__PURE__ */ import_jsx_runtime.jsxs("tr", {
-									className: "border-b border-slate-100 last:border-b-0",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx("td", {
-											className: "px-3 py-2 text-center font-semibold tabular-nums",
-											children: toBanglaDigit(row.roll)
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("td", {
-											className: "px-3 py-2 font-medium text-slate-900",
-											children: row.name
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("td", {
-											className: "px-3 py-2 text-slate-600",
-											children: [
-												row.classLevel,
-												" (",
-												row.section,
-												")"
-											]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("td", {
-											className: "px-3 py-2 text-slate-600",
-											children: row.gender
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("td", {
-											className: "px-3 py-2 text-slate-600",
-											children: row.religion || "—"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("td", {
-											className: "px-3 py-2 font-mono text-slate-600",
-											children: row.guardianPhone
-										})
-									]
-								}, row.id)) })]
-							})
-						}),
-						excelImportPreview.rows.length > 6 && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-							className: "text-xs text-slate-500 mb-4",
-							children: [
-								"...এবং আরও ",
-								toBanglaDigit(excelImportPreview.rows.length - 6),
-								" জন শিক্ষার্থীর তথ্য সংযুক্ত হবে।"
-							]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => setExcelImportPreview(null),
-									className: "rounded-xl border border-slate-200 px-4 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50",
-									children: "বাতিল"
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => confirmExcelImport("replace"),
-									className: "rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs sm:text-sm font-semibold text-amber-800 hover:bg-amber-100",
-									children: "সকল তথ্য প্রতিস্থাপন করুন"
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => confirmExcelImport("append"),
-									className: "rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-700",
-									children: "আগের তালিকায় যোগ করুন"
-								})
-							]
-						})
-					]
 				})
 			})
 		]

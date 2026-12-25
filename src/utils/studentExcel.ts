@@ -344,7 +344,7 @@ export async function downloadStudentExcelTemplate(defaultClass: string): Promis
       motherName: 'সালমা বেগম',
       dob: '১০/০২/২০১৬',
       guardianPhone: '01700000001',
-      village: 'কোলা',
+      village: 'নমুনা গ্রাম ১',
     },
     {
       id: 'sample-2',
@@ -358,7 +358,7 @@ export async function downloadStudentExcelTemplate(defaultClass: string): Promis
       motherName: 'কবিতা রানী দাস',
       dob: '১৫/০৫/২০১৬',
       guardianPhone: '01800000002',
-      village: 'মাড়িয়ালা',
+      village: 'নমুনা গ্রাম ২',
     },
   ];
   await exportStudentsToExcel(sample, 'student-excel-template.xlsx');

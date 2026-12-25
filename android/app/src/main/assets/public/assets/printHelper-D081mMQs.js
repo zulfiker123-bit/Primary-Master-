@@ -1,7 +1,7 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/jspdf.es.min-QfyErH1R.js","assets/rolldown-runtime-nwr4M8im.js","assets/index-BzaShOrQ.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-DqsLE8sb.js","assets/index-CUxScWwA.css","assets/html2canvas-BvqtmDk3.js","assets/deviceDownload-CJzS7zCc.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/jspdf.es.min-xH1uk0Wg.js","assets/rolldown-runtime-nwr4M8im.js","assets/index-JJ5pXwyN.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-24b845qu.js","assets/index-BTxkr4YW.css","assets/html2canvas-BvqtmDk3.js","assets/deviceDownload-BMAVp9q4.js"])))=>i.map(i=>d[i]);
 import { r as __toESM } from "./rolldown-runtime-nwr4M8im.js";
-import { A as Capacitor, D as __vitePreload } from "./index-BzaShOrQ.js";
-import { i as getPrintPreferences, r as buildCustomPrintFontCss } from "./PageShell-Co4Jloln.js";
+import { A as Capacitor, D as __vitePreload } from "./index-JJ5pXwyN.js";
+import { i as getPrintPreferences, r as buildCustomPrintFontCss } from "./PageShell-BR_mrB7Q.js";
 // src/utils/pdfExport.ts
 /**
 * Lazy-loaded A4 PDF exporter using html2canvas + jspdf.
@@ -448,9 +448,9 @@ async function exportElementToA4Pdf(element, filename, options = {}) {
 	const usableWidthMm = pageWidthMm - marginMm * 2;
 	const usableHeightMm = pageHeightMm - marginMm * 2;
 	const [{ jsPDF }, html2canvasModule, { saveBlobToDevice }] = await Promise.all([
-		__vitePreload(() => import("./jspdf.es.min-QfyErH1R.js").then((n) => n.t), __vite__mapDeps([0,1,2,3,4,5])),
+		__vitePreload(() => import("./jspdf.es.min-xH1uk0Wg.js").then((n) => n.t), __vite__mapDeps([0,1,2,3,4,5])),
 		__vitePreload(() => import("./html2canvas-BvqtmDk3.js").then((m) => /* @__PURE__ */ __toESM(m.default, 1)), __vite__mapDeps([6,1])),
-		__vitePreload(() => import("./deviceDownload-CJzS7zCc.js"), __vite__mapDeps([7,2,1,3,4,5]))
+		__vitePreload(() => import("./deviceDownload-BMAVp9q4.js"), __vite__mapDeps([7,2,1,3,4,5]))
 	]);
 	const html2canvas = html2canvasModule.default;
 	if (document.fonts?.ready) await document.fonts.ready;

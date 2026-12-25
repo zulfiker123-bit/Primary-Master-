@@ -2,8 +2,6 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   UserPlus,
   ArrowUpCircle,
-  Share2,
-  Upload,
   Search,
   Trash2,
   X,
@@ -28,7 +26,7 @@ import { SeatPlanConfig, StudentSeatPlanStudio } from '../components/StudentSeat
 import { CLASS_LEVELS } from '../data/curriculum';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { RouteKey, Student, STUDENT_RELIGIONS, TeacherProfile } from '../types';
-import { downloadJsonFile, toBanglaDigit } from '../utils/bangla';
+import { toBanglaDigit } from '../utils/bangla';
 import {
   buildExamSeatPlan,
   EXAM_TITLE_PRESETS,
@@ -41,7 +39,6 @@ import {
   exportStudentsToExcel,
   normalizeClassLevel,
   normalizeSection,
-  parseStudentsFromExcel,
 } from '../utils/studentExcel';
 import { triggerSmartPrint } from '../utils/printHelper';
 
@@ -53,36 +50,7 @@ interface StudentsPageProps {
   initialViewMode?: 'register' | 'admit_cards' | 'seat_plan';
 }
 
-const INITIAL_STUDENTS: Student[] = [
-  {
-    id: 'st-1',
-    classLevel: 'পঞ্চম শ্রেণি',
-    section: 'ক শাখা',
-    roll: '০১',
-    name: 'আফসানা মিমি',
-    gender: 'ছাত্রী',
-    religion: 'ইসলাম',
-    fatherName: 'মো: জহিরুল ইসলাম',
-    motherName: 'নাজমা আক্তার',
-    dob: '১২/০৩/২০১৫',
-    guardianPhone: '01711223344',
-    village: 'কোলা',
-  },
-  {
-    id: 'st-2',
-    classLevel: 'পঞ্চম শ্রেণি',
-    section: 'ক শাখা',
-    roll: '০২',
-    name: 'মেহেদী হাসান',
-    gender: 'ছাত্র',
-    religion: 'ইসলাম',
-    fatherName: 'আবদুল করিম',
-    motherName: 'রেহানা পারভীন',
-    dob: '২৫/০৬/২০১৫',
-    guardianPhone: '01812334455',
-    village: 'মাড়িয়ালা',
-  },
-];
+const INITIAL_STUDENTS: Student[] = [];
 
 export default function StudentsPage({
   profile,
@@ -123,13 +91,6 @@ export default function StudentsPage({
     type: 'success' | 'error';
     message: string;
   } | null>(null);
-  const [excelImportPreview, setExcelImportPreview] = useState<{
-    fileName: string;
-    rows: Student[];
-  } | null>(null);
-
-  const restoreRef = useRef<HTMLInputElement>(null);
-  const excelUploadRef = useRef<HTMLInputElement>(null);
 
   // Auto-heal any previously uploaded students whose class/section text differed slightly (e.g. 'শ্রেণী' vs 'শ্রেণি' or 'Class 1')
   React.useEffect(() => {
@@ -328,42 +289,6 @@ export default function StudentsPage({
     setSelectedClass(nextClass);
   };
 
-  const handleRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onerror = () => {
-      setExcelStatus({
-        type: 'error',
-        message: 'JSON ব্যাকআপ ফাইলটি পড়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
-      });
-    };
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        if (Array.isArray(parsed)) {
-          setStudents(parsed);
-          setExcelStatus({
-            type: 'success',
-            message: `JSON ফাইল থেকে ${toBanglaDigit(parsed.length)} জন শিক্ষার্থীর তথ্য রিস্টোর করা হয়েছে।`,
-          });
-        } else {
-          setExcelStatus({
-            type: 'error',
-            message: 'সঠিক JSON ব্যাকআপ ফাইল নির্বাচন করুন।',
-          });
-        }
-      } catch {
-        setExcelStatus({
-          type: 'error',
-          message: 'JSON ফাইলটি পড়া যায়নি। সঠিক ব্যাকআপ ফাইল দিন।',
-        });
-      }
-    };
-    reader.readAsText(file);
-  };
-
   const handleExportExcel = async (scope: 'filtered' | 'all') => {
     const target = scope === 'filtered' ? filtered : students;
     if (target.length === 0) {
@@ -416,64 +341,6 @@ export default function StudentsPage({
     } finally {
       setExcelBusy(false);
     }
-  };
-
-  const handleExcelFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    setExcelBusy(true);
-    setExcelStatus(null);
-    try {
-      const fallback = selectedClass === ALL_CLASSES_OPTION ? 'পঞ্চম শ্রেণি' : selectedClass;
-      const parsed = await parseStudentsFromExcel(file, fallback);
-      if (parsed.length === 0) {
-        setExcelStatus({
-          type: 'error',
-          message:
-            'নির্বাচিত Excel ফাইলে কোনো শিক্ষার্থীর নাম পাওয়া যায়নি। নমুনা ফরম্যাট দেখে কলামের নাম ("শিক্ষার্থীর নাম" / "Name") ঠিক আছে কিনা যাচাই করুন।',
-        });
-        return;
-      }
-      setExcelImportPreview({ fileName: file.name, rows: parsed });
-    } catch {
-      setExcelStatus({
-        type: 'error',
-        message: 'Excel/CSV ফাইলটি পড়া যায়নি। অনুগ্রহ করে .xlsx, .xls অথবা .csv ফাইল আপলোড করুন।',
-      });
-    } finally {
-      input.value = '';
-      setExcelBusy(false);
-    }
-  };
-
-  const confirmExcelImport = (mode: 'append' | 'replace') => {
-    if (!excelImportPreview) return;
-    const incoming = excelImportPreview.rows;
-    if (mode === 'replace') {
-      setStudents(incoming);
-    } else {
-      setStudents((prev) => [...prev, ...incoming]);
-    }
-
-    const distinctClasses = Array.from(new Set(incoming.map((r) => r.classLevel)));
-    if (distinctClasses.length > 1) {
-      setSelectedClass(ALL_CLASSES_OPTION);
-    } else if (distinctClasses[0] && CLASS_LEVELS.includes(distinctClasses[0])) {
-      setSelectedClass(distinctClasses[0]);
-    }
-    setSelectedSection('সকল শাখা');
-    setSearch('');
-
-    setExcelStatus({
-      type: 'success',
-      message:
-        mode === 'replace'
-          ? `Excel থেকে ${toBanglaDigit(incoming.length)} জন শিক্ষার্থীর তথ্য দিয়ে তালিকা প্রতিস্থাপন করা হয়েছে।`
-          : `Excel থেকে ${toBanglaDigit(incoming.length)} জন নতুন শিক্ষার্থী তালিকায় যোগ করা হয়েছে।`,
-    });
-    setExcelImportPreview(null);
   };
 
   const handleImportFromPasteSheet = (incoming: Student[], mode: 'append' | 'replace') => {
@@ -584,7 +451,7 @@ export default function StudentsPage({
   return (
     <PageShell
       title="শিক্ষার্থীর তথ্য, এডমিট কার্ড ও সিট প্লান"
-      subtitle="শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, পরীক্ষার প্রবেশপত্র (Admit Card), সিট প্লান, Excel সেভ/আপলোড এবং A4 প্রিন্ট"
+      subtitle="শ্রেণিভিত্তিক শিক্ষার্থী তালিকা, পরীক্ষার প্রবেশপত্র (Admit Card), সিট প্লান, Excel সেভ ও পেস্ট শিট এবং A4 প্রিন্ট"
       onNavigate={onNavigate}
       onPrint={handlePrintActive}
       printLabel={
@@ -593,24 +460,6 @@ export default function StudentsPage({
           : viewMode === 'seat_plan'
           ? 'সিট প্লান প্রিন্ট (A4)'
           : 'A4 প্রিন্ট'
-      }
-      onExportPdf={handleExportPdf}
-      exportingPdf={exportingPdf}
-      pdfLabel={
-        viewMode === 'admit_cards'
-          ? 'প্রবেশপত্র PDF'
-          : viewMode === 'seat_plan'
-          ? 'সিট প্লান PDF'
-          : 'PDF সংরক্ষণ'
-      }
-      onExportWord={handleExportWord}
-      exportingWord={exportingWord}
-      wordLabel={
-        viewMode === 'admit_cards'
-          ? 'প্রবেশপত্র Word (.docx)'
-          : viewMode === 'seat_plan'
-          ? 'সিট প্লান Word (.docx)'
-          : 'Word (.docx)'
       }
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -646,49 +495,6 @@ export default function StudentsPage({
             <Table2 className="h-4 w-4" aria-hidden="true" />
             <span>Excel পেস্ট শিট</span>
           </button>
-          <label
-            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:bg-blue-100 whitespace-nowrap shrink-0 cursor-pointer ${
-              excelBusy ? 'pointer-events-none opacity-60' : ''
-            }`}
-          >
-            {excelBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Upload className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>{excelBusy ? 'পড়া হচ্ছে...' : 'Excel আপলোড'}</span>
-            <input
-              ref={excelUploadRef}
-              type="file"
-              disabled={excelBusy}
-              accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-              onChange={handleExcelFileSelected}
-              className="sr-only"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => downloadJsonFile(students, 'students-backup.json')}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
-          >
-            <Share2 className="h-4 w-4" aria-hidden="true" />
-            <span>JSON শেয়ার</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => restoreRef.current?.click()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>রিস্টোর</span>
-          </button>
-          <input
-            ref={restoreRef}
-            type="file"
-            accept="application/json"
-            onChange={handleRestore}
-            className="hidden"
-          />
         </div>
       }
     >
@@ -956,7 +762,7 @@ export default function StudentsPage({
 
           {filtered.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
-              এই শ্রেণিতে এখনো কোনো শিক্ষার্থীর তথ্য নেই। নতুন শিক্ষার্থী যোগ করতে &lsquo;নতুন ভর্তি&rsquo;, &lsquo;Excel আপলোড&rsquo; বা &lsquo;রিস্টোর&rsquo; বাটনে ক্লিক করুন।
+              এই শ্রেণিতে এখনো কোনো শিক্ষার্থীর তথ্য নেই। নতুন শিক্ষার্থী যোগ করতে &lsquo;নতুন ভর্তি&rsquo; বা &lsquo;Excel পেস্ট শিট&rsquo; বাটনে ক্লিক করুন।
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -1255,99 +1061,6 @@ export default function StudentsPage({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Excel Import Preview Modal */}
-      {excelImportPreview && (
-        <div
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3 mb-4">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Excel থেকে শিক্ষার্থী আপলোড প্রিভিউ</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  ফাইল: <span className="font-semibold text-slate-700">{excelImportPreview.fileName}</span> · মোট{' '}
-                  <span className="font-semibold text-emerald-700">
-                    {toBanglaDigit(excelImportPreview.rows.length)} জন
-                  </span>{' '}
-                  শিক্ষার্থীর তথ্য পাওয়া গেছে
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExcelImportPreview(null)}
-                aria-label="প্রিভিউ বন্ধ করুন"
-                className="p-1 text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-200 mb-4">
-              <table className="w-full border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-700 text-left">
-                    <th className="border-b border-slate-200 px-3 py-2 text-center">রোল</th>
-                    <th className="border-b border-slate-200 px-3 py-2">নাম</th>
-                    <th className="border-b border-slate-200 px-3 py-2">শ্রেণি ও শাখা</th>
-                    <th className="border-b border-slate-200 px-3 py-2">লিঙ্গ</th>
-                    <th className="border-b border-slate-200 px-3 py-2">ধর্ম</th>
-                    <th className="border-b border-slate-200 px-3 py-2">মোবাইল</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {excelImportPreview.rows.slice(0, 6).map((row) => (
-                    <tr key={row.id} className="border-b border-slate-100 last:border-b-0">
-                      <td className="px-3 py-2 text-center font-semibold tabular-nums">
-                        {toBanglaDigit(row.roll)}
-                      </td>
-                      <td className="px-3 py-2 font-medium text-slate-900">{row.name}</td>
-                      <td className="px-3 py-2 text-slate-600">
-                        {row.classLevel} ({row.section})
-                      </td>
-                      <td className="px-3 py-2 text-slate-600">{row.gender}</td>
-                      <td className="px-3 py-2 text-slate-600">{row.religion || '—'}</td>
-                      <td className="px-3 py-2 font-mono text-slate-600">{row.guardianPhone}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {excelImportPreview.rows.length > 6 && (
-              <p className="text-xs text-slate-500 mb-4">
-                ...এবং আরও {toBanglaDigit(excelImportPreview.rows.length - 6)} জন শিক্ষার্থীর তথ্য সংযুক্ত হবে।
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setExcelImportPreview(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50"
-              >
-                বাতিল
-              </button>
-              <button
-                type="button"
-                onClick={() => confirmExcelImport('replace')}
-                className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs sm:text-sm font-semibold text-amber-800 hover:bg-amber-100"
-              >
-                সকল তথ্য প্রতিস্থাপন করুন
-              </button>
-              <button
-                type="button"
-                onClick={() => confirmExcelImport('append')}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-700"
-              >
-                আগের তালিকায় যোগ করুন
-              </button>
-            </div>
           </div>
         </div>
       )}

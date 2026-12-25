@@ -125,7 +125,7 @@ export const PageShell: React.FC<PageShellProps> = ({
                 <span>এডিটে ফিরুন</span>
               </button>
             )}
-            {(onExportWord || hasPrintFeatures) && (
+            {onExportWord && (
               <button
                 type="button"
                 onClick={() => void handleWordClick()}
@@ -203,7 +203,7 @@ export const PageShell: React.FC<PageShellProps> = ({
                   <span>Print-ready (A4)</span>
                 </button>
               )}
-              {(onExportWord || hasPrintFeatures) && (
+              {onExportWord && (
                 <button
                   type="button"
                   onClick={() => void handleWordClick()}

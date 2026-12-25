@@ -118,72 +118,7 @@ interface ComputedStudentRow {
   meritRank: number;
 }
 
-const INITIAL_RECORDS: EvaluationRecord[] = [
-  {
-    id: 'ev-1',
-    classLevel: 'পঞ্চম শ্রেণি',
-    term: '৩য় প্রান্তিক',
-    roll: '০১',
-    studentName: 'তাসনিম জাহান',
-    bangla: 88,
-    english: 84,
-    math: 92,
-    science: 86,
-    bgs: 85,
-    religion: 90,
-    attendanceDays: 186,
-    totalWorkingDays: 200,
-    personalQualities: { activity: 'ক', discipline: 'ক', behavior: 'ক' },
-  },
-  {
-    id: 'ev-2',
-    classLevel: 'পঞ্চম শ্রেণি',
-    term: '৩য় প্রান্তিক',
-    roll: '০২',
-    studentName: 'রাফি আহমেদ',
-    bangla: 76,
-    english: 72,
-    math: 81,
-    science: 78,
-    bgs: 74,
-    religion: 82,
-    attendanceDays: 178,
-    totalWorkingDays: 200,
-    personalQualities: { activity: 'ক', discipline: 'ক', behavior: 'খ' },
-  },
-  {
-    id: 'ev-3',
-    classLevel: 'পঞ্চম শ্রেণি',
-    term: '৩য় প্রান্তিক',
-    roll: '০৩',
-    studentName: 'নুসরাত সুলতানা',
-    bangla: 68,
-    english: 64,
-    math: 70,
-    science: 66,
-    bgs: 69,
-    religion: 75,
-    attendanceDays: 172,
-    totalWorkingDays: 200,
-    personalQualities: { activity: 'খ', discipline: 'ক', behavior: 'ক' },
-  },
-  {
-    id: 'ev-4',
-    classLevel: 'পঞ্চম শ্রেণি',
-    term: '৩য় প্রান্তিক',
-    roll: '০৪',
-    studentName: 'সাকিবুল ইসলাম',
-    bangla: 52,
-    english: 34,
-    math: 31,
-    science: 48,
-    bgs: 45,
-    religion: 58,
-    attendanceDays: 158,
-    totalWorkingDays: 200,
-    personalQualities: { activity: 'খ', discipline: 'খ', behavior: 'খ' },
-  },
-];
+const INITIAL_RECORDS: EvaluationRecord[] = [];
 
 function formatRollNumber(roll: string): number {
   const englishDigits = roll.replace(/[০-৯]/g, (d) =>
@@ -1547,24 +1482,6 @@ export default function EvaluationPage({
         })
       }
       printLabel={activeSheetMeta.printLabel}
-      onExportPdf={() =>
-        handleExportPdf(
-          activeSheetMeta.el,
-          activeSheetMeta.filename,
-          activeSheetMeta.orientation
-        )
-      }
-      exportingPdf={exportingPdf}
-      pdfLabel={activeSheetMeta.pdfLabel}
-      onExportWord={() =>
-        handleExportWord(
-          activeSheetMeta.el,
-          activeSheetMeta.filename,
-          activeSheetMeta.orientation
-        )
-      }
-      exportingWord={exportingWord}
-      wordLabel={activeSheetMeta.wordLabel}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button

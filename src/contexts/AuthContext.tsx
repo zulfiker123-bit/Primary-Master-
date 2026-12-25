@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
+  browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -100,13 +101,28 @@ function getAuthErrorCode(error: unknown): string {
   return '';
 }
 
-function mapFirebaseAuthError(error: unknown): {
+function mapFirebaseAuthError(
+  error: unknown,
+  provider: 'google' | 'password' = 'password'
+): {
   message: string;
   emailPasswordDisabled: boolean;
 } {
   const code = getAuthErrorCode(error);
+  const currentHost =
+    typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : '';
+
   switch (code) {
     case 'auth/operation-not-allowed':
+      if (provider === 'google') {
+        return {
+          message:
+            'Firebase Console-এ Google Sign-In চালু করা নেই। Authentication → Sign-in method থেকে Google Enable করুন।',
+          emailPasswordDisabled: false,
+        };
+      }
       return {
         message:
           'Firebase Console-এ Email/Password লগইন চালু করা নেই। নিচের লিংক থেকে Enable করুন।',
@@ -150,15 +166,33 @@ function mapFirebaseAuthError(error: unknown): {
         message: 'Google লগইন পপআপ বন্ধ করা হয়েছে।',
         emailPasswordDisabled: false,
       };
+    case 'auth/cancelled-popup-request':
+      return {
+        message: 'আগের Google লগইন অনুরোধ বাতিল হয়েছে। আবার চেষ্টা করুন।',
+        emailPasswordDisabled: false,
+      };
     case 'auth/popup-blocked':
       return {
-        message: 'ব্রাউজারে পপআপ ব্লক করা আছে। পপআপ অনুমতি দিন অথবা ম্যানুয়াল আইডি দিয়ে লগইন করুন।',
+        message:
+          'ব্রাউজারে পপআপ ব্লক করা আছে। পপআপ অনুমতি দিন অথবা ম্যানুয়াল আইডি দিয়ে লগইন করুন।',
         emailPasswordDisabled: false,
       };
     case 'auth/unauthorized-domain':
       return {
+        message: `এই ডোমেইনটি (${currentHost || 'বর্তমান ডোমেইন'}) Firebase Authorized Domains-এ যুক্ত নেই। Firebase Console → Authentication → Settings → Authorized domains-এ এটি যোগ করুন।`,
+        emailPasswordDisabled: false,
+      };
+    case 'auth/argument-error':
+      return {
         message:
-          'এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত নেই। ম্যানুয়াল আইডি/পাসওয়ার্ড বা ডোমেইন অনুমোদন ব্যবহার করুন।',
+          'Google লগইন সেটআপে সমস্যা পাওয়া গেছে। অনুগ্রহ করে পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।',
+        emailPasswordDisabled: false,
+      };
+    case 'auth/operation-not-supported-in-this-environment':
+    case 'auth/web-storage-unsupported':
+      return {
+        message:
+          'এই ব্রাউজার পরিবেশে Google পপআপ লগইন সমর্থিত নয়। অনুগ্রহ করে Chrome/Safari-তে খুলুন অথবা ম্যানুয়াল আইডি ও পাসওয়ার্ড ব্যবহার করুন।',
         emailPasswordDisabled: false,
       };
     default:
@@ -211,7 +245,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [emailPasswordDisabledInConsole, setEmailPasswordDisabledInConsole] = useState(false);
-  const [explicitAuthActionInFlight, setExplicitAuthActionInFlight] = useState(false);
+  const explicitAuthActionInFlightRef = useRef(false);
 
   const isNativeAndroid =
     typeof window !== 'undefined' &&
@@ -239,7 +273,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      if (!explicitAuthActionInFlight) {
+      if (!explicitAuthActionInFlightRef.current) {
         try {
           const meta = await activateAuthenticatedWorkspace(nextUser);
           if (active) {
@@ -259,7 +293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       active = false;
       unsubscribe();
     };
-  }, [explicitAuthActionInFlight]);
+  }, []);
 
   useEffect(() => {
     const onOnline = () => {
@@ -284,7 +318,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const { email, displayLoginId } = normalizeLoginIdToAuthEmail(trimmed);
     setEmailPasswordDisabledInConsole(false);
-    setExplicitAuthActionInFlight(true);
+    explicitAuthActionInFlightRef.current = true;
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       const meta = await activateAuthenticatedWorkspace(cred.user, {
@@ -293,13 +327,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(cred.user);
       setAccountMeta(meta);
     } catch (err) {
-      const mapped = mapFirebaseAuthError(err);
+      const mapped = mapFirebaseAuthError(err, 'password');
       if (mapped.emailPasswordDisabled) {
         setEmailPasswordDisabledInConsole(true);
       }
       throw new Error(mapped.message);
     } finally {
-      setExplicitAuthActionInFlight(false);
+      explicitAuthActionInFlightRef.current = false;
     }
   }, []);
 
@@ -318,7 +352,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const { email, displayLoginId } = normalizeLoginIdToAuthEmail(trimmedId);
     setEmailPasswordDisabledInConsole(false);
-    setExplicitAuthActionInFlight(true);
+    explicitAuthActionInFlightRef.current = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, input.password);
       await updateProfile(cred.user, { displayName: trimmedName }).catch(() => {});
@@ -344,13 +378,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(cred.user);
       setAccountMeta(meta);
     } catch (err) {
-      const mapped = mapFirebaseAuthError(err);
+      const mapped = mapFirebaseAuthError(err, 'password');
       if (mapped.emailPasswordDisabled) {
         setEmailPasswordDisabledInConsole(true);
       }
       throw new Error(mapped.message);
     } finally {
-      setExplicitAuthActionInFlight(false);
+      explicitAuthActionInFlightRef.current = false;
     }
   }, []);
 
@@ -377,21 +411,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     }
 
-    setExplicitAuthActionInFlight(true);
+    explicitAuthActionInFlightRef.current = true;
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(auth, provider);
+      const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       const meta = await activateAuthenticatedWorkspace(cred.user, {
         loginId: cred.user.email || cred.user.uid,
       });
       setUser(cred.user);
       setAccountMeta(meta);
     } catch (err) {
-      const mapped = mapFirebaseAuthError(err);
+      const mapped = mapFirebaseAuthError(err, 'google');
       throw new Error(mapped.message);
     } finally {
-      setExplicitAuthActionInFlight(false);
+      explicitAuthActionInFlightRef.current = false;
     }
   }, [isNativeAndroid]);
 
@@ -415,14 +449,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const logout = useCallback(async () => {
-    setExplicitAuthActionInFlight(true);
+    explicitAuthActionInFlightRef.current = true;
     try {
       await switchToGuestWorkspace();
       await signOut(auth);
       setUser(null);
       setAccountMeta(null);
     } finally {
-      setExplicitAuthActionInFlight(false);
+      explicitAuthActionInFlightRef.current = false;
     }
   }, []);
 

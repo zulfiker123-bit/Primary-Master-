@@ -1,7 +1,7 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/EvaluationPage-CxnTm9Vx.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-DqsLE8sb.js","assets/evaluationSchema2026-cmpkKK7Z.js","assets/studentExcel-DlWkJt79.js","assets/PageShell-Co4Jloln.js","assets/printHelper-DB04DorP.js","assets/CertificatesPage-CI9dC2rY.js","assets/StudentsPage-CpLzrij3.js","assets/AdminDashboardPage-Bz2bbNc1.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/EvaluationPage-D57jQEWs.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-24b845qu.js","assets/evaluationSchema2026-cmpkKK7Z.js","assets/studentExcel-CK1j7gWB.js","assets/PageShell-BR_mrB7Q.js","assets/printHelper-D081mMQs.js","assets/CertificatesPage-Be3XgOCL.js","assets/StudentsPage-CkTQfTQW.js","assets/AttendancePage-1VMYG6_b.js","assets/AdminDashboardPage-DmlpsJWa.js"])))=>i.map(i=>d[i]);
 import { n as __exportAll, r as __toESM } from "./rolldown-runtime-nwr4M8im.js";
 import { n as require_client, r as require_react, t as require_jsx_runtime } from "./vendor-react-CKX9jmRI.js";
-import { $ as EllipsisVertical, A as LogOut, B as HardDrive, C as RotateCcw, F as LayoutGrid, G as FileOutput, H as FolderSync, I as KeyRound, K as FileJson, M as Lock, O as Package, Q as ExternalLink, R as IdCard, W as FileSpreadsheet, X as Eye, Y as FileCheck2, Z as EyeOff, _ as SlidersHorizontal, at as Clock, bt as ArrowLeft, c as Upload, et as Download, ft as CircleAlert, g as Smartphone, i as Users, j as LogIn, k as Monitor, l as Trophy, lt as ClipboardCheck, nt as Copy, o as UserPlus, pt as Check, r as WifiOff, rt as Cloud, s as UserCheck, t as X$1, tt as Database, u as TriangleAlert, ut as CircleCheck, v as ShieldCheck, vt as Award, w as RefreshCw, x as ScrollText, y as Share2, yt as ArrowUpRight, z as House } from "./vendor-ui-DqsLE8sb.js";
+import { C as ScrollText, Ct as CalendarCheck2, Dt as ArrowUpRight, E as RefreshCw, Et as Award, G as House, H as KeyRound, I as LogOut, J as FolderSync, K as HardDrive, L as LogIn, M as Package, N as Monitor, Ot as ArrowLeft, Q as FileJson, R as Lock, T as RotateCcw, V as LayoutGrid, W as IdCard, X as FileSpreadsheet, Z as FileOutput, _ as Smartphone, _t as CircleCheck, at as EllipsisVertical, b as Share2, bt as Check, c as UserCheck, ct as Copy, d as TriangleAlert, dt as Clock, ht as ClipboardCheck, i as Users, it as ExternalLink, l as Upload, lt as Cloud, nt as Eye, ot as Download, r as WifiOff, rt as EyeOff, s as UserPlus, st as Database, t as X$1, tt as FileCheck2, u as Trophy, v as SlidersHorizontal, y as ShieldCheck, yt as CircleAlert } from "./vendor-ui-24b845qu.js";
 // \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -10957,13 +10957,13 @@ var CLASS_LEVELS = [
 	"পঞ্চম শ্রেণি"
 ];
 var DEFAULT_PROFILE = {
-	name: "জুলফিকার রহমান",
-	designation: "সহকারী শিক্ষক",
-	school: "৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়",
-	villagePost: "কোলা, মাড়িয়ালা",
-	upazila: "আশাশুনি",
-	district: "সাতক্ষীরা",
-	phone: "০১৭৬৭৭৯২২৪৯",
+	name: "",
+	designation: "",
+	school: "",
+	villagePost: "",
+	upazila: "",
+	district: "",
+	phone: "",
 	emisCode: ""
 };
 // node_modules/firebase/app/dist/esm/index.esm.js
@@ -38351,7 +38351,10 @@ function createFirestoreDb() {
 var db = createFirestoreDb();
 function createPersistentAuth() {
 	try {
-		return initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+		return initializeAuth(app, {
+			persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+			popupRedirectResolver: browserPopupRedirectResolver
+		});
 	} catch {
 		return getAuth(app);
 	}
@@ -38539,6 +38542,9 @@ function getFormattedBanglaDate(date = /* @__PURE__ */ new Date()) {
 		"ডিসেম্বর"
 	][date.getMonth()]}, ${toBanglaDigit(date.getFullYear())}`;
 }
+function getLocalIsoDate(date = /* @__PURE__ */ new Date()) {
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 /**
 * NCTB প্রাথমিক স্তরের মূল্যায়ন নির্দেশিকা ২০২৬ (পৃষ্ঠা ১১):
 * ৮০%-১০০%: A (অতি উত্তম)
@@ -38635,7 +38641,7 @@ function getSubjectPassMarks(fullMarks, isSpecialNeeds = false) {
 function downloadJsonFile(data, filename) {
 	const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
 	__vitePreload(async () => {
-		const { saveBlobToDevice } = await import("./deviceDownload-CJzS7zCc.js");
+		const { saveBlobToDevice } = await import("./deviceDownload-BMAVp9q4.js");
 		return { saveBlobToDevice };
 	}, []).then(({ saveBlobToDevice }) => saveBlobToDevice(blob, filename, "application/json"));
 }
@@ -39669,12 +39675,19 @@ function getAuthErrorCode(error) {
 	if (typeof error === "object" && error !== null && "code" in error) return String(error.code || "");
 	return "";
 }
-function mapFirebaseAuthError(error) {
-	switch (getAuthErrorCode(error)) {
-		case "auth/operation-not-allowed": return {
-			message: "Firebase Console-এ Email/Password লগইন চালু করা নেই। নিচের লিংক থেকে Enable করুন।",
-			emailPasswordDisabled: true
-		};
+function mapFirebaseAuthError(error, provider = "password") {
+	const code = getAuthErrorCode(error);
+	const currentHost = typeof window !== "undefined" && window.location?.hostname ? window.location.hostname : "";
+	switch (code) {
+		case "auth/operation-not-allowed":
+			if (provider === "google") return {
+				message: "Firebase Console-এ Google Sign-In চালু করা নেই। Authentication → Sign-in method থেকে Google Enable করুন।",
+				emailPasswordDisabled: false
+			};
+			return {
+				message: "Firebase Console-এ Email/Password লগইন চালু করা নেই। নিচের লিংক থেকে Enable করুন।",
+				emailPasswordDisabled: true
+			};
 		case "auth/invalid-credential":
 		case "auth/wrong-password":
 		case "auth/user-not-found": return {
@@ -39705,12 +39718,25 @@ function mapFirebaseAuthError(error) {
 			message: "Google লগইন পপআপ বন্ধ করা হয়েছে।",
 			emailPasswordDisabled: false
 		};
+		case "auth/cancelled-popup-request": return {
+			message: "আগের Google লগইন অনুরোধ বাতিল হয়েছে। আবার চেষ্টা করুন।",
+			emailPasswordDisabled: false
+		};
 		case "auth/popup-blocked": return {
 			message: "ব্রাউজারে পপআপ ব্লক করা আছে। পপআপ অনুমতি দিন অথবা ম্যানুয়াল আইডি দিয়ে লগইন করুন।",
 			emailPasswordDisabled: false
 		};
 		case "auth/unauthorized-domain": return {
-			message: "এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত নেই। ম্যানুয়াল আইডি/পাসওয়ার্ড বা ডোমেইন অনুমোদন ব্যবহার করুন।",
+			message: `এই ডোমেইনটি (${currentHost || "বর্তমান ডোমেইন"}) Firebase Authorized Domains-এ যুক্ত নেই। Firebase Console → Authentication → Settings → Authorized domains-এ এটি যোগ করুন।`,
+			emailPasswordDisabled: false
+		};
+		case "auth/argument-error": return {
+			message: "Google লগইন সেটআপে সমস্যা পাওয়া গেছে। অনুগ্রহ করে পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।",
+			emailPasswordDisabled: false
+		};
+		case "auth/operation-not-supported-in-this-environment":
+		case "auth/web-storage-unsupported": return {
+			message: "এই ব্রাউজার পরিবেশে Google পপআপ লগইন সমর্থিত নয়। অনুগ্রহ করে Chrome/Safari-তে খুলুন অথবা ম্যানুয়াল আইডি ও পাসওয়ার্ড ব্যবহার করুন।",
 			emailPasswordDisabled: false
 		};
 		default: return {
@@ -39728,7 +39754,7 @@ var AuthProvider = ({ children }) => {
 	const [lastSyncedAt, setLastSyncedAt] = import_react.useState(null);
 	const [pendingSyncCount, setPendingSyncCount] = import_react.useState(0);
 	const [emailPasswordDisabledInConsole, setEmailPasswordDisabledInConsole] = import_react.useState(false);
-	const [explicitAuthActionInFlight, setExplicitAuthActionInFlight] = import_react.useState(false);
+	const explicitAuthActionInFlightRef = import_react.useRef(false);
 	const isNativeAndroid = typeof window !== "undefined" && Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 	import_react.useEffect(() => {
 		return subscribeCloudSyncState((state, syncedAt, pendingCount) => {
@@ -39748,7 +39774,7 @@ var AuthProvider = ({ children }) => {
 				setAuthReady(true);
 				return;
 			}
-			if (!explicitAuthActionInFlight) try {
+			if (!explicitAuthActionInFlightRef.current) try {
 				const meta = await activateAuthenticatedWorkspace(nextUser);
 				if (active) setAccountMeta(meta);
 			} catch (err) {
@@ -39760,7 +39786,7 @@ var AuthProvider = ({ children }) => {
 			active = false;
 			unsubscribe();
 		};
-	}, [explicitAuthActionInFlight]);
+	}, []);
 	import_react.useEffect(() => {
 		const onOnline = () => {
 			handleNetworkOnlineRecovery(auth.currentUser);
@@ -39777,18 +39803,18 @@ var AuthProvider = ({ children }) => {
 		if (password.length < 6) throw new Error("পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।");
 		const { email, displayLoginId } = normalizeLoginIdToAuthEmail(trimmed);
 		setEmailPasswordDisabledInConsole(false);
-		setExplicitAuthActionInFlight(true);
+		explicitAuthActionInFlightRef.current = true;
 		try {
 			const cred = await signInWithEmailAndPassword(auth, email, password);
 			const meta = await activateAuthenticatedWorkspace(cred.user, { loginId: displayLoginId });
 			setUser(cred.user);
 			setAccountMeta(meta);
 		} catch (err) {
-			const mapped = mapFirebaseAuthError(err);
+			const mapped = mapFirebaseAuthError(err, "password");
 			if (mapped.emailPasswordDisabled) setEmailPasswordDisabledInConsole(true);
 			throw new Error(mapped.message);
 		} finally {
-			setExplicitAuthActionInFlight(false);
+			explicitAuthActionInFlightRef.current = false;
 		}
 	}, []);
 	const registerWithIdPassword = import_react.useCallback(async (input) => {
@@ -39799,7 +39825,7 @@ var AuthProvider = ({ children }) => {
 		if (input.password.length < 6) throw new Error("পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।");
 		const { email, displayLoginId } = normalizeLoginIdToAuthEmail(trimmedId);
 		setEmailPasswordDisabledInConsole(false);
-		setExplicitAuthActionInFlight(true);
+		explicitAuthActionInFlightRef.current = true;
 		try {
 			const cred = await createUserWithEmailAndPassword(auth, email, input.password);
 			await updateProfile(cred.user, { displayName: trimmedName }).catch(() => {});
@@ -39820,11 +39846,11 @@ var AuthProvider = ({ children }) => {
 			setUser(cred.user);
 			setAccountMeta(meta);
 		} catch (err) {
-			const mapped = mapFirebaseAuthError(err);
+			const mapped = mapFirebaseAuthError(err, "password");
 			if (mapped.emailPasswordDisabled) setEmailPasswordDisabledInConsole(true);
 			throw new Error(mapped.message);
 		} finally {
-			setExplicitAuthActionInFlight(false);
+			explicitAuthActionInFlightRef.current = false;
 		}
 	}, []);
 	const resetPassword = import_react.useCallback(async (loginId) => {
@@ -39840,19 +39866,19 @@ var AuthProvider = ({ children }) => {
 	}, []);
 	const loginWithGoogle = import_react.useCallback(async () => {
 		if (isNativeAndroid) throw new Error("Android অ্যাপে Google পপআপের পরিবর্তে উপরের ম্যানুয়াল সাইন আপ ও লগইন (ইউজার আইডি / মোবাইল / ইমেইল ও পাসওয়ার্ড) ব্যবহার করুন।");
-		setExplicitAuthActionInFlight(true);
+		explicitAuthActionInFlightRef.current = true;
 		try {
 			const provider = new GoogleAuthProvider();
 			provider.setCustomParameters({ prompt: "select_account" });
-			const cred = await signInWithPopup(auth, provider);
+			const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
 			const meta = await activateAuthenticatedWorkspace(cred.user, { loginId: cred.user.email || cred.user.uid });
 			setUser(cred.user);
 			setAccountMeta(meta);
 		} catch (err) {
-			const mapped = mapFirebaseAuthError(err);
+			const mapped = mapFirebaseAuthError(err, "google");
 			throw new Error(mapped.message);
 		} finally {
-			setExplicitAuthActionInFlight(false);
+			explicitAuthActionInFlightRef.current = false;
 		}
 	}, [isNativeAndroid]);
 	const syncProfileMeta = import_react.useCallback(async (profile) => {
@@ -39867,14 +39893,14 @@ var AuthProvider = ({ children }) => {
 		} : prev);
 	}, [accountMeta?.loginId]);
 	const logout = import_react.useCallback(async () => {
-		setExplicitAuthActionInFlight(true);
+		explicitAuthActionInFlightRef.current = true;
 		try {
 			await switchToGuestWorkspace();
 			await signOut(auth);
 			setUser(null);
 			setAccountMeta(null);
 		} finally {
-			setExplicitAuthActionInFlight(false);
+			explicitAuthActionInFlightRef.current = false;
 		}
 	}, []);
 	const isAdmin = Boolean(user?.email && user.email.toLowerCase() === "zulfikerhossain278@gmail.com" && user.emailVerified) || accountMeta?.role === "admin";
@@ -39917,7 +39943,7 @@ var AuthModal = ({ isOpen, onClose, initialMode = "login", onOpenDashboard }) =>
 	const [displayName, setDisplayName] = import_react.useState("");
 	const [schoolName, setSchoolName] = import_react.useState("");
 	const [designation, setDesignation] = import_react.useState("সহকারী শিক্ষক");
-	const [importCurrentLocalData, setImportCurrentLocalData] = import_react.useState(true);
+	const [importCurrentLocalData, setImportCurrentLocalData] = import_react.useState(false);
 	const [loading, setLoading] = import_react.useState(false);
 	const [errorMsg, setErrorMsg] = import_react.useState("");
 	const [successMsg, setSuccessMsg] = import_react.useState("");
@@ -40167,7 +40193,7 @@ var AuthModal = ({ isOpen, onClose, initialMode = "login", onOpenDashboard }) =>
 							maxLength: 150,
 							value: displayName,
 							onChange: (e) => setDisplayName(e.target.value),
-							placeholder: "যেমন: জুলফিকার রহমান",
+							placeholder: "আপনার পূর্ণ নাম লিখুন",
 							className: "w-full h-11 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
 						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
@@ -40189,7 +40215,7 @@ var AuthModal = ({ isOpen, onClose, initialMode = "login", onOpenDashboard }) =>
 								maxLength: 200,
 								value: schoolName,
 								onChange: (e) => setSchoolName(e.target.value),
-								placeholder: "যেমন: ৮২ নং কোলা সপ্রাবি",
+								placeholder: "আপনার বিদ্যালয়ের নাম",
 								className: "w-full h-11 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
 							})] })]
 						})] }),
@@ -40204,7 +40230,7 @@ var AuthModal = ({ isOpen, onClose, initialMode = "login", onOpenDashboard }) =>
 							autoComplete: "username",
 							value: loginId,
 							onChange: (e) => setLoginId(e.target.value),
-							placeholder: "যেমন: 01767792249 বা zulfikar82 বা email@gmail.com",
+							placeholder: "যেমন: 017XXXXXXXX বা user_id বা email@gmail.com",
 							className: "w-full h-11 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
 						})] }),
 						mode !== "reset" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -40318,7 +40344,7 @@ var DashboardLoginGate = ({ onBackHome }) => {
 	const [displayName, setDisplayName] = import_react.useState("");
 	const [schoolName, setSchoolName] = import_react.useState("");
 	const [designation, setDesignation] = import_react.useState("সহকারী শিক্ষক");
-	const [importCurrentLocalData, setImportCurrentLocalData] = import_react.useState(true);
+	const [importCurrentLocalData, setImportCurrentLocalData] = import_react.useState(false);
 	const [loading, setLoading] = import_react.useState(false);
 	const [errorMsg, setErrorMsg] = import_react.useState("");
 	const [successMsg, setSuccessMsg] = import_react.useState("");
@@ -40441,7 +40467,7 @@ var DashboardLoginGate = ({ onBackHome }) => {
 							maxLength: 150,
 							value: displayName,
 							onChange: (e) => setDisplayName(e.target.value),
-							placeholder: "যেমন: জুলফিকার রহমান",
+							placeholder: "আপনার পূর্ণ নাম লিখুন",
 							className: "w-full h-11 rounded-xl border border-stone-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
 						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
@@ -40463,7 +40489,7 @@ var DashboardLoginGate = ({ onBackHome }) => {
 								maxLength: 200,
 								value: schoolName,
 								onChange: (e) => setSchoolName(e.target.value),
-								placeholder: "যেমন: ৮২ নং কোলা সপ্রাবি",
+								placeholder: "আপনার বিদ্যালয়ের নাম",
 								className: "w-full h-11 rounded-xl border border-stone-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
 							})] })]
 						})] }),
@@ -40478,7 +40504,7 @@ var DashboardLoginGate = ({ onBackHome }) => {
 							autoComplete: "username",
 							value: loginId,
 							onChange: (e) => setLoginId(e.target.value),
-							placeholder: "যেমন: zulfikar82 বা 01767792249 বা email@gmail.com",
+							placeholder: "যেমন: user_id বা 017XXXXXXXX বা email@gmail.com",
 							className: "w-full h-11 rounded-xl border border-stone-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
 						})] }),
 						mode !== "reset" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -41247,6 +41273,10 @@ var NAV_LINKS = [
 		label: "হোম"
 	},
 	{
+		route: "attendance",
+		label: "হাজিরা"
+	},
+	{
 		route: "evaluation",
 		subTarget: "mark_entry",
 		label: "মার্ক এন্ট্রি"
@@ -41406,7 +41436,7 @@ var Header = ({ currentRoute, currentSubTarget, onNavigate, onPrefetch, onOpenPr
 };
 // node_modules/@capacitor/share/dist/esm/index.js
 var esm_exports = /* @__PURE__ */ __exportAll({ Share: () => Share });
-var Share = registerPlugin("Share", { web: () => __vitePreload(() => import("./web-Du4f8aJB.js").then((m) => new m.ShareWeb()), []) });
+var Share = registerPlugin("Share", { web: () => __vitePreload(() => import("./web-CK2HHnH0.js").then((m) => new m.ShareWeb()), []) });
 // src/components/Modals.tsx
 var ProfileModal = ({ isOpen, onClose, profile, onSave }) => {
 	const [form, setForm] = import_react.useState(profile);
@@ -41494,7 +41524,7 @@ var ProfileModal = ({ isOpen, onClose, profile, onSave }) => {
 									...form,
 									phone: e.target.value
 								}),
-								placeholder: "০১৭৬৭৭৯২২৪৯",
+								placeholder: "০১৭XXXXXXXX",
 								className: "w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
 							})] })]
 						}),
@@ -41522,7 +41552,7 @@ var ProfileModal = ({ isOpen, onClose, profile, onSave }) => {
 								...form,
 								villagePost: e.target.value
 							}),
-							placeholder: "যেমন: কোলা, মাড়িয়ালা",
+							placeholder: "গ্রাম, ডাকঘর",
 							className: "w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
 						})] }),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -41537,7 +41567,7 @@ var ProfileModal = ({ isOpen, onClose, profile, onSave }) => {
 									...form,
 									upazila: e.target.value
 								}),
-								placeholder: "আশাশুনি",
+								placeholder: "উপজেলা",
 								className: "w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
 							})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "block text-xs font-semibold text-slate-700 mb-1",
@@ -41549,7 +41579,7 @@ var ProfileModal = ({ isOpen, onClose, profile, onSave }) => {
 									...form,
 									district: e.target.value
 								}),
-								placeholder: "সাতক্ষীরা",
+								placeholder: "জেলা",
 								className: "w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
 							})] })]
 						}),
@@ -41783,6 +41813,16 @@ function useOnlineStatus() {
 // src/components/HomeDashboard.tsx
 var EXAM_FEATURES = [
 	{
+		id: "attendance",
+		route: "attendance",
+		subTarget: "daily",
+		moduleKey: "students",
+		title: "দৈনিক হাজিরা ও মেসেজ",
+		icon: CalendarCheck2,
+		icon3dGradient: "from-green-400 via-emerald-500 to-green-700",
+		icon3dDepthShadow: "shadow-[0_6px_0_0_#15803d,0_12px_20px_-4px_rgba(34,197,94,0.45)]"
+	},
+	{
 		id: "mark_entry",
 		route: "evaluation",
 		subTarget: "mark_entry",
@@ -41904,7 +41944,7 @@ var HomeDashboard = ({ profile, featureSettings, onNavigate, onPrefetch, onOpenP
 		return () => window.removeEventListener("local-storage-sync", onSync);
 	}, []);
 	const counts = import_react.useMemo(() => ({
-		students: safeCount("students_list_v1", 2),
+		students: safeCount("students_list_v1", 0),
 		evaluations: safeCount("evaluation_records_v1", 0)
 	}), [storageTick]);
 	const visibleFeatures = import_react.useMemo(() => EXAM_FEATURES.filter((item) => featureSettings.enabledModules?.[item.moduleKey] !== false), [featureSettings.enabledModules]);
@@ -41922,15 +41962,10 @@ var HomeDashboard = ({ profile, featureSettings, onNavigate, onPrefetch, onOpenP
 							className: "flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-emerald-200/85",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: todayBangla }),
-								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								(profile.upazila || profile.district) && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									"aria-hidden": "true",
 									children: "·"
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
-									profile.upazila || "আশাশুনি",
-									", ",
-									profile.district || "সাতক্ষীরা"
-								] }),
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: [profile.upazila, profile.district].filter(Boolean).join(", ") })] }),
 								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									"aria-hidden": "true",
 									children: "·"
@@ -41950,25 +41985,15 @@ var HomeDashboard = ({ profile, featureSettings, onNavigate, onPrefetch, onOpenP
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
 											className: "text-xl sm:text-3xl font-bold tracking-tight text-white leading-snug",
-											children: profile.name || "জুলফিকার রহমান"
+											children: profile.name || "প্রাইমারি মাস্টার"
 										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 											className: "text-xs sm:text-sm text-emerald-100/90 mt-1 leading-relaxed",
-											children: [
-												profile.designation || "সহকারী শিক্ষক",
-												" ·",
-												" ",
-												profile.school || "৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়"
-											]
+											children: profile.designation || profile.school ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [profile.designation || "শিক্ষক", profile.school ? ` · ${profile.school}` : ""] }) : "প্রোফাইল থেকে আপনার নাম ও বিদ্যালয়ের তথ্য যুক্ত করুন"
 										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+										(profile.villagePost || profile.phone) && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 											className: "text-xs text-emerald-200/75 mt-1 tabular-nums",
-											children: [
-												profile.villagePost || "কোলা, মাড়িয়ালা",
-												" · মোবাইল:",
-												" ",
-												profile.phone || "০১৭৬৭৭৯২২৪৯"
-											]
+											children: [profile.villagePost, profile.phone ? `মোবাইল: ${profile.phone}` : ""].filter(Boolean).join(" · ")
 										})
 									]
 								})]
@@ -42703,7 +42728,7 @@ async function checkForAppUpdateNow(manual = false) {
 		});
 		if (res.ok) {
 			const remote = await res.json();
-			if (remote?.buildId && remote.buildId !== "5.0.0-mxy35hwp") {
+			if (remote?.buildId && remote.buildId !== "5.0.0-my2bmv5h") {
 				updated = true;
 				await clearRuntimeCachesAndReload(`নতুন ভার্সন (${remote.version || "5.0.0"}) পাওয়া গেছে — স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে...`, manual);
 				return true;
@@ -42794,10 +42819,11 @@ var UpdateBanner = () => {
 	});
 };
 // src/App.tsx
-var loadEvaluation = () => __vitePreload(() => import("./EvaluationPage-CxnTm9Vx.js"), __vite__mapDeps([0,1,2,3,4,5,6,7]));
-var loadCertificates = () => __vitePreload(() => import("./CertificatesPage-CI9dC2rY.js"), __vite__mapDeps([8,1,2,3,6,4,7]));
-var loadStudents = () => __vitePreload(() => import("./StudentsPage-CpLzrij3.js"), __vite__mapDeps([9,1,2,3,6,5,7]));
-var loadAdminDashboard = () => __vitePreload(() => import("./AdminDashboardPage-Bz2bbNc1.js"), __vite__mapDeps([10,1,2,3,6]));
+var loadEvaluation = () => __vitePreload(() => import("./EvaluationPage-D57jQEWs.js"), __vite__mapDeps([0,1,2,3,4,5,6,7]));
+var loadCertificates = () => __vitePreload(() => import("./CertificatesPage-Be3XgOCL.js"), __vite__mapDeps([8,1,2,3,6,4,7]));
+var loadStudents = () => __vitePreload(() => import("./StudentsPage-CkTQfTQW.js"), __vite__mapDeps([9,1,2,3,6,5,7]));
+var loadAttendance = () => __vitePreload(() => import("./AttendancePage-1VMYG6_b.js"), __vite__mapDeps([10,1,2,3,6]));
+var loadAdminDashboard = () => __vitePreload(() => import("./AdminDashboardPage-DmlpsJWa.js"), __vite__mapDeps([11,1,2,3,6]));
 function isDynamicImportError(err) {
 	const msg = err instanceof Error ? err.message : String(err || "");
 	return msg.includes("Failed to fetch dynamically imported module") || msg.includes("Importing a module script failed") || msg.includes("Loading chunk") || msg.includes("error loading dynamically imported module");
@@ -42828,11 +42854,13 @@ function lazyWithRetry(loader) {
 var EvaluationPage = lazyWithRetry(loadEvaluation);
 var CertificatesPage = lazyWithRetry(loadCertificates);
 var StudentsPage = lazyWithRetry(loadStudents);
+var AttendancePage = lazyWithRetry(loadAttendance);
 var AdminDashboardPage = lazyWithRetry(loadAdminDashboard);
 var PREFETCH_MAP = {
 	evaluation: loadEvaluation,
 	certificates: loadCertificates,
 	students: loadStudents,
+	attendance: loadAttendance,
 	admin_dashboard: loadAdminDashboard
 };
 function RouteSkeleton() {
@@ -42864,22 +42892,6 @@ function App() {
 	}, [
 		setProfile,
 		syncProfileMeta,
-		user
-	]);
-	import_react.useEffect(() => {
-		if (user) return;
-		try {
-			if (window.localStorage.getItem("default_profile_zulfikar_v1")) return;
-			if (profile.name.includes("আখতার হোসেন") || profile.school === "আদর্শ সরকারি প্রাথমিক বিদ্যালয়" || profile.upazila === "সেনবাগ" || profile.district === "নোয়াখালী" || profile.phone === "01700000000") setProfile(DEFAULT_PROFILE);
-			else if (!profile.villagePost) setProfile({
-				...profile,
-				villagePost: DEFAULT_PROFILE.villagePost
-			});
-			window.localStorage.setItem("default_profile_zulfikar_v1", "1");
-		} catch {}
-	}, [
-		profile,
-		setProfile,
 		user
 	]);
 	import_react.useEffect(() => {
@@ -42969,6 +42981,10 @@ function App() {
 							profile,
 							onNavigate: handleNavigate,
 							initialViewMode: studentsInitialView
+						}),
+						route === "attendance" && /* @__PURE__ */ import_jsx_runtime.jsx(AttendancePage, {
+							profile,
+							onNavigate: handleNavigate
 						}),
 						route === "admin_dashboard" && (!authReady ? /* @__PURE__ */ import_jsx_runtime.jsx(RouteSkeleton, {}) : !user ? /* @__PURE__ */ import_jsx_runtime.jsx(DashboardLoginGate, { onBackHome: () => handleNavigate("home") }) : /* @__PURE__ */ import_jsx_runtime.jsx(AdminDashboardPage, {
 							profile,
@@ -43079,4 +43095,4 @@ var ErrorBoundary = class extends import_react.Component {
 initAppAutoUpdater();
 hydratePhoneStorage();
 import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, { children: /* @__PURE__ */ import_jsx_runtime.jsx(AuthProvider, { children: /* @__PURE__ */ import_jsx_runtime.jsx(App, {}) }) }));
-export { Capacitor as A, downloadJsonFile as C, __vitePreload as D, toBanglaDigit as E, buildRequestInit as M, registerPlugin as N, firebaseProjectId as O, calculateNctbPrimaryGrade as S, getSubjectPassMarks as T, restoreFullDatabaseBundle as _, GOVT_MONOGRAM_SRC as a, syncLinkedPhoneFolderNow as b, useLocalStorage as c, useAuth as d, downloadFullDatabaseBackup as f, requestPersistentPhoneStorage as g, inspectBackupFile as h, DPE_LOGO_SRC as i, WebPlugin as j, CLASS_LEVELS as k, DEFAULT_FEATURE_SETTINGS as l, getPhoneStorageStatus as m, checkForAppUpdateNow as n, OfficialA4Letterhead as o, formatStorageBytes as p, esm_exports as r, OfficialWatermark as s, APP_VERSION as t, MANAGED_MODULES as u, saveToPhoneDefaultFolder as v, getFormattedBanglaDate as w, calculateGpaGrade as x, syncAllKeysToIndexedDB as y };
+export { Capacitor as A, getFormattedBanglaDate as C, __vitePreload as D, toBanglaDigit as E, buildRequestInit as M, registerPlugin as N, firebaseProjectId as O, calculateNctbPrimaryGrade as S, getSubjectPassMarks as T, restoreFullDatabaseBundle as _, GOVT_MONOGRAM_SRC as a, syncLinkedPhoneFolderNow as b, useLocalStorage as c, useAuth as d, downloadFullDatabaseBackup as f, requestPersistentPhoneStorage as g, inspectBackupFile as h, DPE_LOGO_SRC as i, WebPlugin as j, CLASS_LEVELS as k, DEFAULT_FEATURE_SETTINGS as l, getPhoneStorageStatus as m, checkForAppUpdateNow as n, OfficialA4Letterhead as o, formatStorageBytes as p, esm_exports as r, OfficialWatermark as s, APP_VERSION as t, MANAGED_MODULES as u, saveToPhoneDefaultFolder as v, getLocalIsoDate as w, calculateGpaGrade as x, syncAllKeysToIndexedDB as y };

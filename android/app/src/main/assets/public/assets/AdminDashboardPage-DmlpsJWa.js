@@ -1,9 +1,9 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/EvaluationPage-CxnTm9Vx.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-DqsLE8sb.js","assets/evaluationSchema2026-cmpkKK7Z.js","assets/index-BzaShOrQ.js","assets/index-CUxScWwA.css","assets/studentExcel-DlWkJt79.js","assets/PageShell-Co4Jloln.js","assets/printHelper-DB04DorP.js","assets/CertificatesPage-CI9dC2rY.js","assets/StudentsPage-CpLzrij3.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/EvaluationPage-D57jQEWs.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-24b845qu.js","assets/evaluationSchema2026-cmpkKK7Z.js","assets/index-JJ5pXwyN.js","assets/index-BTxkr4YW.css","assets/studentExcel-CK1j7gWB.js","assets/PageShell-BR_mrB7Q.js","assets/printHelper-D081mMQs.js","assets/CertificatesPage-Be3XgOCL.js","assets/StudentsPage-CkTQfTQW.js"])))=>i.map(i=>d[i]);
 import { r as __toESM } from "./rolldown-runtime-nwr4M8im.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CKX9jmRI.js";
-import { A as LogOut, B as HardDrive, C as RotateCcw, H as FolderSync, I as KeyRound, Q as ExternalLink, X as Eye, Z as EyeOff, _ as SlidersHorizontal, c as Upload, et as Download, ft as CircleAlert, gt as Building2, it as CloudOff, j as LogIn, n as Wifi, o as UserPlus, rt as Cloud, t as X, ut as CircleCheck, v as ShieldCheck, w as RefreshCw } from "./vendor-ui-DqsLE8sb.js";
-import { D as __vitePreload, E as toBanglaDigit, O as firebaseProjectId, _ as restoreFullDatabaseBundle, b as syncLinkedPhoneFolderNow, d as useAuth, f as downloadFullDatabaseBackup, g as requestPersistentPhoneStorage, h as inspectBackupFile, l as DEFAULT_FEATURE_SETTINGS, m as getPhoneStorageStatus, n as checkForAppUpdateNow, p as formatStorageBytes, t as APP_VERSION, u as MANAGED_MODULES, v as saveToPhoneDefaultFolder, y as syncAllKeysToIndexedDB } from "./index-BzaShOrQ.js";
-import { t as PageShell } from "./PageShell-Co4Jloln.js";
+import { E as RefreshCw, H as KeyRound, I as LogOut, J as FolderSync, K as HardDrive, L as LogIn, T as RotateCcw, _t as CircleCheck, it as ExternalLink, l as Upload, lt as Cloud, n as Wifi, nt as Eye, ot as Download, rt as EyeOff, s as UserPlus, t as X, ut as CloudOff, v as SlidersHorizontal, wt as Building2, y as ShieldCheck, yt as CircleAlert } from "./vendor-ui-24b845qu.js";
+import { D as __vitePreload, E as toBanglaDigit, O as firebaseProjectId, _ as restoreFullDatabaseBundle, b as syncLinkedPhoneFolderNow, d as useAuth, f as downloadFullDatabaseBackup, g as requestPersistentPhoneStorage, h as inspectBackupFile, l as DEFAULT_FEATURE_SETTINGS, m as getPhoneStorageStatus, n as checkForAppUpdateNow, p as formatStorageBytes, t as APP_VERSION, u as MANAGED_MODULES, v as saveToPhoneDefaultFolder, y as syncAllKeysToIndexedDB } from "./index-JJ5pXwyN.js";
+import { t as PageShell } from "./PageShell-BR_mrB7Q.js";
 // src/components/DashboardAuthPanel.tsx
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_jsx_runtime = require_jsx_runtime();
@@ -669,7 +669,7 @@ function AdminDashboardPage({ profile, onSaveProfile, featureSettings, onUpdateF
 								...profileForm,
 								villagePost: e.target.value
 							}),
-							placeholder: "কোলা, মাড়িয়ালা",
+							placeholder: "গ্রাম, ডাকঘর",
 							className: "w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-blue-600 focus:bg-white focus:outline-none"
 						})] }),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -854,9 +854,9 @@ function AdminDashboardPage({ profile, onSaveProfile, featureSettings, onUpdateF
 											setCachingOffline(true);
 											try {
 												await Promise.all([
-													__vitePreload(() => import("./EvaluationPage-CxnTm9Vx.js"), __vite__mapDeps([0,1,2,3,4,5,6,7,8,9])),
-													__vitePreload(() => import("./CertificatesPage-CI9dC2rY.js"), __vite__mapDeps([10,1,2,3,5,6,8,4,9])),
-													__vitePreload(() => import("./StudentsPage-CpLzrij3.js"), __vite__mapDeps([11,1,2,3,8,5,6,7,9]))
+													__vitePreload(() => import("./EvaluationPage-D57jQEWs.js"), __vite__mapDeps([0,1,2,3,4,5,6,7,8,9])),
+													__vitePreload(() => import("./CertificatesPage-Be3XgOCL.js"), __vite__mapDeps([10,1,2,3,5,6,8,4,9])),
+													__vitePreload(() => import("./StudentsPage-CkTQfTQW.js"), __vite__mapDeps([11,1,2,3,8,5,6,7,9]))
 												]);
 												await syncAllKeysToIndexedDB();
 												await refreshStorageStatus();

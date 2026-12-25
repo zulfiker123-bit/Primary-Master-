@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-2HEEf4YP.js","assets/index-BzaShOrQ.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-DqsLE8sb.js","assets/index-CUxScWwA.css"])))=>i.map(i=>d[i]);
-import { D as __vitePreload, N as registerPlugin } from "./index-BzaShOrQ.js";
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-mxW2rfP-.js","assets/index-JJ5pXwyN.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-24b845qu.js","assets/index-BTxkr4YW.css"])))=>i.map(i=>d[i]);
+import { D as __vitePreload, N as registerPlugin } from "./index-JJ5pXwyN.js";
 // node_modules/@capacitor/synapse/dist/synapse.mjs
 function s(t) {
 	t.CapacitorUtils.Synapse = new Proxy({}, { get(e, n) {
@@ -158,6 +158,6 @@ var FilesystemDirectory = Directory;
 */
 var FilesystemEncoding = Encoding;
 // node_modules/@capacitor/filesystem/dist/esm/index.js
-var Filesystem = registerPlugin("Filesystem", { web: () => __vitePreload(() => import("./web-2HEEf4YP.js").then((m) => new m.FilesystemWeb()), __vite__mapDeps([0,1,2,3,4,5])) });
+var Filesystem = registerPlugin("Filesystem", { web: () => __vitePreload(() => import("./web-mxW2rfP-.js").then((m) => new m.FilesystemWeb()), __vite__mapDeps([0,1,2,3,4,5])) });
 f();
 export { Directory, Encoding, Filesystem, FilesystemDirectory, FilesystemEncoding };

@@ -1,12 +1,12 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/deviceDownload-CJzS7zCc.js","assets/index-BzaShOrQ.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-DqsLE8sb.js","assets/index-CUxScWwA.css"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/deviceDownload-BMAVp9q4.js","assets/index-JJ5pXwyN.js","assets/rolldown-runtime-nwr4M8im.js","assets/vendor-react-CKX9jmRI.js","assets/vendor-ui-24b845qu.js","assets/index-BTxkr4YW.css"])))=>i.map(i=>d[i]);
 import { r as __toESM } from "./rolldown-runtime-nwr4M8im.js";
 import { r as require_react, t as require_jsx_runtime } from "./vendor-react-CKX9jmRI.js";
-import { C as RotateCcw, D as Pencil, E as Plus, L as Info, N as LoaderCircle, T as Printer, U as FileText, W as FileSpreadsheet, _ as SlidersHorizontal, _t as BookOpenCheck, c as Upload, d as Trash2, dt as CircleArrowUp, et as Download, o as UserPlus, ot as ClipboardPen, q as FileDown, st as ClipboardPaste, t as X, u as TriangleAlert, ut as CircleCheck, vt as Award } from "./vendor-ui-DqsLE8sb.js";
+import { $ as FileDown, A as Pencil, D as Printer, Et as Award, O as Plus, T as RotateCcw, Tt as BookOpenCheck, U as Info, X as FileSpreadsheet, Y as FileText, _t as CircleCheck, d as TriangleAlert, f as Trash2, ft as ClipboardPen, l as Upload, ot as Download, pt as ClipboardPaste, s as UserPlus, t as X, v as SlidersHorizontal, vt as CircleArrowUp, z as LoaderCircle } from "./vendor-ui-24b845qu.js";
 import { a as buildCustomSubjectSchema, c as computeGrandFullMarks, d as normalizeTermName, f as resolveSubjectDetail2026, i as buildCaBreakdownForMarks, l as getEvaluationSchemasForClass, n as EVALUATION_TERMS, o as buildDetailForSchema2026, r as applyClassSubjectConfig, s as computeCaSaForFullMarks, t as CONSOLIDATED_ANNUAL_TERM, u as isSubjectEvaluatedForRecord } from "./evaluationSchema2026-cmpkKK7Z.js";
-import { D as __vitePreload, E as toBanglaDigit, S as calculateNctbPrimaryGrade, T as getSubjectPassMarks, c as useLocalStorage, k as CLASS_LEVELS, o as OfficialA4Letterhead, s as OfficialWatermark, w as getFormattedBanglaDate, x as calculateGpaGrade } from "./index-BzaShOrQ.js";
-import { d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, o as normalizeClassLevel } from "./studentExcel-DlWkJt79.js";
-import { n as smartExportWord, t as PageShell } from "./PageShell-Co4Jloln.js";
-import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-DB04DorP.js";
+import { C as getFormattedBanglaDate, D as __vitePreload, E as toBanglaDigit, S as calculateNctbPrimaryGrade, T as getSubjectPassMarks, c as useLocalStorage, k as CLASS_LEVELS, o as OfficialA4Letterhead, s as OfficialWatermark, x as calculateGpaGrade } from "./index-JJ5pXwyN.js";
+import { d as parseClipboardTextToMatrix, f as parseHtmlTableToMatrix, o as normalizeClassLevel } from "./studentExcel-CK1j7gWB.js";
+import { n as smartExportWord, t as PageShell } from "./PageShell-BR_mrB7Q.js";
+import { n as exportElementToA4Pdf, t as triggerSmartPrint } from "./printHelper-D081mMQs.js";
 // src/utils/evaluationExcel.ts
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var BN_DIGIT_MAP = {
@@ -822,7 +822,7 @@ async function downloadEvaluationExcelTemplate({ classLevel, term, existingStude
 		type: "array"
 	});
 	const { saveBlobToDevice } = await __vitePreload(async () => {
-		const { saveBlobToDevice } = await import("./deviceDownload-CJzS7zCc.js");
+		const { saveBlobToDevice } = await import("./deviceDownload-BMAVp9q4.js");
 		return { saveBlobToDevice };
 	}, __vite__mapDeps([0,1,2,3,4,5]));
 	await saveBlobToDevice(new Blob([arrayBuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `result-template-${safeClass}-${safeTerm}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -992,7 +992,7 @@ async function exportEvaluationResultsToExcel({ rows, schemas, classLevel, term,
 		type: "array"
 	});
 	const { saveBlobToDevice } = await __vitePreload(async () => {
-		const { saveBlobToDevice } = await import("./deviceDownload-CJzS7zCc.js");
+		const { saveBlobToDevice } = await import("./deviceDownload-BMAVp9q4.js");
 		return { saveBlobToDevice };
 	}, __vite__mapDeps([0,1,2,3,4,5]));
 	await saveBlobToDevice(new Blob([arrayBuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `result-sheet-${safeClass}-${safeTerm}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -2335,88 +2335,7 @@ var ContinuousAssessmentPanel = ({ classLevel, term, isConsolidatedMode, schemas
 	});
 };
 // src/pages/EvaluationPage.tsx
-var INITIAL_RECORDS = [
-	{
-		id: "ev-1",
-		classLevel: "পঞ্চম শ্রেণি",
-		term: "৩য় প্রান্তিক",
-		roll: "০১",
-		studentName: "তাসনিম জাহান",
-		bangla: 88,
-		english: 84,
-		math: 92,
-		science: 86,
-		bgs: 85,
-		religion: 90,
-		attendanceDays: 186,
-		totalWorkingDays: 200,
-		personalQualities: {
-			activity: "ক",
-			discipline: "ক",
-			behavior: "ক"
-		}
-	},
-	{
-		id: "ev-2",
-		classLevel: "পঞ্চম শ্রেণি",
-		term: "৩য় প্রান্তিক",
-		roll: "০২",
-		studentName: "রাফি আহমেদ",
-		bangla: 76,
-		english: 72,
-		math: 81,
-		science: 78,
-		bgs: 74,
-		religion: 82,
-		attendanceDays: 178,
-		totalWorkingDays: 200,
-		personalQualities: {
-			activity: "ক",
-			discipline: "ক",
-			behavior: "খ"
-		}
-	},
-	{
-		id: "ev-3",
-		classLevel: "পঞ্চম শ্রেণি",
-		term: "৩য় প্রান্তিক",
-		roll: "০৩",
-		studentName: "নুসরাত সুলতানা",
-		bangla: 68,
-		english: 64,
-		math: 70,
-		science: 66,
-		bgs: 69,
-		religion: 75,
-		attendanceDays: 172,
-		totalWorkingDays: 200,
-		personalQualities: {
-			activity: "খ",
-			discipline: "ক",
-			behavior: "ক"
-		}
-	},
-	{
-		id: "ev-4",
-		classLevel: "পঞ্চম শ্রেণি",
-		term: "৩য় প্রান্তিক",
-		roll: "০৪",
-		studentName: "সাকিবুল ইসলাম",
-		bangla: 52,
-		english: 34,
-		math: 31,
-		science: 48,
-		bgs: 45,
-		religion: 58,
-		attendanceDays: 158,
-		totalWorkingDays: 200,
-		personalQualities: {
-			activity: "খ",
-			discipline: "খ",
-			behavior: "খ"
-		}
-	}
-];
+var INITIAL_RECORDS = [];
 function formatRollNumber(roll) {
 	const englishDigits = roll.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
 	const parsed = Number.parseInt(englishDigits, 10);
@@ -3323,12 +3242,6 @@ function EvaluationPage({ profile, onNavigate, initialTab }) {
 			orientation: activeSheetMeta.orientation
 		}),
 		printLabel: activeSheetMeta.printLabel,
-		onExportPdf: () => handleExportPdf(activeSheetMeta.el, activeSheetMeta.filename, activeSheetMeta.orientation),
-		exportingPdf,
-		pdfLabel: activeSheetMeta.pdfLabel,
-		onExportWord: () => handleExportWord(activeSheetMeta.el, activeSheetMeta.filename, activeSheetMeta.orientation),
-		exportingWord,
-		wordLabel: activeSheetMeta.wordLabel,
 		actions: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "flex flex-wrap items-center gap-2",
 			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {

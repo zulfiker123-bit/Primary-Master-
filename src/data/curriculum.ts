@@ -44,12 +44,12 @@ export const SUBJECTS_BY_CLASS: Record<string, string[]> = {
 };
 
 export const DEFAULT_PROFILE: TeacherProfile = {
-  name: 'জুলফিকার রহমান',
-  designation: 'সহকারী শিক্ষক',
-  school: '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়',
-  villagePost: 'কোলা, মাড়িয়ালা',
-  upazila: 'আশাশুনি',
-  district: 'সাতক্ষীরা',
-  phone: '০১৭৬৭৭৯২২৪৯',
+  name: '',
+  designation: '',
+  school: '',
+  villagePost: '',
+  upazila: '',
+  district: '',
+  phone: '',
   emisCode: '',
 };

@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   Auth,
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   getAuth,
   indexedDBLocalPersistence,
   initializeAuth,
@@ -42,6 +43,7 @@ function createPersistentAuth(): Auth {
   try {
     return initializeAuth(app, {
       persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
     });
   } catch {
     return getAuth(app);

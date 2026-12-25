@@ -168,6 +168,34 @@ var Building2 = createLucideIcon("building-2", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var CalendarCheck2 = createLucideIcon("calendar-check-2", [
+	["path", {
+		d: "M8 2v4",
+		key: "1cmpym"
+	}],
+	["path", {
+		d: "M16 2v4",
+		key: "4m81vk"
+	}],
+	["path", {
+		d: "M21 14V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8",
+		key: "bce9hv"
+	}],
+	["path", {
+		d: "M3 10h18",
+		key: "8toen8"
+	}],
+	["path", {
+		d: "m16 20 2 2 4-4",
+		key: "13tcca"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var CalendarClock = createLucideIcon("calendar-clock", [
 	["path", {
 		d: "M16 14v2.2l1.6 1",
@@ -286,6 +314,28 @@ var CircleCheck = createLucideIcon("circle-check", [["circle", {
 	d: "m9 12 2 2 4-4",
 	key: "dzmm74"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleX = createLucideIcon("circle-x", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "m15 9-6 6",
+		key: "1uzhvr"
+	}],
+	["path", {
+		d: "m9 9 6 6",
+		key: "z0biqf"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -1087,6 +1137,26 @@ var LogOut = createLucideIcon("log-out", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var MessageCircle = createLucideIcon("message-circle", [["path", {
+	d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+	key: "1sd12s"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var MessageSquare = createLucideIcon("message-square", [["path", {
+	d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+	key: "18887p"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Monitor = createLucideIcon("monitor", [
 	["rect", {
 		width: "20",
@@ -1141,12 +1211,62 @@ var Package = createLucideIcon("package", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Palette = createLucideIcon("palette", [
+	["path", {
+		d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
+		key: "e79jfc"
+	}],
+	["circle", {
+		cx: "13.5",
+		cy: "6.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "1okk4w"
+	}],
+	["circle", {
+		cx: "17.5",
+		cy: "10.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "f64h9f"
+	}],
+	["circle", {
+		cx: "6.5",
+		cy: "12.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "qy21gx"
+	}],
+	["circle", {
+		cx: "8.5",
+		cy: "7.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "fotxhn"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Pencil = createLucideIcon("pencil", [["path", {
 	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
 	key: "1a8usu"
 }], ["path", {
 	d: "m15 5 4 4",
 	key: "1mk7zo"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Phone = createLucideIcon("phone", [["path", {
+	d: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
+	key: "9njp5v"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -1292,6 +1412,19 @@ var Search = createLucideIcon("search", [["path", {
 	cy: "11",
 	r: "8",
 	key: "4ej97u"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Send = createLucideIcon("send", [["path", {
+	d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z",
+	key: "1ffxy3"
+}], ["path", {
+	d: "m21.854 2.147-10.94 10.939",
+	key: "12cjpa"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -1621,6 +1754,38 @@ var UserPlus = createLucideIcon("user-plus", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var UserX = createLucideIcon("user-x", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}],
+	["line", {
+		x1: "17",
+		x2: "22",
+		y1: "8",
+		y2: "13",
+		key: "3nzzx3"
+	}],
+	["line", {
+		x1: "22",
+		x2: "17",
+		y1: "8",
+		y2: "13",
+		key: "1swrse"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var User = createLucideIcon("user", [["path", {
 	d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
 	key: "975kel"
@@ -1729,4 +1894,4 @@ var X = createLucideIcon("x", [["path", {
 	d: "m6 6 12 12",
 	key: "d8bk6v"
 }]]);
-export { EllipsisVertical as $, LogOut as A, HardDrive as B, RotateCcw as C, Pencil as D, Plus as E, LayoutGrid as F, FileOutput as G, FolderSync as H, KeyRound as I, FileCheck as J, FileJson as K, Info as L, Lock as M, LoaderCircle as N, Package as O, ListChecks as P, ExternalLink as Q, IdCard as R, Scissors as S, Printer as T, FileText as U, Grid2x2 as V, FileSpreadsheet as W, Eye as X, FileCheck2 as Y, EyeOff as Z, SlidersHorizontal as _, BookOpenCheck as _t, User as a, Clock as at, Search as b, ArrowLeft as bt, Upload as c, ClipboardList as ct, Trash2 as d, CircleArrowUp as dt, Download as et, Tag as f, CircleAlert as ft, Smartphone as g, Building2 as gt, SquareCheckBig as h, CalendarClock as ht, Users as i, CloudOff as it, LogIn as j, Monitor as k, Trophy as l, ClipboardCheck as lt, Square as m, Camera as mt, Wifi as n, Copy as nt, UserPlus as o, ClipboardPen as ot, Table2 as p, Check as pt, FileDown as q, WifiOff as r, Cloud as rt, UserCheck as s, ClipboardPaste as st, X as t, Database as tt, TriangleAlert as u, CircleCheck as ut, ShieldCheck as v, Award as vt, RefreshCw as w, ScrollText as x, Share2 as y, ArrowUpRight as yt, House as z };
+export { FileDown as $, Pencil as A, ListChecks as B, ScrollText as C, CalendarCheck2 as Ct, Printer as D, ArrowUpRight as Dt, RefreshCw as E, Award as Et, MessageCircle as F, House as G, KeyRound as H, LogOut as I, FolderSync as J, HardDrive as K, LogIn as L, Package as M, Monitor as N, Plus as O, ArrowLeft as Ot, MessageSquare as P, FileJson as Q, Lock as R, Search as S, CalendarClock as St, RotateCcw as T, BookOpenCheck as Tt, Info as U, LayoutGrid as V, IdCard as W, FileSpreadsheet as X, FileText as Y, FileOutput as Z, Smartphone as _, CircleCheck as _t, User as a, EllipsisVertical as at, Share2 as b, Check as bt, UserCheck as c, Copy as ct, TriangleAlert as d, Clock as dt, FileCheck as et, Trash2 as f, ClipboardPen as ft, SquareCheckBig as g, CircleX as gt, Square as h, ClipboardCheck as ht, Users as i, ExternalLink as it, Palette as j, Phone as k, Upload as l, Cloud as lt, Table2 as m, ClipboardList as mt, Wifi as n, Eye as nt, UserX as o, Download as ot, Tag as p, ClipboardPaste as pt, Grid2x2 as q, WifiOff as r, EyeOff as rt, UserPlus as s, Database as st, X as t, FileCheck2 as tt, Trophy as u, CloudOff as ut, SlidersHorizontal as v, CircleArrowUp as vt, Scissors as w, Building2 as wt, Send as x, Camera as xt, ShieldCheck as y, CircleAlert as yt, LoaderCircle as z };

@@ -19,6 +19,7 @@ import {
   LogIn,
   UserPlus,
   Share2,
+  CalendarCheck2,
 } from 'lucide-react';
 import { getPublicAppShareUrl, shareAppLinkNatively } from './Modals';
 import { useAuth } from '../contexts/AuthContext';
@@ -50,6 +51,16 @@ interface ExamFeatureCardDef {
 }
 
 const EXAM_FEATURES: ExamFeatureCardDef[] = [
+  {
+    id: 'attendance',
+    route: 'attendance',
+    subTarget: 'daily',
+    moduleKey: 'students',
+    title: 'দৈনিক হাজিরা ও মেসেজ',
+    icon: CalendarCheck2,
+    icon3dGradient: 'from-green-400 via-emerald-500 to-green-700',
+    icon3dDepthShadow: 'shadow-[0_6px_0_0_#15803d,0_12px_20px_-4px_rgba(34,197,94,0.45)]',
+  },
   {
     id: 'mark_entry',
     route: 'evaluation',
@@ -186,7 +197,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const counts = useMemo(
     () => ({
-      students: safeCount('students_list_v1', 2),
+      students: safeCount('students_list_v1', 0),
       evaluations: safeCount('evaluation_records_v1', 0),
     }),
     [storageTick]
@@ -212,10 +223,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-emerald-200/85">
               <span>{todayBangla}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {profile.upazila || 'আশাশুনি'}, {profile.district || 'সাতক্ষীরা'}
-              </span>
+              {(profile.upazila || profile.district) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {[profile.upazila, profile.district].filter(Boolean).join(', ')}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>
                 {!user
@@ -241,16 +256,28 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 />
                 <div className="min-w-0">
                   <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                    {profile.name || 'জুলফিকার রহমান'}
+                    {profile.name || 'প্রাইমারি মাস্টার'}
                   </h1>
                   <p className="text-xs sm:text-sm text-emerald-100/90 mt-1 leading-relaxed">
-                    {profile.designation || 'সহকারী শিক্ষক'} ·{' '}
-                    {profile.school || '৮২ নং কোলা সরকারি প্রাথমিক বিদ্যালয়'}
+                    {profile.designation || profile.school ? (
+                      <>
+                        {profile.designation || 'শিক্ষক'}
+                        {profile.school ? ` · ${profile.school}` : ''}
+                      </>
+                    ) : (
+                      'প্রোফাইল থেকে আপনার নাম ও বিদ্যালয়ের তথ্য যুক্ত করুন'
+                    )}
                   </p>
-                  <p className="text-xs text-emerald-200/75 mt-1 tabular-nums">
-                    {profile.villagePost || 'কোলা, মাড়িয়ালা'} · মোবাইল:{' '}
-                    {profile.phone || '০১৭৬৭৭৯২২৪৯'}
-                  </p>
+                  {(profile.villagePost || profile.phone) && (
+                    <p className="text-xs text-emerald-200/75 mt-1 tabular-nums">
+                      {[
+                        profile.villagePost,
+                        profile.phone ? `মোবাইল: ${profile.phone}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                 </div>
               </div>
               <img

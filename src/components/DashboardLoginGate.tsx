@@ -37,7 +37,7 @@ export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHo
   const [displayName, setDisplayName] = useState('');
   const [schoolName, setSchoolName] = useState('');
   const [designation, setDesignation] = useState('সহকারী শিক্ষক');
-  const [importCurrentLocalData, setImportCurrentLocalData] = useState(true);
+  const [importCurrentLocalData, setImportCurrentLocalData] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -165,7 +165,7 @@ export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHo
                   maxLength={150}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="যেমন: জুলফিকার রহমান"
+                  placeholder="আপনার পূর্ণ নাম লিখুন"
                   className="w-full h-11 rounded-xl border border-stone-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
                 />
               </div>
@@ -191,7 +191,7 @@ export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHo
                     maxLength={200}
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
-                    placeholder="যেমন: ৮২ নং কোলা সপ্রাবি"
+                    placeholder="আপনার বিদ্যালয়ের নাম"
                     className="w-full h-11 rounded-xl border border-stone-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
                   />
                 </div>
@@ -211,7 +211,7 @@ export const DashboardLoginGate: React.FC<DashboardLoginGateProps> = ({ onBackHo
               autoComplete="username"
               value={loginId}
               onChange={(e) => setLoginId(e.target.value)}
-              placeholder="যেমন: zulfikar82 বা 01767792249 বা email@gmail.com"
+              placeholder="যেমন: user_id বা 017XXXXXXXX বা email@gmail.com"
               className="w-full h-11 rounded-xl border border-stone-200 px-3.5 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none"
             />
           </div>
